@@ -44,9 +44,15 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
-def initialize_database() -> None:
+def initialize_database() -> bool:
+    """Initialize tables when PostgreSQL is configured and reachable."""
+    from sqlalchemy.exc import SQLAlchemyError
     from app.models import Base
-    Base.metadata.create_all(bind=get_engine())
+    try:
+        Base.metadata.create_all(bind=get_engine())
+        return True
+    except (RuntimeError, SQLAlchemyError):
+        return False
 
 
 def check_database_connection(engine: Engine) -> bool:
