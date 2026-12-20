@@ -272,7 +272,9 @@ class CatalogViewModel(
             allFoodsForRecipes = values[3] as List<Food>,
             recipes = values[4] as List<Recipe>,
             sampleFoodCount = values[5] as Int,
-            defaultSolidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit
+            defaultSolidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
+            defaultLiquidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
+            measurementSystem = (values[6] as it.morsi.app.domain.model.AppSettings).measurementSystem
         )
     }.stateIn(
         scope = viewModelScope,
