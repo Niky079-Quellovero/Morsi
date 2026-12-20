@@ -65,6 +65,9 @@ class ServerConnectionRepository(context: Context) {
             val apiHealthy = healthCode == 200 &&
                 healthBody.contains("morsi-api") &&
                 healthBody.contains("\"status\":\"ok\"")
+            val apiVersion = runCatching {
+                org.json.JSONObject(healthBody).optString("version", "sconosciuta")
+            }.getOrDefault("sconosciuta")
 
             if (!apiHealthy) {
                 _state.value = _state.value.copy(
@@ -82,7 +85,7 @@ class ServerConnectionRepository(context: Context) {
 
             _state.value = _state.value.copy(
                 statusMessage = if (databaseReady) {
-                    "Server Morsi e database PostgreSQL raggiungibili."
+                    "Server Morsi API $apiVersion e database PostgreSQL raggiungibili."
                 } else {
                     "API raggiungibile, ma database non pronto (HTTP $readyCode)."
                 },
