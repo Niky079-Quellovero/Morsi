@@ -47,6 +47,7 @@ import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.ui.components.MorsiIcons
@@ -68,7 +69,9 @@ data class CatalogUiState(
     val allFoodsForRecipes: List<Food> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
     val sampleFoodCount: Int = 0,
-    val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G
+    val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
+    val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
+    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC
 )
 
 @Composable
@@ -291,6 +294,9 @@ fun AlimentiScreen(
         val fresh = state.allFoodsForRecipes.find { it.id == current.id } ?: current
         FoodDetailSheet(
             food = fresh,
+            defaultSolidUnit = state.defaultSolidUnit,
+            defaultLiquidUnit = state.defaultLiquidUnit,
+            measurementSystem = state.measurementSystem,
             onDismiss = { detailFood = null },
             onToggleFavorite = onToggleFavorite,
             onEdit = {
@@ -358,6 +364,7 @@ fun AlimentiScreen(
         RecipeEditorSheet(
             existingRecipe = editingRecipe,
             availableFoods = state.allFoodsForRecipes,
+            measurementSystem = state.measurementSystem,
             onDismiss = {
                 showRecipeEditor = false
                 editingRecipe = null
