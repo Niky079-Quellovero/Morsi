@@ -9,6 +9,7 @@ import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.data.repository.MealTemplateRepository
 import it.morsi.app.data.repository.RecipeRepository
 import it.morsi.app.data.repository.SettingsRepository
+import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.FoodDataSource
@@ -322,7 +323,8 @@ class SettingsStatsViewModel(
     private val settingsRepository: SettingsRepository,
     private val foodRepository: FoodRepository,
     diaryRepository: DiaryRepository,
-    recipeRepository: RecipeRepository
+    recipeRepository: RecipeRepository,
+    private val serverConnectionRepository: ServerConnectionRepository
 ) : ViewModel() {
 
     val statsState: StateFlow<StatisticsUiState> = combine(
@@ -343,17 +345,30 @@ class SettingsStatsViewModel(
 
     val settingsState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
-        foodRepository.observeSampleFoodCount()
-    ) { settings, sampleCount ->
+        foodRepository.observeSampleFoodCount(),
+        serverConnectionRepository.state
+    ) { settings, sampleCount, server ->
         SettingsUiState(
             settings = settings,
-            sampleFoodCount = sampleCount
+            sampleFoodCount = sampleCount,
+            serverUrl = server.baseUrl,
+            serverStatus = server.statusMessage,
+            serverChecking = server.isChecking,
+            serverConnected = server.isConnected
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = SettingsUiState()
     )
+
+    fun updateServerUrl(url: String) {
+        serverConnectionRepository.saveBaseUrl(url)
+    }
+
+    fun testServerConnection() {
+        viewModelScope.launch { serverConnectionRepository.checkConnection() }
+    }
 
     fun setDefaultSolidUnit(unit: MeasurementUnit) {
         viewModelScope.launch { settingsRepository.setDefaultSolidUnit(unit) }
@@ -395,7 +410,8 @@ class MorsiViewModelFactory(
             settingsRepository = container.settingsRepository,
             foodRepository = container.foodRepository,
             diaryRepository = container.diaryRepository,
-            recipeRepository = container.recipeRepository
+            recipeRepository = container.recipeRepository,
+            serverConnectionRepository = container.serverConnectionRepository
         ) as T
 
         else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
