@@ -2,6 +2,7 @@ package it.morsi.app.di
 
 import android.content.Context
 import it.morsi.app.data.local.MorsiDatabase
+import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.data.repository.DiaryRepository
 import it.morsi.app.data.repository.FoodRepository
 import it.morsi.app.data.repository.MealTemplateRepository
@@ -41,6 +42,10 @@ class AppContainer(context: Context) {
             database.mealEntryDao(),
             database.foodDao()
         )
+    }
+
+    val serverConnectionRepository: ServerConnectionRepository by lazy {
+        ServerConnectionRepository(context)
     }
 
     val settingsRepository: SettingsRepository by lazy {
