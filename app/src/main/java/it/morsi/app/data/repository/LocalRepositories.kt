@@ -105,6 +105,9 @@ class RoomDiaryRepository(
     override fun observeRecordedDaysCount(): Flow<Int> =
         mealEntryDao.observeRecordedDaysCount()
 
+    override fun observeAllEntries(): Flow<List<MealEntry>> =
+        mealEntryDao.observeAllEntries().map { entries -> entries.map { it.toDomain() } }
+
     override fun observeFrequentFoods(limit: Int): Flow<List<FrequentFood>> =
         combine(
             mealEntryDao.observeFrequentFoods(limit),
