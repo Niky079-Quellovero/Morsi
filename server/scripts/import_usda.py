@@ -76,18 +76,20 @@ def import_dataset(name: str, url: str) -> int:
     if records:
         engine = get_engine()
         with engine.begin() as connection:
-            statement = insert(FoodCatalogItem).values(records)
-            statement = statement.on_conflict_do_update(
-                index_elements=[FoodCatalogItem.id],
-                set_={
-                    "name": statement.excluded.name,
-                    "calories_per_100": statement.excluded.calories_per_100,
-                    "protein_per_100": statement.excluded.protein_per_100,
-                    "carbohydrates_per_100": statement.excluded.carbohydrates_per_100,
-                    "fat_per_100": statement.excluded.fat_per_100,
-                },
-            )
-            connection.execute(statement)
+            for offset in range(0, len(records), 500):
+                batch = records[offset:offset + 500]
+                statement = insert(FoodCatalogItem).values(batch)
+                statement = statement.on_conflict_do_update(
+                    index_elements=[FoodCatalogItem.id],
+                    set_={
+                        "name": statement.excluded.name,
+                        "calories_per_100": statement.excluded.calories_per_100,
+                        "protein_per_100": statement.excluded.protein_per_100,
+                        "carbohydrates_per_100": statement.excluded.carbohydrates_per_100,
+                        "fat_per_100": statement.excluded.fat_per_100,
+                    },
+                )
+                connection.execute(statement)
     print(f"Imported/updated {len(records)} foods from USDA {name}.", flush=True)
     return len(records)
 
