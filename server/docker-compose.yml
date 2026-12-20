@@ -27,8 +27,9 @@ services:
       DB_NAME: ${POSTGRES_DB:-morsi}
       DB_USER: ${POSTGRES_USER:-morsi}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in server/.env}
+      MORSI_JWT_SECRET: ${MORSI_JWT_SECRET:?Set MORSI_JWT_SECRET in server/.env}
     ports:
-      # Keep the API private; publish it through a secure access method later.
+      # Preserve the private host binding; adapt the host port to your existing tunnel setup.
       - "127.0.0.1:8000:8000"
     depends_on:
       db:
