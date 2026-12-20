@@ -1,51 +1,61 @@
-# Morsi backend (0.3)
+# Morsi 0.3
 
-Initial self-hosted backend for Morsi, built with FastAPI and PostgreSQL.
+Morsi 0.3 begins the move from a phone-only data store to a self-hosted architecture. The Android app continues to use Room locally; this backend establishes the private API and PostgreSQL service that later synchronization features will use.
 
-## Current scope
+## Included in this version
 
-- FastAPI application with API version prefix `/api/v1`.
-- PostgreSQL service managed by Docker Compose.
+- Android app version set to `0.3`.
+- FastAPI backend, exposed internally under `/api/v1`.
+- PostgreSQL 17 managed by Docker Compose.
+- Persistent named volume: `morsi_postgres_data`.
 - Liveness endpoint: `GET /api/v1/health`.
-- Readiness endpoint: `GET /api/v1/health/ready` (checks PostgreSQL).
-- PostgreSQL data stored in the named Docker volume `morsi_postgres_data`.
+- Readiness endpoint: `GET /api/v1/health/ready`, which checks the PostgreSQL connection.
+- Container health checks and a non-root API container.
+- Database connection built from separate environment values, so passwords containing URL-special characters are handled correctly.
 
-This is the backend foundation only. Diary, food catalog, authentication and Android synchronization endpoints will be added in subsequent steps.
+## Start on the HP server
 
-## Start locally
+Run these commands from the `server` directory:
 
-From this directory:
+1. Create the private environment file:
 
-1. Copy `.env.example` to `.env`.
-2. Change `POSTGRES_PASSWORD` in `.env` to a strong private value.
-3. Start the stack:
+   ```bash
+   cp .env.example .env
+   nano .env
+   ```
+
+2. Replace `POSTGRES_PASSWORD` with a long private password. Never commit `.env`.
+
+3. Build and start the services:
 
    ```bash
    docker compose up -d --build
    ```
 
-4. Check the API:
+4. Check service status and API responses:
 
    ```bash
+   docker compose ps
    curl http://127.0.0.1:8000/api/v1/health
    curl http://127.0.0.1:8000/api/v1/health/ready
    ```
 
-5. Open the interactive API documentation at `http://127.0.0.1:8000/docs`.
+5. Open the interactive API documentation locally at `http://127.0.0.1:8000/docs`.
 
-Stop the stack with `docker compose down`. The named PostgreSQL volume is preserved. To permanently delete the database volume, Docker Compose supports `docker compose down -v`; do not use that command unless you intentionally want to erase the database.
+Stop the services with `docker compose down`. The named PostgreSQL volume is preserved. Do not use `docker compose down -v` unless you intentionally want to erase the database.
 
-## Security notes
+## Security boundaries
 
-- Never commit the real `.env` file or production credentials.
-- PostgreSQL is not published on a host port; it is reachable only inside the Compose network.
-- The API is bound to host localhost (127.0.0.1) by default. Keep it that way until authentication, HTTPS and a secure remote-access path are configured.
-- The initial health endpoints are intentionally unauthenticated and must not be treated as a production-ready public API.
+- PostgreSQL is not published on a host port; it is accessible only inside the Compose network.
+- The API is bound to host localhost (`127.0.0.1`). Keep it private until authentication, HTTPS and secure remote access are configured.
+- The health endpoints are intentionally unauthenticated and reveal only service status.
+- This is an initial backend foundation, not yet a production-ready sync service. Do not expose port 8000 publicly.
 
-## Planned next steps
+## Next implementation work
 
-1. Add database models and migrations.
-2. Add authenticated users/devices and sync protocol.
-3. Add food catalog and diary endpoints.
-4. Connect Android repositories and WorkManager-based offline synchronization.
-5. Add backup and restore procedures.
+1. Add SQLAlchemy data models and database migrations.
+2. Add user/device authentication and authorization.
+3. Define versioned food, recipe and diary endpoints.
+4. Implement change tracking, conflict handling and Android offline synchronization with WorkManager.
+5. Add food data imports (including Open Food Facts and suitable Italian nutrition sources).
+6. Configure encrypted remote access from the phone and automated database backups.
