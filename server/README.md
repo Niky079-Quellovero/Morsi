@@ -16,7 +16,7 @@ Morsi 0.4 adds the first account service, the first server-side food catalog, an
 - Local statistics for the last 7 days, 12 months, or 5 years. These are computed from Room data and do not yet sync to the server.
 - Mutually exclusive metric or US customary display units. Nutrition values remain normalized per 100 g/ml, with unit conversions handled locally.
 - On-device ML Kit image labeling launched from the add-food sheet. It suggests generic visual labels for catalog search; the image is not uploaded or saved by Morsi.
-- USDA FoodData Central importer for Foundation Foods and SR Legacy, plus a searchable server endpoint `GET /api/v1/foods/search?q=...`.
+- USDA FoodData Central importer for Foundation Foods and SR Legacy, plus a searchable server endpoint `GET /api/v1/foods/search?q=...`. Android catalog searches query the server and cache returned USDA entries in Room when a server URL is configured.
 - USDA data are public domain under CC0 1.0; the catalog preserves USDA source identifiers and source labels.
 
 ## Configure the HP server
