@@ -5,6 +5,8 @@ Morsi 0.3 begins the move from a phone-only data store to a self-hosted architec
 ## Included in this version
 
 - Android app version set to `0.3`.
+- Android Settings includes a persistent HTTPS server URL and a live check against `/api/v1/health`.
+- The Android connection check does not sync diary data yet; Room remains the active local source of truth until authenticated sync endpoints are implemented.
 - FastAPI backend, exposed internally under `/api/v1`.
 - PostgreSQL 17 managed by Docker Compose.
 - Persistent named volume: `morsi_postgres_data`.
@@ -54,7 +56,7 @@ Stop the services with `docker compose down`. The named PostgreSQL volume is pre
 ## Next implementation work
 
 1. Add SQLAlchemy data models and database migrations.
-2. Add user/device authentication and authorization.
+2. Add user/device authentication and authorization before transmitting personal diary data.
 3. Define versioned food, recipe and diary endpoints.
 4. Implement change tracking, conflict handling and Android offline synchronization with WorkManager.
 5. Add food data imports (including Open Food Facts and suitable Italian nutrition sources).
