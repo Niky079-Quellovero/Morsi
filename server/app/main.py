@@ -5,16 +5,18 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.auth import router as auth_router
+from app.vision import router as vision_router
 from app.database import check_database_connection, get_db, get_engine, initialize_database
 from app.models import FoodCatalogItem
 
 app = FastAPI(
     title="Morsi API",
     description="Self-hosted API for the Morsi food diary and food catalog.",
-    version="0.4.0",
+    version="0.4.2",
 )
 
 app.include_router(auth_router)
+app.include_router(vision_router)
 
 
 @app.on_event("startup")
