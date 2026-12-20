@@ -34,6 +34,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -329,21 +332,86 @@ class SettingsStatsViewModel(
     private val accountRepository: AccountRepository
 ) : ViewModel() {
 
+    private val statisticsPeriod = MutableStateFlow(StatisticsPeriod.DAY)
+
     val statsState: StateFlow<StatisticsUiState> = combine(
         diaryRepository.observeRecordedDaysCount(),
         foodRepository.observeFoodCount(),
-        recipeRepository.observeRecipeCount()
-    ) { days, foods, recipes ->
-        StatisticsUiState(
-            recordedDaysCount = days,
-            savedFoodsCount = foods,
-            savedRecipesCount = recipes
-        )
+        recipeRepository.observeRecipeCount(),
+        diaryRepository.observeAllEntries(),
+        statisticsPeriod
+    ) { days, foods, recipes, entries, period ->
+        buildStatisticsState(days, foods, recipes, entries, period)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = StatisticsUiState()
     )
+
+    fun selectStatisticsPeriod(period: StatisticsPeriod) {
+        statisticsPeriod.value = period
+    }
+
+    private fun buildStatisticsState(
+        days: Int,
+        foods: Int,
+        recipes: Int,
+        entries: List<MealEntry>,
+        period: StatisticsPeriod
+    ): StatisticsUiState {
+        val today = LocalDate.now()
+        val keys: List<String>
+        val labels: List<String>
+        when (period) {
+            StatisticsPeriod.DAY -> {
+                keys = (6 downTo 0).map { today.minusDays(it.toLong()).toString() }
+                labels = (6 downTo 0).map {
+                    today.minusDays(it.toLong()).format(DateTimeFormatter.ofPattern("EE", Locale.ITALIAN))
+                        .lowercase(Locale.ITALIAN)
+                }
+            }
+            StatisticsPeriod.MONTH -> {
+                keys = (11 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
+                labels = (11 downTo 0).map {
+                    YearMonth.from(today).minusMonths(it.toLong())
+                        .format(DateTimeFormatter.ofPattern("MMM", Locale.ITALIAN))
+                        .trimEnd('.')
+                }
+            }
+            StatisticsPeriod.YEAR -> {
+                keys = (4 downTo 0).map { (today.year - it).toString() }
+                labels = keys
+            }
+        }
+        val grouped = entries.groupBy { entry ->
+            when (period) {
+                StatisticsPeriod.DAY -> entry.date.toString()
+                StatisticsPeriod.MONTH -> YearMonth.from(entry.date).toString()
+                StatisticsPeriod.YEAR -> entry.date.year.toString()
+            }
+        }
+        val buckets = keys.mapIndexed { index, key ->
+            val matching = grouped[key].orEmpty()
+            val nutrition = matching.fold(it.morsi.app.domain.model.NutritionValues.ZERO) { acc, entry ->
+                acc + entry.nutrition
+            }
+            it.morsi.app.ui.statistics.StatisticsBucket(
+                label = labels[index],
+                calories = nutrition.calories,
+                proteinGrams = nutrition.proteinGrams,
+                carbsGrams = nutrition.carbsGrams,
+                fatGrams = nutrition.fatGrams,
+                recordedDays = matching.map { entry -> entry.date }.distinct().size
+            )
+        }
+        return StatisticsUiState(
+            recordedDaysCount = days,
+            savedFoodsCount = foods,
+            savedRecipesCount = recipes,
+            selectedPeriod = period,
+            buckets = buckets
+        )
+    }
 
     val settingsState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
