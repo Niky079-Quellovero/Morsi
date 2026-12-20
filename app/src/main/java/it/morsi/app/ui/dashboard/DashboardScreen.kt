@@ -40,6 +40,7 @@ import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.components.DailySummaryCard
 import it.morsi.app.ui.components.DashboardHeader
@@ -62,7 +63,9 @@ data class DiaryUiState(
     val catalogFoods: List<Food> = emptyList(),
     val frequentFoods: List<FrequentFood> = emptyList(),
     val templates: List<MealTemplate> = emptyList(),
-    val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G
+    val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
+    val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
+    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC
 ) {
     val entriesByMeal: Map<MealType, List<MealEntry>>
         get() = MealType.ordered.associateWith { type ->
