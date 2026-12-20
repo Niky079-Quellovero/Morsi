@@ -19,19 +19,31 @@ enum class MealType(val sortOrder: Int) {
     }
 }
 
+enum class MeasurementSystem {
+    METRIC,
+    US_CUSTOMARY
+}
+
 /**
- * European/Italian metric measurement units only.
- * Imperial units (cups, oz, lb) are intentionally excluded.
+ * Display units can be metric or US customary. Nutrition values remain stored
+ * per 100 g or 100 ml; factorToBase converts the selected display unit to that base.
  */
 enum class MeasurementUnit(
     val symbol: String,
     val baseDimension: UnitDimension,
-    val factorToBase: Double
+    val factorToBase: Double,
+    val system: MeasurementSystem
 ) {
-    G(symbol = "g", baseDimension = UnitDimension.MASS, factorToBase = 1.0),
-    KG(symbol = "kg", baseDimension = UnitDimension.MASS, factorToBase = 1000.0),
-    ML(symbol = "ml", baseDimension = UnitDimension.VOLUME, factorToBase = 1.0),
-    L(symbol = "L", baseDimension = UnitDimension.VOLUME, factorToBase = 1000.0);
+    G("g", UnitDimension.MASS, 1.0, MeasurementSystem.METRIC),
+    KG("kg", UnitDimension.MASS, 1000.0, MeasurementSystem.METRIC),
+    ML("ml", UnitDimension.VOLUME, 1.0, MeasurementSystem.METRIC),
+    L("L", UnitDimension.VOLUME, 1000.0, MeasurementSystem.METRIC),
+    OZ("oz", UnitDimension.MASS, 28.349523125, MeasurementSystem.US_CUSTOMARY),
+    LB("lb", UnitDimension.MASS, 453.59237, MeasurementSystem.US_CUSTOMARY),
+    FL_OZ("fl oz", UnitDimension.VOLUME, 29.5735295625, MeasurementSystem.US_CUSTOMARY),
+    CUP("cup", UnitDimension.VOLUME, 236.5882365, MeasurementSystem.US_CUSTOMARY),
+    TBSP("tbsp", UnitDimension.VOLUME, 14.78676478125, MeasurementSystem.US_CUSTOMARY),
+    TSP("tsp", UnitDimension.VOLUME, 4.92892159375, MeasurementSystem.US_CUSTOMARY);
 
     val baseUnit: MeasurementUnit
         get() = when (baseDimension) {
@@ -277,7 +289,8 @@ data class FrequentFood(
 @Immutable
 data class AppSettings(
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
-    val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML
+    val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
+    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC
 )
 
 @Immutable
