@@ -47,6 +47,7 @@ import it.morsi.app.ui.state.DiaryViewModel
 import it.morsi.app.ui.state.MorsiViewModelFactory
 import it.morsi.app.ui.state.SettingsStatsViewModel
 import it.morsi.app.ui.statistics.StatisticheScreen
+import it.morsi.app.ui.statistics.StatisticsPeriod
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiSurface
@@ -234,7 +235,10 @@ fun MorsiApp(container: AppContainer) {
                     }
                 )
 
-                AppDestination.STATISTICHE -> StatisticheScreen(state = statsState)
+                AppDestination.STATISTICHE -> StatisticheScreen(
+                    state = statsState,
+                    onSelectPeriod = settingsStatsViewModel::selectStatisticsPeriod
+                )
 
                 AppDestination.IMPOSTAZIONI -> ImpostazioniScreen(
                     state = settingsState,
