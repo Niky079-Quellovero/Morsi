@@ -1,63 +1,90 @@
-# Morsi 0.3
+# Morsi 0.4
 
-Morsi 0.3 begins the move from a phone-only data store to a self-hosted architecture. The Android app continues to use Room locally; this backend establishes the private API and PostgreSQL service that later synchronization features will use.
+Morsi 0.4 adds the first account service, the first server-side food catalog, and local day/month/year statistics. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
 
-## Included in this version
+## Included
 
-- Android app version set to `0.3`.
-- Android Settings includes a persistent HTTPS server URL and a live check against `/api/v1/health`.
-- The Android connection check does not sync diary data yet; Room remains the active local source of truth until authenticated sync endpoints are implemented.
-- FastAPI backend, exposed internally under `/api/v1`.
-- PostgreSQL 17 managed by Docker Compose.
-- Persistent named volume: `morsi_postgres_data`.
-- Liveness endpoint: `GET /api/v1/health`.
-- Readiness endpoint: `GET /api/v1/health/ready`, which checks the PostgreSQL connection.
-- Container health checks and a non-root API container.
-- Database connection built from separate environment values, so passwords containing URL-special characters are handled correctly.
+- Android app version `0.4`.
+- Server URL and API/PostgreSQL readiness check in Settings.
+- Account registration and login with Argon2id password hashing and one-hour JWT access tokens.
+- Android access-token storage using AndroidX EncryptedSharedPreferences.
+- Auth endpoints:
+  - `POST /api/v1/auth/register`
+  - `POST /api/v1/auth/login`
+  - `GET /api/v1/auth/me` (Bearer token required)
+- Initial SQLAlchemy tables are created automatically when the API starts with a working database.
+- Local statistics for the last 7 days, 12 months, or 5 years. These are computed from Room data and do not yet sync to the server.
+- USDA FoodData Central importer for Foundation Foods and SR Legacy, plus a searchable server endpoint `GET /api/v1/foods/search?q=...`.
+- USDA data are public domain under CC0 1.0; the catalog preserves USDA source identifiers and source labels.
 
-## Start on the HP server
+## Configure the HP server
 
-Run these commands from the `server` directory:
+Keep the existing `server/.env` and its current `POSTGRES_PASSWORD`. Do not replace the database password for an existing PostgreSQL volume.
 
-1. Create the private environment file:
+Add a JWT signing secret to the existing `.env`:
 
-   ```bash
-   cp .env.example .env
-   nano .env
-   ```
+```bash
+openssl rand -hex 32
+nano .env
+```
 
-2. Replace `POSTGRES_PASSWORD` with a long private password. Never commit `.env`.
+Add the generated value as:
 
-3. Build and start the services:
+```dotenv
+MORSI_JWT_SECRET=paste-the-generated-random-value-here
+```
 
-   ```bash
-   docker compose up -d --build
-   ```
+Never commit `.env`, the generated secret, or database credentials.
 
-4. Check service status and API responses:
+Build and start from the `server` directory:
 
-   ```bash
-   docker compose ps
-   curl http://127.0.0.1:8000/api/v1/health
-   curl http://127.0.0.1:8000/api/v1/health/ready
-   ```
+```bash
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1:8085/api/v1/health
+curl http://127.0.0.1:8085/api/v1/health/ready
+```
 
-5. Open the interactive API documentation locally at `http://127.0.0.1:8000/docs`.
+The Compose host binding is `127.0.0.1:8085` to container port `8000`, matching the current Cloudflare Tunnel route. PostgreSQL remains private inside the Compose network. Do not expose its port.
 
-Stop the services with `docker compose down`. The named PostgreSQL volume is preserved. Do not use `docker compose down -v` unless you intentionally want to erase the database.
+## Import the initial USDA catalog
 
-## Security boundaries
+After rebuilding the API image:
 
-- PostgreSQL is not published on a host port; it is accessible only inside the Compose network.
-- The API is bound to host localhost (`127.0.0.1`). Keep it private until authentication, HTTPS and secure remote access are configured.
-- The health endpoints are intentionally unauthenticated and reveal only service status.
-- This is an initial backend foundation, not yet a production-ready sync service. Do not expose port 8000 publicly.
+```bash
+docker compose exec api python -m scripts.import_usda
+```
 
-## Next implementation work
+The importer downloads the USDA Foundation Foods and SR Legacy CSV archives directly from FoodData Central, then imports foods with energy, protein, carbohydrate, and total-fat values. The archives are not stored in Git. The operation can take a few minutes depending on the server connection.
 
-1. Add SQLAlchemy data models and database migrations.
-2. Add user/device authentication and authorization before transmitting personal diary data.
-3. Define versioned food, recipe and diary endpoints.
-4. Implement change tracking, conflict handling and Android offline synchronization with WorkManager.
-5. Add food data imports (including Open Food Facts and suitable Italian nutrition sources).
-6. Configure encrypted remote access from the phone and automated database backups.
+To import only one dataset:
+
+```bash
+docker compose exec api python -m scripts.import_usda --datasets foundation
+docker compose exec api python -m scripts.import_usda --datasets sr_legacy
+```
+
+The API search endpoint is public because it only exposes the public catalog. It returns up to 50 results per request.
+
+## Important boundaries in 0.4
+
+- Account creation and login are implemented, but diary, recipes, preferences, and device data are **not synchronized yet**.
+- The Android app keeps the access token encrypted on the device, but does not yet use it for diary upload/download.
+- Access tokens expire after one hour. Refresh-token rotation, email verification, password reset, and account deletion are not implemented yet.
+- The account API should be treated as an initial self-hosted implementation, not a fully audited production identity service.
+- Photo recognition is not enabled yet. It needs a vision provider, server-side API key, privacy controls, and an explicit review step before adding a detected food.
+- Open Food Facts is not bulk-merged into this catalog yet: its ODbL share-alike conditions require a separate licensing and database-distribution decision. CREA tables are accessible online, but their reuse terms and a reliable bulk export need verification before importing them.
+- No nutritional value is inferred by the photo feature or invented by the app. Imported values retain their source identifiers.
+
+## Data sources and attribution
+
+- USDA FoodData Central: https://fdc.nal.usda.gov/ — public-domain CC0 1.0 data. Suggested attribution: U.S. Department of Agriculture, Agricultural Research Service, FoodData Central.
+- CREA food-composition tables: https://www.crea.gov.it/-/Tabella-Di-Composizione-Degli-Alimenti — consulted as a source; not scraped or redistributed by this importer.
+- Open Food Facts: https://world.openfoodfacts.org/ — ODbL database with attribution and share-alike obligations; integration is deferred until the distribution model is decided.
+
+## Database safety
+
+- The PostgreSQL named volume is `morsi_postgres_data`.
+- `docker compose down` preserves it.
+- Never use `docker compose down -v` unless you deliberately want to delete the database.
+- This version uses SQLAlchemy `create_all` for the first schema. A formal Alembic migration workflow is still needed before future schema changes.
