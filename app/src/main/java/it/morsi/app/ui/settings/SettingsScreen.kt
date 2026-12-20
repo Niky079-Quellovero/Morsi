@@ -12,10 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,7 +39,11 @@ import it.morsi.app.ui.theme.MorsiTextTertiary
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
-    val sampleFoodCount: Int = 0
+    val sampleFoodCount: Int = 0,
+    val serverUrl: String = "",
+    val serverStatus: String = "Server non configurato",
+    val serverChecking: Boolean = false,
+    val serverConnected: Boolean = false
 )
 
 @Composable
@@ -46,175 +53,105 @@ fun ImpostazioniScreen(
     onSelectLiquidUnit: (MeasurementUnit) -> Unit,
     onLoadSampleCatalog: () -> Unit,
     onRemoveSampleCatalog: () -> Unit,
+    onServerUrlChange: (String) -> Unit,
+    onTestServerConnection: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.TopCenter
-    ) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
-            modifier = Modifier
-                .widthIn(max = 640.dp)
-                .fillMaxSize(),
+            modifier = Modifier.widthIn(max = 640.dp).fillMaxSize(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "settings_header") {
-                Text(
-                    text = stringResource(R.string.settings_title),
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MorsiTextPrimary
-                )
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = MorsiTextPrimary)
             }
-
             item(key = "settings_units") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_units)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_solid_unit),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MorsiTextPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        UnitChipSelector(
-                            units = listOf(MeasurementUnit.G, MeasurementUnit.KG),
-                            selectedUnit = state.settings.defaultSolidUnit,
-                            onSelect = onSelectSolidUnit
-                        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.settings_solid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
+                        UnitChipSelector(units = listOf(MeasurementUnit.G, MeasurementUnit.KG), selectedUnit = state.settings.defaultSolidUnit, onSelect = onSelectSolidUnit)
                     }
-
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_liquid_unit),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MorsiTextPrimary,
-                            modifier = Modifier.weight(1f)
-                        )
-                        UnitChipSelector(
-                            units = listOf(MeasurementUnit.ML, MeasurementUnit.L),
-                            selectedUnit = state.settings.defaultLiquidUnit,
-                            onSelect = onSelectLiquidUnit
-                        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
+                        UnitChipSelector(units = listOf(MeasurementUnit.ML, MeasurementUnit.L), selectedUnit = state.settings.defaultLiquidUnit, onSelect = onSelectLiquidUnit)
                     }
-
-                    Text(
-                        text = stringResource(R.string.settings_units_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary
-                    )
+                    Text(stringResource(R.string.settings_units_note), style = MaterialTheme.typography.bodySmall, color = MorsiTextTertiary)
                 }
             }
-
             item(key = "settings_appearance") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_appearance)) {
-                    Text(
-                        text = stringResource(R.string.settings_dark_theme_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MorsiTextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_dark_theme_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
-                    )
+                    Text(stringResource(R.string.settings_dark_theme_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                    Text(stringResource(R.string.settings_dark_theme_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                 }
             }
-
+            item(key = "settings_server") {
+                SettingsSectionCard(title = stringResource(R.string.settings_server_section)) {
+                    Text(stringResource(R.string.settings_server_description), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    OutlinedTextField(
+                        value = state.serverUrl,
+                        onValueChange = onServerUrlChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.settings_server_url)) },
+                        placeholder = { Text("https://morsi.example.it") }
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Button(
+                            onClick = onTestServerConnection,
+                            enabled = !state.serverChecking && state.serverUrl.isNotBlank(),
+                            colors = ButtonDefaults.buttonColors(containerColor = MorsiSage)
+                        ) {
+                            if (state.serverChecking) CircularProgressIndicator()
+                            else Text(stringResource(R.string.settings_server_test))
+                        }
+                        Text(
+                            state.serverStatus,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (state.serverConnected) MorsiSage else MorsiTextTertiary,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MorsiTextTertiary)
+                }
+            }
             item(key = "settings_data") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_data)) {
-                    Text(
-                        text = stringResource(R.string.settings_local_storage_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MorsiTextPrimary
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_local_storage_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
-                    )
-
+                    Text(stringResource(R.string.settings_local_storage_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                    Text(stringResource(R.string.settings_local_storage_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-
+                    Text(stringResource(R.string.settings_sample_data_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
                     Text(
-                        text = stringResource(R.string.settings_sample_data_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MorsiTextPrimary
-                    )
-                    Text(
-                        text = if (state.sampleFoodCount > 0) {
-                            stringResource(R.string.settings_sample_data_count, state.sampleFoodCount)
-                        } else {
-                            stringResource(R.string.settings_sample_data_none)
-                        },
+                        if (state.sampleFoodCount > 0) stringResource(R.string.settings_sample_data_count, state.sampleFoodCount)
+                        else stringResource(R.string.settings_sample_data_none),
                         style = MaterialTheme.typography.bodySmall,
                         color = MorsiTextTertiary
                     )
-
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
-                            onClick = onLoadSampleCatalog,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.45f))
-                        ) {
-                            Text(
-                                text = stringResource(R.string.foods_load_sample),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MorsiSage
-                            )
+                        OutlinedButton(onClick = onLoadSampleCatalog, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.45f))) {
+                            Text(stringResource(R.string.foods_load_sample), style = MaterialTheme.typography.labelMedium, color = MorsiSage)
                         }
                         if (state.sampleFoodCount > 0) {
                             OutlinedButton(
                                 onClick = onRemoveSampleCatalog,
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.45f)),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MorsiDangerContainer,
-                                    contentColor = MorsiDanger
-                                )
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = MorsiDangerContainer, contentColor = MorsiDanger)
                             ) {
-                                Text(
-                                    text = stringResource(R.string.foods_remove_sample),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
+                                Text(stringResource(R.string.foods_remove_sample), style = MaterialTheme.typography.labelMedium)
                             }
                         }
                     }
                 }
             }
-
             item(key = "settings_info") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_info)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_app_info_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MorsiTextPrimary
-                        )
-                        Text(
-                            text = stringResource(R.string.app_version_label),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MorsiSage
-                        )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.settings_app_info_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                        Text(stringResource(R.string.app_version_label), style = MaterialTheme.typography.bodySmall, color = MorsiSage)
                     }
-                    Text(
-                        text = stringResource(R.string.settings_app_info_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
-                    )
+                    Text(stringResource(R.string.settings_app_info_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                 }
             }
         }
@@ -222,10 +159,7 @@ fun ImpostazioniScreen(
 }
 
 @Composable
-private fun SettingsSectionCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
+private fun SettingsSectionCard(title: String, content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -233,16 +167,10 @@ private fun SettingsSectionCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(18.dp),
+            modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = title.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = MorsiTextTertiary
-            )
+            Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MorsiTextTertiary)
             content()
         }
     }
