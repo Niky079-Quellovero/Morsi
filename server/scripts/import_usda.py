@@ -9,7 +9,6 @@ from __future__ import annotations
 import argparse
 import csv
 import io
-import os
 import urllib.request
 import zipfile
 from collections import defaultdict
@@ -27,7 +26,7 @@ NUTRIENTS = {"1008": "calories_per_100", "1003": "protein_per_100", "1005": "car
 
 
 def read_csv(archive: zipfile.ZipFile, suffix: str):
-    matches = [name for name in archive.namelist() if name.lower().endswith(suffix)]
+    matches = [name for name in archive.namelist() if name.lower().endswith(suffix.lower().lstrip("/"))]
     if not matches:
         raise RuntimeError(f"CSV file ending in {suffix} not found in USDA archive")
     with archive.open(matches[0]) as stream:
