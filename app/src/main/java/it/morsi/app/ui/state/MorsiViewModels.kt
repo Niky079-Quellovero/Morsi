@@ -9,7 +9,10 @@ import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.data.repository.MealTemplateRepository
 import it.morsi.app.data.repository.RecipeRepository
 import it.morsi.app.data.repository.SettingsRepository
+import android.graphics.Bitmap
 import it.morsi.app.data.remote.AccountRepository
+import it.morsi.app.data.remote.FoodVisionRepository
+import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.di.AppContainer
@@ -48,10 +51,36 @@ class DiaryViewModel(
     private val diaryRepository: DiaryRepository,
     private val foodRepository: FoodRepository,
     private val templateRepository: MealTemplateRepository,
-    settingsRepository: SettingsRepository
+    settingsRepository: SettingsRepository,
+    private val remoteFoodCatalogRepository: ServerFoodCatalogRepository,
+    private val serverConnectionRepository: ServerConnectionRepository,
+    private val accountRepository: AccountRepository,
+    private val foodVisionRepository: FoodVisionRepository
 ) : ViewModel() {
 
     private val selectedDate = MutableStateFlow(LocalDate.now())
+    private var remoteSearchJob: Job? = null
+
+    suspend fun analyzeFoodPhoto(bitmap: Bitmap): FoodVisionResult = foodVisionRepository.analyze(
+        baseUrl = serverConnectionRepository.state.value.baseUrl,
+        accessToken = accountRepository.accessToken(),
+        bitmap = bitmap
+    )
+
+    fun searchCatalogFoods(query: String) {
+        remoteSearchJob?.cancel()
+        if (query.trim().length < 2) return
+        remoteSearchJob = viewModelScope.launch {
+            delay(350)
+            val remoteFoods = remoteFoodCatalogRepository.search(
+                baseUrl = serverConnectionRepository.state.value.baseUrl,
+                query = query
+            )
+            remoteFoods.forEach { food ->
+                if (foodRepository.getFoodById(food.id) == null) foodRepository.saveFood(food)
+            }
+        }
+    }
 
     private val entriesForSelectedDate = selectedDate.flatMapLatest { date ->
         diaryRepository.observeEntriesForDate(date)
@@ -519,7 +548,11 @@ class MorsiViewModelFactory(
             diaryRepository = container.diaryRepository,
             foodRepository = container.foodRepository,
             templateRepository = container.mealTemplateRepository,
-            settingsRepository = container.settingsRepository
+            settingsRepository = container.settingsRepository,
+            remoteFoodCatalogRepository = container.serverFoodCatalogRepository,
+            serverConnectionRepository = container.serverConnectionRepository,
+            accountRepository = container.accountRepository,
+            foodVisionRepository = container.foodVisionRepository
         ) as T
 
         modelClass.isAssignableFrom(CatalogViewModel::class.java) -> CatalogViewModel(
