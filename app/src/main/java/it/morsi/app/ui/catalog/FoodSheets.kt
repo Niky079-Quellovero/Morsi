@@ -41,6 +41,8 @@ import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.UnitDimension
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.ui.components.MealTypeSelectorRow
 import it.morsi.app.ui.components.MorsiIcons
@@ -62,6 +64,9 @@ import it.morsi.app.ui.theme.MorsiTextTertiary
 @Composable
 fun FoodDetailSheet(
     food: Food,
+    defaultSolidUnit: MeasurementUnit,
+    defaultLiquidUnit: MeasurementUnit,
+    measurementSystem: MeasurementSystem,
     onDismiss: () -> Unit,
     onToggleFavorite: (Food) -> Unit,
     onEdit: (Food) -> Unit,
@@ -72,7 +77,7 @@ fun FoodDetailSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedMeal by remember { mutableStateOf(MealType.PRANZO) }
     var quantityText by remember(food.id) { mutableStateOf("100") }
-    var selectedUnit by remember(food.id) { mutableStateOf(food.measurementUnit) }
+    var selectedUnit by remember(food.id, defaultSolidUnit, defaultLiquidUnit) { mutableStateOf(if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -177,7 +182,7 @@ fun FoodDetailSheet(
                     modifier = Modifier.weight(1f)
                 )
                 UnitChipSelector(
-                    units = NutritionCalculator.compatibleUnits(food.measurementUnit),
+                    units = NutritionCalculator.compatibleUnits(food.measurementUnit, measurementSystem),
                     selectedUnit = selectedUnit,
                     onSelect = { selectedUnit = it }
                 )
