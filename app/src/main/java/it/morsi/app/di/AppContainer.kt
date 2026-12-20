@@ -4,6 +4,7 @@ import android.content.Context
 import it.morsi.app.data.local.MorsiDatabase
 import it.morsi.app.data.remote.AccountRepository
 import it.morsi.app.data.remote.ServerConnectionRepository
+import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.data.repository.DiaryRepository
 import it.morsi.app.data.repository.FoodRepository
 import it.morsi.app.data.repository.MealTemplateRepository
@@ -46,6 +47,8 @@ class AppContainer(context: Context) {
     }
 
     val accountRepository: AccountRepository by lazy { AccountRepository(context) }
+
+    val serverFoodCatalogRepository: ServerFoodCatalogRepository by lazy { ServerFoodCatalogRepository() }
 
     val serverConnectionRepository: ServerConnectionRepository by lazy {
         ServerConnectionRepository(context)
