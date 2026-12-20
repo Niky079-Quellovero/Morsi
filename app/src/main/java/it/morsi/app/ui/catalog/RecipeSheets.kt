@@ -309,6 +309,8 @@ fun RecipeDetailSheet(
 fun RecipeEditorSheet(
     existingRecipe: Recipe?,
     availableFoods: List<Food>,
+    defaultSolidUnit: it.morsi.app.domain.model.MeasurementUnit,
+    defaultLiquidUnit: it.morsi.app.domain.model.MeasurementUnit,
     measurementSystem: MeasurementSystem,
     onDismiss: () -> Unit,
     onSave: (existingId: String?, name: String, description: String?, ingredients: List<IngredientInput>) -> Unit
@@ -318,7 +320,7 @@ fun RecipeEditorSheet(
     var description by remember(existingRecipe) { mutableStateOf(existingRecipe?.description ?: "") }
     val foodsById = remember(availableFoods) { availableFoods.associateBy { it.id } }
 
-    val draftIngredients = remember(existingRecipe, foodsById) {
+    val draftIngredients = remember(existingRecipe, foodsById, defaultSolidUnit, defaultLiquidUnit, measurementSystem) {
         mutableStateListOf<DraftIngredient>().apply {
             existingRecipe?.ingredients?.forEach { ing ->
                 val food = foodsById[ing.foodId] ?: return@forEach
@@ -326,8 +328,11 @@ fun RecipeEditorSheet(
                     DraftIngredient(
                         localId = ing.id,
                         food = food,
-                        quantityText = NutritionCalculator.formatEditableNumber(ing.quantity),
-                        unit = ing.measurementUnit
+                        quantityText = NutritionCalculator.formatEditableNumber(
+                            ing.quantity * ing.measurementUnit.factorToBase /
+                                (if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit.factorToBase else defaultLiquidUnit.factorToBase)
+                        ),
+                        unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                     )
                 )
             }
@@ -473,12 +478,8 @@ fun RecipeEditorSheet(
                                                     DraftIngredient(
                                                         localId = UUID.randomUUID().toString(),
                                                         food = food,
-                                                        quantityText = "100",
-                                                        unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) {
-                                                            if (measurementSystem == MeasurementSystem.METRIC) it.morsi.app.domain.model.MeasurementUnit.G else it.morsi.app.domain.model.MeasurementUnit.OZ
-                                                        } else {
-                                                            if (measurementSystem == MeasurementSystem.METRIC) it.morsi.app.domain.model.MeasurementUnit.ML else it.morsi.app.domain.model.MeasurementUnit.CUP
-                                                        }
+                                                        quantityText = "1",
+                                                        unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                                                     )
                                                 )
                                                 showFoodPicker = false
