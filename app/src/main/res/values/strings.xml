@@ -1,0 +1,180 @@
+<resources>
+    <string name="app_name">Morsi</string>
+    <string name="app_version_label">Versione 0.2</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_diary">Diario</string>
+    <string name="nav_foods">Alimenti</string>
+    <string name="nav_statistics">Statistiche</string>
+    <string name="nav_settings">Impostazioni</string>
+
+    <!-- Common actions & labels -->
+    <string name="action_add">Aggiungi</string>
+    <string name="action_save">Salva</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_edit">Modifica</string>
+    <string name="action_close">Chiudi</string>
+    <string name="action_confirm">Conferma</string>
+    <string name="action_today">Oggi</string>
+    <string name="action_add_food">Aggiungi alimento</string>
+    <string name="action_add_to_diary">Aggiungi al diario</string>
+    <string name="action_save_shortcut">Salva scorciatoia</string>
+    <string name="action_remove">Rimuovi</string>
+
+    <!-- Units (metric only) -->
+    <string name="unit_kcal">kcal</string>
+    <string name="unit_g">g</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_ml">ml</string>
+    <string name="unit_l">L</string>
+    <string name="label_per_100">per 100 %1$s</string>
+
+    <!-- Macronutrients -->
+    <string name="macro_calories">Calorie</string>
+    <string name="macro_protein">Proteine</string>
+    <string name="macro_carbs">Carboidrati</string>
+    <string name="macro_fat">Grassi</string>
+    <string name="macro_protein_short">P</string>
+    <string name="macro_carbs_short">C</string>
+    <string name="macro_fat_short">G</string>
+
+    <!-- Meals (exact required order) -->
+    <string name="meal_breakfast">Colazione</string>
+    <string name="meal_lunch">Pranzo</string>
+    <string name="meal_dinner">Cena</string>
+    <string name="meal_morning_snack">Spuntino mattutino</string>
+    <string name="meal_afternoon_snack">Spuntino pomeridiano</string>
+    <string name="meal_evening_snack">Spuntino dopocena</string>
+
+    <!-- Data sources & badges -->
+    <string name="badge_sample">ESEMPIO</string>
+    <string name="badge_favorite">Preferito</string>
+    <string name="badge_user">Personale</string>
+    <string name="source_user">Creato da te</string>
+    <string name="source_sample">Catalogo di esempio</string>
+    <string name="source_open_food_facts">Open Food Facts</string>
+    <string name="source_crea">CREA</string>
+    <string name="source_usda">USDA</string>
+    <string name="source_server">Catalogo server</string>
+
+    <!-- Diario screen -->
+    <string name="diary_daily_calories">CALORIE REGISTRATE</string>
+    <string name="diary_macro_share_label">ripartizione</string>
+    <string name="diary_no_entries_today">Nessun alimento registrato</string>
+    <string name="diary_meals_header">Pasti della giornata</string>
+    <string name="diary_logged_count">%1$d di %2$d compilati</string>
+    <string name="diary_empty_meal">Nessuna voce</string>
+    <string name="diary_entry_count_one">1 voce</string>
+    <string name="diary_entry_count_many">%1$d voci</string>
+    <string name="diary_prev_day_desc">Giorno precedente</string>
+    <string name="diary_next_day_desc">Giorno successivo</string>
+    <string name="diary_pick_date_desc">Seleziona data</string>
+    <string name="diary_add_to_meal_desc">Aggiungi a %1$s</string>
+    <string name="diary_entry_deleted">Voce eliminata</string>
+    <string name="diary_entry_saved">Voce salvata</string>
+    <string name="diary_shortcut_saved">Scorciatoia salvata</string>
+    <string name="diary_shortcut_removed">Scorciatoia rimossa</string>
+
+    <!-- Quick Add -->
+    <string name="quick_add_title">Aggiunta rapida</string>
+    <string name="quick_add_frequent">Usati di frequente</string>
+    <string name="quick_add_templates">Scorciatoie e template</string>
+    <string name="quick_add_empty">Gli alimenti usati spesso e le scorciatoie salvate appariranno qui.</string>
+    <string name="quick_add_used_count">%1$d× registrato</string>
+    <string name="quick_add_item_count_one">1 alimento</string>
+    <string name="quick_add_item_count_many">%1$d alimenti</string>
+    <string name="quick_add_create_template">Nuovo template</string>
+    <string name="quick_add_added_to_meal">Aggiunto a %1$s</string>
+
+    <!-- Entry Editor -->
+    <string name="entry_add_title">Aggiungi alimento</string>
+    <string name="entry_edit_title">Modifica voce</string>
+    <string name="entry_select_from_catalog">Scegli dal catalogo</string>
+    <string name="entry_mode_manual">Inserimento manuale</string>
+    <string name="entry_name_label">Nome alimento</string>
+    <string name="entry_meal_label">Pasto</string>
+    <string name="entry_quantity_label">Quantità</string>
+    <string name="entry_unit_label">Unità</string>
+    <string name="entry_values_per_100_hint">Valori nutrizionali per 100 %1$s</string>
+    <string name="entry_calculated_preview">Valori calcolati per %1$s</string>
+    <string name="entry_save_in_catalog">Salva anche nel catalogo alimenti</string>
+    <string name="entry_also_save_shortcut">Salva tra le scorciatoie rapide</string>
+
+    <!-- Catalog / Alimenti -->
+    <string name="foods_title">Alimenti</string>
+    <string name="foods_tab_catalog">Alimenti</string>
+    <string name="foods_tab_recipes">Ricette</string>
+    <string name="foods_search_hint">Cerca per nome o marca…</string>
+    <string name="foods_filter_all">Tutti</string>
+    <string name="foods_filter_favorites">Preferiti</string>
+    <string name="foods_empty_title">Nessun alimento salvato</string>
+    <string name="foods_empty_body">Aggiungi un alimento personalizzato oppure carica un piccolo catalogo di esempio rimovibile.</string>
+    <string name="foods_load_sample">Carica esempi</string>
+    <string name="foods_remove_sample">Rimuovi esempi</string>
+    <string name="foods_sample_loaded">Catalogo di esempio caricato</string>
+    <string name="foods_sample_removed">Alimenti di esempio rimossi</string>
+    <string name="foods_no_results">Nessun risultato per la ricerca corrente.</string>
+    <string name="foods_new_food">Nuovo alimento</string>
+    <string name="foods_edit_food">Modifica alimento</string>
+    <string name="foods_brand_label">Marca (opzionale)</string>
+    <string name="foods_category_label">Categoria</string>
+    <string name="foods_barcode_label">Codice a barre (opzionale)</string>
+    <string name="foods_delete_confirm_title">Eliminare alimento?</string>
+    <string name="foods_delete_confirm_body">L\'alimento verrà rimosso dal catalogo. Le voci già registrate nel diario manterranno i dati salvati o verranno scollegate in sicurezza.</string>
+    <string name="foods_external_notice">Pronto per future integrazioni Open Food Facts, CREA e USDA.</string>
+    <string name="foods_favorite_add">Aggiungi ai preferiti</string>
+    <string name="foods_favorite_remove">Rimuovi dai preferiti</string>
+
+    <!-- Recipes -->
+    <string name="recipes_new">Nuova ricetta</string>
+    <string name="recipes_edit">Modifica ricetta</string>
+    <string name="recipes_name_label">Nome ricetta</string>
+    <string name="recipes_description_label">Note (opzionale)</string>
+    <string name="recipes_ingredients">Ingredienti</string>
+    <string name="recipes_add_ingredient">Aggiungi ingrediente</string>
+    <string name="recipes_empty_title">Nessuna ricetta salvata</string>
+    <string name="recipes_empty_body">Combina più alimenti dal catalogo per calcolare automaticamente i valori totali e per 100 g.</string>
+    <string name="recipes_total_values">Totale ricetta</string>
+    <string name="recipes_per_100g">Per 100 g (peso totale: %1$s g)</string>
+    <string name="recipes_per_100g_unavailable">Per 100 g disponibile quando tutti gli ingredienti usano g/kg o ml/L con peso noto.</string>
+    <string name="recipes_weight_total">Peso totale</string>
+    <string name="recipes_add_to_diary_title">Aggiungi ricetta al diario</string>
+    <string name="recipes_portion_hint">Quantità totale o porzione in grammi</string>
+    <string name="recipes_delete_confirm_title">Eliminare ricetta?</string>
+    <string name="recipes_delete_confirm_body">La ricetta e i suoi ingredienti verranno rimossi.</string>
+
+    <!-- Validation errors -->
+    <string name="error_name_required">Inserisci un nome valido.</string>
+    <string name="error_quantity_invalid">Inserisci una quantità numerica maggiore di zero.</string>
+    <string name="error_number_invalid">Inserisci un valore numerico valido (≥ 0).</string>
+    <string name="error_recipe_no_ingredients">Aggiungi almeno un ingrediente.</string>
+    <string name="error_no_food_selected">Seleziona un alimento dal catalogo.</string>
+
+    <!-- Statistics -->
+    <string name="stats_title">Statistiche</string>
+    <string name="stats_placeholder_title">Statistiche in arrivo</string>
+    <string name="stats_placeholder_body">In una futura versione troverai grafici settimanali, medie giornaliere, storico dei macronutrienti e trend del diario alimentare.</string>
+    <string name="stats_preview_recorded_days">Giorni con voci registrate</string>
+    <string name="stats_preview_saved_foods">Alimenti in catalogo</string>
+    <string name="stats_preview_saved_recipes">Ricette salvate</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_section_units">Unità di misura predefinite</string>
+    <string name="settings_solid_unit">Solidi (predefinito)</string>
+    <string name="settings_liquid_unit">Liquidi (predefinito)</string>
+    <string name="settings_units_note">Morsi utilizza esclusivamente unità metriche europee (g, kg, ml, L, kcal).</string>
+    <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_dark_theme_title">Tema scuro esclusivo</string>
+    <string name="settings_dark_theme_body">Attivo permanentemente con palette carbone e verde salvia.</string>
+    <string name="settings_section_data">Gestione dati locali</string>
+    <string name="settings_local_storage_title">Archiviazione locale (Room / SQLite)</string>
+    <string name="settings_local_storage_body">I dati restano salvati sul dispositivo. L\'architettura è già predisposta per la futura sincronizzazione offline-first con server self-hosted.</string>
+    <string name="settings_sample_data_title">Catalogo di esempio</string>
+    <string name="settings_sample_data_count">%1$d alimenti di esempio presenti</string>
+    <string name="settings_sample_data_none">Nessun alimento di esempio caricato</string>
+    <string name="settings_section_info">Informazioni</string>
+    <string name="settings_app_info_title">Morsi — Diario alimentare personale</string>
+    <string name="settings_app_info_body">Nessun account, nessun cloud, nessuna integrazione esterna attiva in questa versione.</string>
+</resources>

@@ -1,0 +1,553 @@
+package it.morsi.app.ui.dashboard
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import it.morsi.app.R
+import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.MealEntry
+import it.morsi.app.domain.model.MealType
+import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.NutritionCalculator
+import it.morsi.app.domain.model.NutritionValues
+import it.morsi.app.ui.components.MealTypeSelectorRow
+import it.morsi.app.ui.components.MorsiIcons
+import it.morsi.app.ui.components.MorsiTextField
+import it.morsi.app.ui.components.NutritionSummaryPreviewCard
+import it.morsi.app.ui.components.SampleTag
+import it.morsi.app.ui.components.SegmentedToggleRow
+import it.morsi.app.ui.components.UnitChipSelector
+import it.morsi.app.ui.theme.MorsiDanger
+import it.morsi.app.ui.theme.MorsiDangerContainer
+import it.morsi.app.ui.theme.MorsiOnSage
+import it.morsi.app.ui.theme.MorsiSage
+import it.morsi.app.ui.theme.MorsiSageContainer
+import it.morsi.app.ui.theme.MorsiTextPrimary
+import it.morsi.app.ui.theme.MorsiTextSecondary
+import it.morsi.app.ui.theme.MorsiTextTertiary
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun EntryEditorSheet(
+    initialMealType: MealType,
+    existingEntry: MealEntry?,
+    catalogFoods: List<Food>,
+    defaultSolidUnit: MeasurementUnit,
+    onDismiss: () -> Unit,
+    onSaveCatalogEntry: (Food, MealType, Double, MeasurementUnit, Boolean) -> Unit,
+    onSaveManualEntry: (
+        existingEntry: MealEntry?,
+        name: String,
+        mealType: MealType,
+        quantity: Double,
+        unit: MeasurementUnit,
+        caloriesPer100: Double,
+        proteinPer100: Double,
+        carbsPer100: Double,
+        fatPer100: Double,
+        baseUnit: MeasurementUnit,
+        saveToCatalog: Boolean,
+        saveShortcut: Boolean
+    ) -> Unit,
+    onDeleteEntry: (String) -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isEditing = existingEntry != null
+
+    var modeIndex by remember(existingEntry) {
+        mutableIntStateOf(if (isEditing || catalogFoods.isEmpty()) 1 else 0)
+    }
+    var mealType by remember(existingEntry, initialMealType) {
+        mutableStateOf(existingEntry?.mealType ?: initialMealType)
+    }
+
+    // Catalog picker state
+    var catalogSearch by remember { mutableStateOf("") }
+    var selectedFood by remember { mutableStateOf<Food?>(null) }
+
+    // Manual / edit fields
+    var name by remember(existingEntry) { mutableStateOf(existingEntry?.displayName ?: "") }
+    var quantityText by remember(existingEntry) {
+        mutableStateOf(
+            existingEntry?.let { NutritionCalculator.formatEditableNumber(it.quantity) } ?: "100"
+        )
+    }
+    var selectedUnit by remember(existingEntry, defaultSolidUnit) {
+        mutableStateOf(existingEntry?.measurementUnit ?: defaultSolidUnit)
+    }
+    var baseUnit by remember(existingEntry, defaultSolidUnit) {
+        mutableStateOf(existingEntry?.baseUnit ?: defaultSolidUnit.baseUnit)
+    }
+    var caloriesText by remember(existingEntry) {
+        mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.caloriesPer100) } ?: "")
+    }
+    var proteinText by remember(existingEntry) {
+        mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.proteinPer100) } ?: "0")
+    }
+    var carbsText by remember(existingEntry) {
+        mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.carbohydratesPer100) } ?: "0")
+    }
+    var fatText by remember(existingEntry) {
+        mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.fatPer100) } ?: "0")
+    }
+    var saveToCatalog by remember { mutableStateOf(false) }
+    var saveShortcut by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val errName = stringResource(R.string.error_name_required)
+    val errQty = stringResource(R.string.error_quantity_invalid)
+    val errNum = stringResource(R.string.error_number_invalid)
+    val errFood = stringResource(R.string.error_no_food_selected)
+
+    val filteredFoods = remember(catalogFoods, catalogSearch) {
+        val q = catalogSearch.trim().lowercase()
+        if (q.isEmpty()) catalogFoods
+        else catalogFoods.filter {
+            it.name.lowercase().contains(q) || (it.brand?.lowercase()?.contains(q) == true)
+        }
+    }
+
+    val previewValues: NutritionValues = remember(
+        modeIndex, selectedFood, quantityText, selectedUnit, caloriesText, proteinText, carbsText, fatText
+    ) {
+        val qty = NutritionCalculator.parsePositiveQuantity(quantityText) ?: 0.0
+        if (modeIndex == 0 && selectedFood != null) {
+            NutritionCalculator.calculateForFood(selectedFood!!, qty, selectedUnit)
+        } else {
+            NutritionCalculator.calculateForQuantity(
+                caloriesPer100 = NutritionCalculator.parseNonNegativeDecimal(caloriesText) ?: 0.0,
+                proteinPer100 = NutritionCalculator.parseNonNegativeDecimal(proteinText) ?: 0.0,
+                carbsPer100 = NutritionCalculator.parseNonNegativeDecimal(carbsText) ?: 0.0,
+                fatPer100 = NutritionCalculator.parseNonNegativeDecimal(fatText) ?: 0.0,
+                quantity = qty,
+                unit = selectedUnit
+            )
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MorsiTextPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(
+                        if (isEditing) R.string.entry_edit_title else R.string.entry_add_title
+                    ),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MorsiTextPrimary
+                )
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                }
+            }
+
+            if (!isEditing) {
+                SegmentedToggleRow(
+                    options = listOf(
+                        stringResource(R.string.entry_select_from_catalog),
+                        stringResource(R.string.entry_mode_manual)
+                    ),
+                    selectedIndex = modeIndex,
+                    onSelect = {
+                        modeIndex = it
+                        errorMessage = null
+                    }
+                )
+            }
+
+            Text(
+                text = stringResource(R.string.entry_meal_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MorsiTextSecondary
+            )
+            MealTypeSelectorRow(
+                selectedMeal = mealType,
+                onSelect = { mealType = it }
+            )
+
+            if (modeIndex == 0 && !isEditing) {
+                MorsiTextField(
+                    value = catalogSearch,
+                    onValueChange = { catalogSearch = it },
+                    label = stringResource(R.string.foods_search_hint)
+                )
+
+                if (filteredFoods.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.foods_no_results),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextTertiary,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 210.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(filteredFoods, key = { it.id }) { food ->
+                            val isSelected = selectedFood?.id == food.id
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (isSelected) MorsiSageContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isSelected) MorsiSage else MaterialTheme.colorScheme.outline
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        selectedFood = food
+                                        selectedUnit = food.measurementUnit
+                                        baseUnit = food.measurementUnit.baseUnit
+                                        errorMessage = null
+                                    }
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Text(
+                                                text = food.name,
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    fontWeight = FontWeight.Medium
+                                                ),
+                                                color = MorsiTextPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.weight(1f, fill = false)
+                                            )
+                                            if (food.isSample) SampleTag()
+                                        }
+                                        Text(
+                                            text = "${NutritionCalculator.formatCalories(food.caloriesPer100)} kcal / 100 ${food.measurementUnit.symbol}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MorsiTextTertiary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                MorsiTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        errorMessage = null
+                    },
+                    label = stringResource(R.string.entry_name_label)
+                )
+
+                Text(
+                    text = stringResource(R.string.entry_values_per_100_hint, baseUnit.symbol),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MorsiTextSecondary
+                )
+                UnitChipSelector(
+                    units = NutritionCalculator.baseUnits(),
+                    selectedUnit = baseUnit,
+                    onSelect = { newBase ->
+                        baseUnit = newBase
+                        if (!selectedUnit.isCompatibleWith(newBase)) {
+                            selectedUnit = newBase
+                        }
+                    }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MorsiTextField(
+                        value = caloriesText,
+                        onValueChange = {
+                            caloriesText = it
+                            errorMessage = null
+                        },
+                        label = stringResource(R.string.macro_calories),
+                        suffix = stringResource(R.string.unit_kcal),
+                        keyboardType = KeyboardType.Decimal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MorsiTextField(
+                        value = proteinText,
+                        onValueChange = {
+                            proteinText = it
+                            errorMessage = null
+                        },
+                        label = stringResource(R.string.macro_protein),
+                        suffix = "g",
+                        keyboardType = KeyboardType.Decimal,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MorsiTextField(
+                        value = carbsText,
+                        onValueChange = {
+                            carbsText = it
+                            errorMessage = null
+                        },
+                        label = stringResource(R.string.macro_carbs),
+                        suffix = "g",
+                        keyboardType = KeyboardType.Decimal,
+                        modifier = Modifier.weight(1f)
+                    )
+                    MorsiTextField(
+                        value = fatText,
+                        onValueChange = {
+                            fatText = it
+                            errorMessage = null
+                        },
+                        label = stringResource(R.string.macro_fat),
+                        suffix = "g",
+                        keyboardType = KeyboardType.Decimal,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MorsiTextField(
+                    value = quantityText,
+                    onValueChange = {
+                        quantityText = it
+                        errorMessage = null
+                    },
+                    label = stringResource(R.string.entry_quantity_label),
+                    keyboardType = KeyboardType.Decimal,
+                    modifier = Modifier.weight(1f)
+                )
+                UnitChipSelector(
+                    units = NutritionCalculator.compatibleUnits(baseUnit),
+                    selectedUnit = selectedUnit,
+                    onSelect = { selectedUnit = it }
+                )
+            }
+
+            val qtyDisplay = NutritionCalculator.parsePositiveQuantity(quantityText)?.let {
+                NutritionCalculator.formatQuantity(it, selectedUnit)
+            } ?: "0 ${selectedUnit.symbol}"
+
+            NutritionSummaryPreviewCard(
+                title = stringResource(R.string.entry_calculated_preview, qtyDisplay),
+                values = previewValues
+            )
+
+            if (!isEditing) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (modeIndex == 1) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { saveToCatalog = !saveToCatalog }
+                        ) {
+                            Checkbox(
+                                checked = saveToCatalog,
+                                onCheckedChange = { saveToCatalog = it },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = MorsiSage,
+                                    checkmarkColor = MorsiOnSage,
+                                    uncheckedColor = MorsiTextTertiary
+                                )
+                            )
+                            Text(
+                                text = stringResource(R.string.entry_save_in_catalog),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MorsiTextPrimary
+                            )
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { saveShortcut = !saveShortcut }
+                    ) {
+                        Checkbox(
+                            checked = saveShortcut,
+                            onCheckedChange = { saveShortcut = it },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = MorsiSage,
+                                checkmarkColor = MorsiOnSage,
+                                uncheckedColor = MorsiTextTertiary
+                            )
+                        )
+                        Text(
+                            text = stringResource(R.string.entry_also_save_shortcut),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MorsiTextPrimary
+                        )
+                    }
+                }
+            }
+
+            if (errorMessage != null) {
+                Text(
+                    text = errorMessage!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MorsiDanger
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (existingEntry != null) {
+                    OutlinedButton(
+                        onClick = { onDeleteEntry(existingEntry.id) },
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = MorsiDangerContainer,
+                            contentColor = MorsiDanger
+                        )
+                    ) {
+                        Icon(
+                            imageVector = MorsiIcons.Trash,
+                            contentDescription = stringResource(R.string.action_delete),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Button(
+                    onClick = {
+                        val qty = NutritionCalculator.parsePositiveQuantity(quantityText)
+                        if (qty == null) {
+                            errorMessage = errQty
+                            return@Button
+                        }
+                        if (modeIndex == 0 && !isEditing) {
+                            val food = selectedFood
+                            if (food == null) {
+                                errorMessage = errFood
+                                return@Button
+                            }
+                            onSaveCatalogEntry(food, mealType, qty, selectedUnit, saveShortcut)
+                        } else {
+                            val trimmedName = name.trim()
+                            if (trimmedName.isEmpty()) {
+                                errorMessage = errName
+                                return@Button
+                            }
+                            val kcal = NutritionCalculator.parseNonNegativeDecimal(caloriesText)
+                            val protein = NutritionCalculator.parseNonNegativeDecimal(proteinText)
+                            val carbs = NutritionCalculator.parseNonNegativeDecimal(carbsText)
+                            val fat = NutritionCalculator.parseNonNegativeDecimal(fatText)
+                            if (kcal == null || protein == null || carbs == null || fat == null) {
+                                errorMessage = errNum
+                                return@Button
+                            }
+                            onSaveManualEntry(
+                                existingEntry,
+                                trimmedName,
+                                mealType,
+                                qty,
+                                selectedUnit,
+                                kcal,
+                                protein,
+                                carbs,
+                                fat,
+                                baseUnit,
+                                saveToCatalog,
+                                saveShortcut
+                            )
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MorsiSage,
+                        contentColor = MorsiOnSage
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_save),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+    }
+}

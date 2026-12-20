@@ -1,0 +1,289 @@
+package it.morsi.app.domain.model
+
+import androidx.compose.runtime.Immutable
+import java.time.LocalDate
+
+/**
+ * Required Italian meal ordering across Morsi.
+ */
+enum class MealType(val sortOrder: Int) {
+    COLAZIONE(0),
+    PRANZO(1),
+    CENA(2),
+    SPUNTINO_MATTUTINO(3),
+    SPUNTINO_POMERIDIANO(4),
+    SPUNTINO_DOPOCENA(5);
+
+    companion object {
+        val ordered: List<MealType> = entries.sortedBy { it.sortOrder }
+    }
+}
+
+/**
+ * European/Italian metric measurement units only.
+ * Imperial units (cups, oz, lb) are intentionally excluded.
+ */
+enum class MeasurementUnit(
+    val symbol: String,
+    val baseDimension: UnitDimension,
+    val factorToBase: Double
+) {
+    G(symbol = "g", baseDimension = UnitDimension.MASS, factorToBase = 1.0),
+    KG(symbol = "kg", baseDimension = UnitDimension.MASS, factorToBase = 1000.0),
+    ML(symbol = "ml", baseDimension = UnitDimension.VOLUME, factorToBase = 1.0),
+    L(symbol = "L", baseDimension = UnitDimension.VOLUME, factorToBase = 1000.0);
+
+    val baseUnit: MeasurementUnit
+        get() = when (baseDimension) {
+            UnitDimension.MASS -> G
+            UnitDimension.VOLUME -> ML
+        }
+
+    fun isCompatibleWith(other: MeasurementUnit): Boolean =
+        baseDimension == other.baseDimension
+}
+
+enum class UnitDimension {
+    MASS,
+    VOLUME
+}
+
+/**
+ * Catalog provenance prepared for future external integrations
+ * (Open Food Facts, Italian CREA, USDA, and self-hosted server catalog).
+ */
+enum class FoodDataSource {
+    USER,
+    SAMPLE,
+    OPEN_FOOD_FACTS,
+    CREA,
+    USDA,
+    SERVER
+}
+
+/**
+ * Synchronization metadata prepared for Morsi 0.3 offline-first sync.
+ */
+enum class SyncStatus {
+    LOCAL_ONLY,
+    PENDING_SYNC,
+    SYNCED,
+    PENDING_DELETE
+}
+
+@Immutable
+data class NutritionValues(
+    val calories: Double = 0.0,
+    val proteinGrams: Double = 0.0,
+    val carbsGrams: Double = 0.0,
+    val fatGrams: Double = 0.0
+) {
+    operator fun plus(other: NutritionValues): NutritionValues = NutritionValues(
+        calories = calories + other.calories,
+        proteinGrams = proteinGrams + other.proteinGrams,
+        carbsGrams = carbsGrams + other.carbsGrams,
+        fatGrams = fatGrams + other.fatGrams
+    )
+
+    companion object {
+        val ZERO = NutritionValues()
+    }
+}
+
+@Immutable
+data class MacroEnergyShare(
+    val proteinFraction: Float,
+    val carbsFraction: Float,
+    val fatFraction: Float
+)
+
+@Immutable
+data class Food(
+    val id: String,
+    val name: String,
+    val brand: String? = null,
+    val category: String,
+    val barcode: String? = null,
+    val externalId: String? = null,
+    val caloriesPer100: Double,
+    val proteinPer100: Double,
+    val carbohydratesPer100: Double,
+    val fatPer100: Double,
+    val measurementUnit: MeasurementUnit,
+    val dataSource: FoodDataSource = FoodDataSource.USER,
+    val isUserCreated: Boolean = true,
+    val isFavorite: Boolean = false,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
+) {
+    val nutritionPer100: NutritionValues
+        get() = NutritionValues(
+            calories = caloriesPer100,
+            proteinGrams = proteinPer100,
+            carbsGrams = carbohydratesPer100,
+            fatGrams = fatPer100
+        )
+
+    val isSample: Boolean
+        get() = dataSource == FoodDataSource.SAMPLE
+}
+
+@Immutable
+data class MealEntry(
+    val id: String,
+    val foodId: String?,
+    val recipeId: String? = null,
+    val displayName: String,
+    val mealType: MealType,
+    val quantity: Double,
+    val measurementUnit: MeasurementUnit,
+    val date: LocalDate,
+    val caloriesPer100: Double,
+    val proteinPer100: Double,
+    val carbohydratesPer100: Double,
+    val fatPer100: Double,
+    val baseUnit: MeasurementUnit,
+    val isFromSample: Boolean = false,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
+) {
+    val nutrition: NutritionValues
+        get() = NutritionValues(
+            calories = scaledValue(caloriesPer100),
+            proteinGrams = scaledValue(proteinPer100),
+            carbsGrams = scaledValue(carbohydratesPer100),
+            fatGrams = scaledValue(fatPer100)
+        )
+
+    private fun scaledValue(per100: Double): Double {
+        val normalizedQty = quantity * measurementUnit.factorToBase
+        return (per100 * normalizedQty) / 100.0
+    }
+}
+
+@Immutable
+data class RecipeIngredient(
+    val id: String,
+    val recipeId: String,
+    val foodId: String,
+    val foodName: String,
+    val quantity: Double,
+    val measurementUnit: MeasurementUnit,
+    val caloriesPer100: Double,
+    val proteinPer100: Double,
+    val carbohydratesPer100: Double,
+    val fatPer100: Double,
+    val foodBaseUnit: MeasurementUnit
+) {
+    val nutrition: NutritionValues
+        get() {
+            val normalizedQty = quantity * measurementUnit.factorToBase
+            return NutritionValues(
+                calories = (caloriesPer100 * normalizedQty) / 100.0,
+                proteinGrams = (proteinPer100 * normalizedQty) / 100.0,
+                carbsGrams = (carbohydratesPer100 * normalizedQty) / 100.0,
+                fatGrams = (fatPer100 * normalizedQty) / 100.0
+            )
+        }
+
+    val quantityInBaseUnit: Double
+        get() = quantity * measurementUnit.factorToBase
+}
+
+@Immutable
+data class Recipe(
+    val id: String,
+    val name: String,
+    val description: String? = null,
+    val ingredients: List<RecipeIngredient>,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
+) {
+    val totalNutrition: NutritionValues
+        get() = ingredients.fold(NutritionValues.ZERO) { acc, item -> acc + item.nutrition }
+
+    val totalWeightGrams: Double?
+        get() {
+            if (ingredients.isEmpty()) return null
+            val total = ingredients.sumOf { it.quantityInBaseUnit }
+            return if (total > 0.0) total else null
+        }
+
+    val nutritionPer100g: NutritionValues?
+        get() {
+            val weight = totalWeightGrams ?: return null
+            val total = totalNutrition
+            return NutritionValues(
+                calories = (total.calories / weight) * 100.0,
+                proteinGrams = (total.proteinGrams / weight) * 100.0,
+                carbsGrams = (total.carbsGrams / weight) * 100.0,
+                fatGrams = (total.fatGrams / weight) * 100.0
+            )
+        }
+}
+
+@Immutable
+data class MealTemplateIngredient(
+    val id: String,
+    val templateId: String,
+    val foodId: String,
+    val foodName: String,
+    val quantity: Double,
+    val measurementUnit: MeasurementUnit,
+    val caloriesPer100: Double,
+    val proteinPer100: Double,
+    val carbohydratesPer100: Double,
+    val fatPer100: Double,
+    val foodBaseUnit: MeasurementUnit
+) {
+    val nutrition: NutritionValues
+        get() {
+            val normalizedQty = quantity * measurementUnit.factorToBase
+            return NutritionValues(
+                calories = (caloriesPer100 * normalizedQty) / 100.0,
+                proteinGrams = (proteinPer100 * normalizedQty) / 100.0,
+                carbsGrams = (carbohydratesPer100 * normalizedQty) / 100.0,
+                fatGrams = (fatPer100 * normalizedQty) / 100.0
+            )
+        }
+}
+
+@Immutable
+data class MealTemplate(
+    val id: String,
+    val name: String,
+    val ingredients: List<MealTemplateIngredient>,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val lastUsedAt: Long? = null,
+    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
+) {
+    val totalNutrition: NutritionValues
+        get() = ingredients.fold(NutritionValues.ZERO) { acc, item -> acc + item.nutrition }
+}
+
+@Immutable
+data class FrequentFood(
+    val food: Food,
+    val usageCount: Int,
+    val lastQuantity: Double,
+    val lastUnit: MeasurementUnit,
+    val lastUsedAt: Long
+)
+
+@Immutable
+data class AppSettings(
+    val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
+    val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML
+)
+
+@Immutable
+data class DraftIngredient(
+    val localId: String,
+    val food: Food,
+    val quantityText: String,
+    val unit: MeasurementUnit
+)

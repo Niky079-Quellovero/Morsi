@@ -1,0 +1,403 @@
+package it.morsi.app.ui.state
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import it.morsi.app.data.repository.DiaryRepository
+import it.morsi.app.data.repository.FoodRepository
+import it.morsi.app.data.repository.IngredientInput
+import it.morsi.app.data.repository.MealTemplateRepository
+import it.morsi.app.data.repository.RecipeRepository
+import it.morsi.app.data.repository.SettingsRepository
+import it.morsi.app.di.AppContainer
+import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodDataSource
+import it.morsi.app.domain.model.FrequentFood
+import it.morsi.app.domain.model.MealEntry
+import it.morsi.app.domain.model.MealTemplate
+import it.morsi.app.domain.model.MealType
+import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.Recipe
+import it.morsi.app.domain.model.SyncStatus
+import it.morsi.app.ui.catalog.CatalogUiState
+import it.morsi.app.ui.dashboard.DiaryUiState
+import it.morsi.app.ui.settings.SettingsUiState
+import it.morsi.app.ui.statistics.StatisticsUiState
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.UUID
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class DiaryViewModel(
+    private val diaryRepository: DiaryRepository,
+    private val foodRepository: FoodRepository,
+    private val templateRepository: MealTemplateRepository,
+    settingsRepository: SettingsRepository
+) : ViewModel() {
+
+    private val selectedDate = MutableStateFlow(LocalDate.now())
+
+    private val entriesForSelectedDate = selectedDate.flatMapLatest { date ->
+        diaryRepository.observeEntriesForDate(date)
+    }
+
+    val uiState: StateFlow<DiaryUiState> = combine(
+        selectedDate,
+        entriesForSelectedDate,
+        foodRepository.observeFoods(),
+        diaryRepository.observeFrequentFoods(limit = 6),
+        templateRepository.observeTemplates(),
+        settingsRepository.settings
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        DiaryUiState(
+            selectedDate = values[0] as LocalDate,
+            entries = values[1] as List<MealEntry>,
+            catalogFoods = values[2] as List<Food>,
+            frequentFoods = values[3] as List<FrequentFood>,
+            templates = values[4] as List<MealTemplate>,
+            defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = DiaryUiState()
+    )
+
+    fun previousDay() {
+        selectedDate.value = selectedDate.value.minusDays(1)
+    }
+
+    fun nextDay() {
+        selectedDate.value = selectedDate.value.plusDays(1)
+    }
+
+    fun selectDate(date: LocalDate) {
+        selectedDate.value = date
+    }
+
+    fun returnToday() {
+        selectedDate.value = LocalDate.now()
+    }
+
+    fun addFoodToMeal(
+        food: Food,
+        mealType: MealType,
+        quantity: Double,
+        unit: MeasurementUnit,
+        saveShortcut: Boolean
+    ) {
+        viewModelScope.launch {
+            diaryRepository.addFoodToMeal(
+                food = food,
+                mealType = mealType,
+                date = selectedDate.value,
+                quantity = quantity,
+                unit = unit
+            )
+            if (saveShortcut) {
+                templateRepository.saveFoodShortcut(food = food, quantity = quantity, unit = unit)
+            }
+        }
+    }
+
+    fun addRecipeToMeal(
+        recipe: Recipe,
+        mealType: MealType,
+        portionGrams: Double
+    ) {
+        viewModelScope.launch {
+            diaryRepository.addRecipeToMeal(
+                recipe = recipe,
+                mealType = mealType,
+                date = selectedDate.value,
+                portionGrams = portionGrams
+            )
+        }
+    }
+
+    fun saveManualEntry(
+        existingEntry: MealEntry?,
+        name: String,
+        mealType: MealType,
+        quantity: Double,
+        unit: MeasurementUnit,
+        caloriesPer100: Double,
+        proteinPer100: Double,
+        carbsPer100: Double,
+        fatPer100: Double,
+        baseUnit: MeasurementUnit,
+        saveToCatalog: Boolean,
+        saveShortcut: Boolean
+    ) {
+        viewModelScope.launch {
+            val now = System.currentTimeMillis()
+            var linkedFoodId = existingEntry?.foodId
+
+            if (existingEntry == null && (saveToCatalog || saveShortcut)) {
+                val createdFood = foodRepository.saveFood(
+                    Food(
+                        id = UUID.randomUUID().toString(),
+                        name = name,
+                        category = "Altro",
+                        caloriesPer100 = caloriesPer100,
+                        proteinPer100 = proteinPer100,
+                        carbohydratesPer100 = carbsPer100,
+                        fatPer100 = fatPer100,
+                        measurementUnit = baseUnit,
+                        dataSource = FoodDataSource.USER,
+                        isUserCreated = true,
+                        isFavorite = false,
+                        createdAt = now,
+                        updatedAt = now,
+                        syncStatus = SyncStatus.LOCAL_ONLY
+                    )
+                )
+                linkedFoodId = createdFood.id
+                if (saveShortcut) {
+                    templateRepository.saveFoodShortcut(createdFood, quantity, unit)
+                }
+            }
+
+            val entry = MealEntry(
+                id = existingEntry?.id ?: UUID.randomUUID().toString(),
+                foodId = linkedFoodId,
+                recipeId = existingEntry?.recipeId,
+                displayName = name,
+                mealType = mealType,
+                quantity = quantity,
+                measurementUnit = unit,
+                date = existingEntry?.date ?: selectedDate.value,
+                caloriesPer100 = caloriesPer100,
+                proteinPer100 = proteinPer100,
+                carbohydratesPer100 = carbsPer100,
+                fatPer100 = fatPer100,
+                baseUnit = baseUnit,
+                isFromSample = existingEntry?.isFromSample ?: false,
+                createdAt = existingEntry?.createdAt ?: now,
+                updatedAt = now,
+                syncStatus = SyncStatus.LOCAL_ONLY
+            )
+            diaryRepository.saveEntry(entry)
+        }
+    }
+
+    fun deleteEntry(id: String) {
+        viewModelScope.launch {
+            diaryRepository.deleteEntry(id)
+        }
+    }
+
+    fun quickAddFrequentFood(item: FrequentFood, mealType: MealType) {
+        viewModelScope.launch {
+            diaryRepository.addFoodToMeal(
+                food = item.food,
+                mealType = mealType,
+                date = selectedDate.value,
+                quantity = item.lastQuantity,
+                unit = item.lastUnit
+            )
+        }
+    }
+
+    fun applyTemplate(template: MealTemplate, mealType: MealType) {
+        viewModelScope.launch {
+            templateRepository.applyTemplateToMeal(
+                template = template,
+                mealType = mealType,
+                date = selectedDate.value
+            )
+        }
+    }
+
+    fun removeTemplate(template: MealTemplate) {
+        viewModelScope.launch {
+            templateRepository.deleteTemplate(template.id)
+        }
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class CatalogViewModel(
+    private val foodRepository: FoodRepository,
+    private val recipeRepository: RecipeRepository,
+    private val templateRepository: MealTemplateRepository,
+    settingsRepository: SettingsRepository
+) : ViewModel() {
+
+    private val searchQuery = MutableStateFlow("")
+    private val onlyFavorites = MutableStateFlow(false)
+
+    private val filteredFoods = combine(searchQuery, onlyFavorites) { query, fav ->
+        query to fav
+    }.flatMapLatest { (query, fav) ->
+        foodRepository.observeFoods(query = query, onlyFavorites = fav)
+    }
+
+    val uiState: StateFlow<CatalogUiState> = combine(
+        searchQuery,
+        onlyFavorites,
+        filteredFoods,
+        foodRepository.observeFoods(),
+        recipeRepository.observeRecipes(),
+        foodRepository.observeSampleFoodCount(),
+        settingsRepository.settings
+    ) { values ->
+        @Suppress("UNCHECKED_CAST")
+        CatalogUiState(
+            searchQuery = values[0] as String,
+            onlyFavorites = values[1] as Boolean,
+            foods = values[2] as List<Food>,
+            allFoodsForRecipes = values[3] as List<Food>,
+            recipes = values[4] as List<Recipe>,
+            sampleFoodCount = values[5] as Int,
+            defaultSolidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CatalogUiState()
+    )
+
+    fun updateSearchQuery(query: String) {
+        searchQuery.value = query
+    }
+
+    fun setOnlyFavorites(favoritesOnly: Boolean) {
+        onlyFavorites.value = favoritesOnly
+    }
+
+    fun saveFood(food: Food) {
+        viewModelScope.launch { foodRepository.saveFood(food) }
+    }
+
+    fun toggleFavorite(food: Food) {
+        viewModelScope.launch { foodRepository.setFavorite(food.id, !food.isFavorite) }
+    }
+
+    fun deleteFood(food: Food) {
+        viewModelScope.launch { foodRepository.deleteFood(food.id) }
+    }
+
+    fun loadSampleCatalog() {
+        viewModelScope.launch { foodRepository.loadSampleCatalog() }
+    }
+
+    fun removeSampleCatalog() {
+        viewModelScope.launch { foodRepository.removeSampleCatalog() }
+    }
+
+    fun saveRecipe(
+        existingId: String?,
+        name: String,
+        description: String?,
+        ingredients: List<IngredientInput>
+    ) {
+        viewModelScope.launch {
+            recipeRepository.saveRecipe(existingId, name, description, ingredients)
+        }
+    }
+
+    fun deleteRecipe(recipe: Recipe) {
+        viewModelScope.launch { recipeRepository.deleteRecipe(recipe.id) }
+    }
+
+    fun saveFoodShortcut(food: Food, quantity: Double, unit: MeasurementUnit) {
+        viewModelScope.launch { templateRepository.saveFoodShortcut(food, quantity, unit) }
+    }
+
+    fun saveRecipeShortcut(recipe: Recipe) {
+        viewModelScope.launch { templateRepository.saveRecipeShortcut(recipe) }
+    }
+}
+
+class SettingsStatsViewModel(
+    private val settingsRepository: SettingsRepository,
+    private val foodRepository: FoodRepository,
+    diaryRepository: DiaryRepository,
+    recipeRepository: RecipeRepository
+) : ViewModel() {
+
+    val statsState: StateFlow<StatisticsUiState> = combine(
+        diaryRepository.observeRecordedDaysCount(),
+        foodRepository.observeFoodCount(),
+        recipeRepository.observeRecipeCount()
+    ) { days, foods, recipes ->
+        StatisticsUiState(
+            recordedDaysCount = days,
+            savedFoodsCount = foods,
+            savedRecipesCount = recipes
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = StatisticsUiState()
+    )
+
+    val settingsState: StateFlow<SettingsUiState> = combine(
+        settingsRepository.settings,
+        foodRepository.observeSampleFoodCount()
+    ) { settings, sampleCount ->
+        SettingsUiState(
+            settings = settings,
+            sampleFoodCount = sampleCount
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = SettingsUiState()
+    )
+
+    fun setDefaultSolidUnit(unit: MeasurementUnit) {
+        viewModelScope.launch { settingsRepository.setDefaultSolidUnit(unit) }
+    }
+
+    fun setDefaultLiquidUnit(unit: MeasurementUnit) {
+        viewModelScope.launch { settingsRepository.setDefaultLiquidUnit(unit) }
+    }
+
+    fun loadSampleCatalog() {
+        viewModelScope.launch { foodRepository.loadSampleCatalog() }
+    }
+
+    fun removeSampleCatalog() {
+        viewModelScope.launch { foodRepository.removeSampleCatalog() }
+    }
+}
+
+class MorsiViewModelFactory(
+    private val container: AppContainer
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
+        modelClass.isAssignableFrom(DiaryViewModel::class.java) -> DiaryViewModel(
+            diaryRepository = container.diaryRepository,
+            foodRepository = container.foodRepository,
+            templateRepository = container.mealTemplateRepository,
+            settingsRepository = container.settingsRepository
+        ) as T
+
+        modelClass.isAssignableFrom(CatalogViewModel::class.java) -> CatalogViewModel(
+            foodRepository = container.foodRepository,
+            recipeRepository = container.recipeRepository,
+            templateRepository = container.mealTemplateRepository,
+            settingsRepository = container.settingsRepository
+        ) as T
+
+        modelClass.isAssignableFrom(SettingsStatsViewModel::class.java) -> SettingsStatsViewModel(
+            settingsRepository = container.settingsRepository,
+            foodRepository = container.foodRepository,
+            diaryRepository = container.diaryRepository,
+            recipeRepository = container.recipeRepository
+        ) as T
+
+        else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
+    }
+}

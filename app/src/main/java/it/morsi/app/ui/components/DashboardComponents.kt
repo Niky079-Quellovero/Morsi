@@ -1,0 +1,938 @@
+package it.morsi.app.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import it.morsi.app.R
+import it.morsi.app.domain.model.FrequentFood
+import it.morsi.app.domain.model.MacroEnergyShare
+import it.morsi.app.domain.model.MealEntry
+import it.morsi.app.domain.model.MealTemplate
+import it.morsi.app.domain.model.MealType
+import it.morsi.app.domain.model.NutritionCalculator
+import it.morsi.app.domain.model.NutritionValues
+import it.morsi.app.ui.theme.MacroCarbsColor
+import it.morsi.app.ui.theme.MacroFatColor
+import it.morsi.app.ui.theme.MacroProteinColor
+import it.morsi.app.ui.theme.MorsiSage
+import it.morsi.app.ui.theme.MorsiSageContainer
+import it.morsi.app.ui.theme.MorsiTextPrimary
+import it.morsi.app.ui.theme.MorsiTextSecondary
+import it.morsi.app.ui.theme.MorsiTextTertiary
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@Composable
+fun DashboardHeader(
+    date: LocalDate,
+    isToday: Boolean,
+    onPreviousDay: () -> Unit,
+    onNextDay: () -> Unit,
+    onPickDate: () -> Unit,
+    onReturnToday: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val formattedDate = remember(date) {
+        val formatter = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.ITALIAN)
+        date.format(formatter).replaceFirstChar { ch ->
+            if (ch.isLowerCase()) ch.titlecase(Locale.ITALIAN) else ch.toString()
+        }
+    }
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MorsiTextPrimary
+                )
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(MorsiSage)
+                )
+            }
+
+            if (!isToday) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MorsiSageContainer,
+                    border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.35f)),
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onReturnToday)
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_today),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onPreviousDay),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = MorsiIcons.ChevronLeft,
+                        contentDescription = stringResource(R.string.diary_prev_day_desc),
+                        tint = MorsiTextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClick = onPickDate)
+                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = MorsiIcons.Calendar,
+                        contentDescription = stringResource(R.string.diary_pick_date_desc),
+                        tint = MorsiSage,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = formattedDate,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MorsiTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClick = onNextDay),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = MorsiIcons.ChevronRight,
+                        contentDescription = stringResource(R.string.diary_next_day_desc),
+                        tint = MorsiTextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Displays ONLY factual recorded intake and the resulting macronutrient
+ * energy share (4/4/9 kcal/g). No personal targets, limits, or judgments.
+ */
+@Composable
+fun DailySummaryCard(
+    totals: NutritionValues,
+    entryCount: Int,
+    modifier: Modifier = Modifier
+) {
+    val share = remember(totals) { NutritionCalculator.macroEnergyShare(totals) }
+    val kcalLabel = stringResource(R.string.unit_kcal)
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(20.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.diary_daily_calories),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MorsiTextTertiary
+                    )
+
+                    Text(
+                        text = buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    color = MorsiTextPrimary,
+                                    fontSize = 36.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = (-0.8).sp
+                                )
+                            ) {
+                                append(NutritionCalculator.formatCalories(totals.calories))
+                            }
+                            append(" ")
+                            withStyle(
+                                SpanStyle(
+                                    color = MorsiTextSecondary,
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            ) {
+                                append(kcalLabel)
+                            }
+                        },
+                        style = MaterialTheme.typography.displaySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    val subtitle = when (entryCount) {
+                        0 -> stringResource(R.string.diary_no_entries_today)
+                        1 -> stringResource(R.string.diary_entry_count_one)
+                        else -> stringResource(R.string.diary_entry_count_many, entryCount)
+                    }
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextSecondary
+                    )
+                }
+
+                MacroShareRing(
+                    share = share,
+                    hasData = entryCount > 0 && totals.calories > 0.0,
+                    size = 86.dp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            HorizontalDivider(
+                thickness = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+
+            MacroSummaryRow(
+                totals = totals,
+                share = share
+            )
+        }
+    }
+}
+
+@Composable
+fun MacroShareRing(
+    share: MacroEnergyShare,
+    hasData: Boolean,
+    modifier: Modifier = Modifier,
+    size: Dp = 86.dp,
+    strokeWidth: Dp = 8.dp
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val label = stringResource(R.string.diary_macro_share_label)
+    val contentDesc = if (hasData) {
+        "Ripartizione energetica: proteine ${(share.proteinFraction * 100).roundToInt()}%, carboidrati ${(share.carbsFraction * 100).roundToInt()}%, grassi ${(share.fatFraction * 100).roundToInt()}%"
+    } else {
+        "Nessun dato registrato"
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .semantics { contentDescription = contentDesc },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(size)) {
+            val strokePx = strokeWidth.toPx()
+            val inset = strokePx / 2f
+            val arcSize = Size(this.size.width - strokePx, this.size.height - strokePx)
+            val topLeft = Offset(inset, inset)
+
+            drawArc(
+                color = trackColor,
+                startAngle = -90f,
+                sweepAngle = 360f,
+                useCenter = false,
+                topLeft = topLeft,
+                size = arcSize,
+                style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            )
+
+            if (hasData) {
+                var startAngle = -90f
+                val segments = listOf(
+                    share.proteinFraction to MacroProteinColor,
+                    share.carbsFraction to MacroCarbsColor,
+                    share.fatFraction to MacroFatColor
+                ).filter { it.first > 0.005f }
+
+                segments.forEach { (fraction, color) ->
+                    val sweep = (fraction * 360f).coerceAtLeast(1f)
+                    drawArc(
+                        color = color,
+                        startAngle = startAngle,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = arcSize,
+                        style = Stroke(width = strokePx, cap = StrokeCap.Butt)
+                    )
+                    startAngle += sweep
+                }
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                MacroDot(color = if (hasData) MacroProteinColor else MorsiTextTertiary)
+                MacroDot(color = if (hasData) MacroCarbsColor else MorsiTextTertiary)
+                MacroDot(color = if (hasData) MacroFatColor else MorsiTextTertiary)
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 9.sp,
+                    letterSpacing = 0.2.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = MorsiTextSecondary
+            )
+        }
+    }
+}
+
+@Composable
+private fun MacroDot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(6.dp)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
+
+@Composable
+fun MacroSummaryRow(
+    totals: NutritionValues,
+    share: MacroEnergyShare,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        MacroProgressColumn(
+            label = stringResource(R.string.macro_protein),
+            grams = totals.proteinGrams,
+            shareFraction = share.proteinFraction,
+            accentColor = MacroProteinColor,
+            modifier = Modifier.weight(1f)
+        )
+        MacroProgressColumn(
+            label = stringResource(R.string.macro_carbs),
+            grams = totals.carbsGrams,
+            shareFraction = share.carbsFraction,
+            accentColor = MacroCarbsColor,
+            modifier = Modifier.weight(1f)
+        )
+        MacroProgressColumn(
+            label = stringResource(R.string.macro_fat),
+            grams = totals.fatGrams,
+            shareFraction = share.fatFraction,
+            accentColor = MacroFatColor,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun MacroProgressColumn(
+    label: String,
+    grams: Double,
+    shareFraction: Float,
+    accentColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    val clamped = shareFraction.coerceIn(0f, 1f)
+    val percent = (clamped * 100f).roundToInt()
+
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(accentColor)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MorsiTextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Text(
+            text = "${NutritionCalculator.formatGrams(grams)} g",
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFeatureSettings = "tnum"
+            ),
+            color = MorsiTextPrimary,
+            maxLines = 1
+        )
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(trackColor)
+        ) {
+            if (clamped > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(clamped)
+                        .height(6.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(accentColor)
+                )
+            }
+        }
+
+        Text(
+            text = if (grams > 0.0) "$percent% kcal" else "—",
+            style = MaterialTheme.typography.bodySmall,
+            color = MorsiTextTertiary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun MealsSectionHeader(
+    loggedCount: Int,
+    totalCount: Int,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.diary_meals_header),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MorsiTextPrimary
+        )
+        Text(
+            text = stringResource(R.string.diary_logged_count, loggedCount, totalCount),
+            style = MaterialTheme.typography.bodySmall,
+            color = MorsiTextTertiary
+        )
+    }
+}
+
+@Composable
+fun MealSectionCard(
+    mealType: MealType,
+    entries: List<MealEntry>,
+    onAddClick: (MealType) -> Unit,
+    onEntryClick: (MealEntry) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val style = mealType.uiStyle()
+    val mealTitle = stringResource(style.labelRes)
+    val hasEntries = entries.isNotEmpty()
+    val totalCalories = entries.sumOf { it.nutrition.calories }
+    val kcalLabel = stringResource(R.string.unit_kcal)
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (hasEntries) style.container else style.container.copy(alpha = 0.55f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = style.icon,
+                        contentDescription = null,
+                        tint = if (hasEntries) style.accent else style.accent.copy(alpha = 0.7f),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = mealTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MorsiTextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = when (entries.size) {
+                            0 -> stringResource(R.string.diary_empty_meal)
+                            1 -> stringResource(R.string.diary_entry_count_one)
+                            else -> stringResource(R.string.diary_entry_count_many, entries.size)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextTertiary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Text(
+                    text = if (hasEntries) {
+                        "${NutritionCalculator.formatCalories(totalCalories)} $kcalLabel"
+                    } else {
+                        "—"
+                    },
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = if (hasEntries) FontWeight.SemiBold else FontWeight.Medium,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (hasEntries) MorsiTextPrimary else MorsiTextTertiary,
+                    maxLines = 1
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.diary_add_to_meal_desc, mealTitle),
+                            onClick = { onAddClick(mealType) }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outline,
+                                shape = CircleShape
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = MorsiIcons.Plus,
+                            contentDescription = stringResource(R.string.diary_add_to_meal_desc, mealTitle),
+                            tint = style.accent,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+
+            if (hasEntries) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 4.dp)
+                ) {
+                    entries.forEachIndexed { index, entry ->
+                        MealEntryRow(
+                            entry = entry,
+                            onClick = { onEntryClick(entry) }
+                        )
+                        if (index < entries.lastIndex) {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MealEntryRow(
+    entry: MealEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val values = entry.nutrition
+    val pShort = stringResource(R.string.macro_protein_short)
+    val cShort = stringResource(R.string.macro_carbs_short)
+    val gShort = stringResource(R.string.macro_fat_short)
+    val qtyText = NutritionCalculator.formatQuantity(entry.quantity, entry.measurementUnit)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = entry.displayName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MorsiTextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (entry.isFromSample) {
+                    SampleTag()
+                }
+            }
+            Text(
+                text = "$qtyText · $pShort ${NutritionCalculator.formatGrams(values.proteinGrams)}g · $cShort ${NutritionCalculator.formatGrams(values.carbsGrams)}g · $gShort ${NutritionCalculator.formatGrams(values.fatGrams)}g",
+                style = MaterialTheme.typography.bodySmall,
+                color = MorsiTextTertiary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Text(
+            text = NutritionCalculator.formatCalories(values.calories),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontFeatureSettings = "tnum"
+            ),
+            color = MorsiTextPrimary,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+fun SampleTag(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = MorsiSageContainer,
+        border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.28f))
+    ) {
+        Text(
+            text = stringResource(R.string.badge_sample),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp, letterSpacing = 0.5.sp),
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+fun QuickAddSection(
+    frequentFoods: List<FrequentFood>,
+    templates: List<MealTemplate>,
+    onFrequentClick: (FrequentFood) -> Unit,
+    onTemplateClick: (MealTemplate) -> Unit,
+    onRemoveTemplate: (MealTemplate) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MorsiSageContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = MorsiIcons.Bolt,
+                        contentDescription = null,
+                        tint = MorsiSage,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.quick_add_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MorsiTextPrimary
+                )
+            }
+
+            if (frequentFoods.isEmpty() && templates.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.quick_add_empty),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MorsiTextTertiary
+                )
+            } else {
+                if (templates.isNotEmpty()) {
+                    Text(
+                        text = stringResource(R.string.quick_add_templates),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MorsiTextSecondary
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        templates.forEach { template ->
+                            QuickTemplateRow(
+                                template = template,
+                                onAdd = { onTemplateClick(template) },
+                                onRemove = { onRemoveTemplate(template) }
+                            )
+                        }
+                    }
+                }
+
+                if (frequentFoods.isNotEmpty()) {
+                    if (templates.isNotEmpty()) {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.quick_add_frequent),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MorsiTextSecondary
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        frequentFoods.forEach { item ->
+                            QuickFrequentRow(
+                                item = item,
+                                onAdd = { onFrequentClick(item) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickTemplateRow(
+    template: MealTemplate,
+    onAdd: () -> Unit,
+    onRemove: () -> Unit
+) {
+    val total = template.totalNutrition
+    val itemCountLabel = if (template.ingredients.size == 1) {
+        stringResource(R.string.quick_add_item_count_one)
+    } else {
+        stringResource(R.string.quick_add_item_count_many, template.ingredients.size)
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button, onClick = onAdd)
+            .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = template.name,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MorsiTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "$itemCountLabel · ${NutritionCalculator.formatCalories(total.calories)} ${stringResource(R.string.unit_kcal)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MorsiTextTertiary
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onRemove),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = MorsiIcons.Trash,
+                contentDescription = stringResource(R.string.action_remove),
+                tint = MorsiTextTertiary,
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickFrequentRow(
+    item: FrequentFood,
+    onAdd: () -> Unit
+) {
+    val values = NutritionCalculator.calculateForFood(
+        food = item.food,
+        quantity = item.lastQuantity,
+        unit = item.lastUnit
+    )
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(role = Role.Button, onClick = onAdd)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = item.food.name,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = MorsiTextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${NutritionCalculator.formatQuantity(item.lastQuantity, item.lastUnit)} · ${stringResource(R.string.quick_add_used_count, item.usageCount)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MorsiTextTertiary
+            )
+        }
+        Text(
+            text = "${NutritionCalculator.formatCalories(values.calories)} ${stringResource(R.string.unit_kcal)}",
+            style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+            color = MorsiSage
+        )
+    }
+}
