@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Morsi</string>
-    <string name="app_version_label">Versione 0.3</string>
+    <string name="app_version_label">Versione 0.4</string>
 
     <!-- Bottom navigation -->
     <string name="nav_diary">Diario</string>
@@ -164,10 +164,17 @@
     <string name="settings_section_units">Unità di misura predefinite</string>
     <string name="settings_solid_unit">Solidi (predefinito)</string>
     <string name="settings_liquid_unit">Liquidi (predefinito)</string>
-    <string name="settings_units_note">Morsi utilizza esclusivamente unità metriche europee (g, kg, ml, L, kcal).</string>
+    
     <string name="settings_section_appearance">Aspetto</string>
     <string name="settings_dark_theme_title">Tema scuro esclusivo</string>
     <string name="settings_dark_theme_body">Attivo permanentemente con palette carbone e verde salvia.</string>
+    <string name="settings_account_section">Account Morsi</string>
+    <string name="settings_account_description">Crea un account personale per accedere da più dispositivi. La sincronizzazione del diario sarà attivata nei prossimi passaggi.</string>
+    <string name="settings_account_email">Email</string>
+    <string name="settings_account_password">Password (almeno 10 caratteri)</string>
+    <string name="settings_account_login">Accedi</string>
+    <string name="settings_account_register">Crea account</string>
+    <string name="settings_account_logout">Esci da questo dispositivo</string>
     <string name="settings_server_section">Server personale</string>
     <string name="settings_server_description">Inserisci un indirizzo HTTPS per il server Morsi. La verifica controlla che il servizio API sia raggiungibile; i dati del diario continuano a essere salvati localmente.</string>
     <string name="settings_server_url">Indirizzo del server</string>
@@ -181,5 +188,5 @@
     <string name="settings_sample_data_none">Nessun alimento di esempio caricato</string>
     <string name="settings_section_info">Informazioni</string>
     <string name="settings_app_info_title">Morsi</string>
-    <string name="settings_app_info_body">Nessun account, nessun cloud, nessuna integrazione esterna attiva in questa versione.</string>
+    <string name="settings_app_info_body">Diario locale con account Morsi e servizi server in fase di sviluppo.</string>
 </resources>
