@@ -249,7 +249,12 @@ fun MorsiApp(container: AppContainer) {
                         showMessage(context.getString(R.string.foods_sample_removed))
                     },
                     onServerUrlChange = settingsStatsViewModel::updateServerUrl,
-                    onTestServerConnection = settingsStatsViewModel::testServerConnection
+                    onTestServerConnection = settingsStatsViewModel::testServerConnection,
+                    onAccountEmailChange = settingsStatsViewModel::updateAccountEmail,
+                    onAccountPasswordChange = settingsStatsViewModel::updateAccountPassword,
+                    onRegisterAccount = settingsStatsViewModel::registerAccount,
+                    onLoginAccount = settingsStatsViewModel::loginAccount,
+                    onLogoutAccount = settingsStatsViewModel::logoutAccount
                 )
             }
         }
