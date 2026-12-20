@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -43,7 +44,12 @@ data class SettingsUiState(
     val serverUrl: String = "",
     val serverStatus: String = "Server non configurato",
     val serverChecking: Boolean = false,
-    val serverConnected: Boolean = false
+    val serverConnected: Boolean = false,
+    val accountEmail: String = "",
+    val accountPassword: String = "",
+    val accountStatus: String = "Accedi o crea un account Morsi.",
+    val accountBusy: Boolean = false,
+    val accountLoggedIn: Boolean = false
 )
 
 @Composable
@@ -55,6 +61,11 @@ fun ImpostazioniScreen(
     onRemoveSampleCatalog: () -> Unit,
     onServerUrlChange: (String) -> Unit,
     onTestServerConnection: () -> Unit,
+    onAccountEmailChange: (String) -> Unit,
+    onAccountPasswordChange: (String) -> Unit,
+    onRegisterAccount: () -> Unit,
+    onLoginAccount: () -> Unit,
+    onLogoutAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -114,6 +125,50 @@ fun ImpostazioniScreen(
                         )
                     }
                     Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MorsiTextTertiary)
+                }
+            }
+            item(key = "settings_account") {
+                SettingsSectionCard(title = stringResource(R.string.settings_account_section)) {
+                    Text(
+                        stringResource(R.string.settings_account_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextSecondary
+                    )
+                    if (state.accountLoggedIn) {
+                        Text(state.accountEmail, style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+                        Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MorsiSage)
+                        OutlinedButton(onClick = onLogoutAccount, enabled = !state.accountBusy) {
+                            Text(stringResource(R.string.settings_account_logout))
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = state.accountEmail,
+                            onValueChange = onAccountEmailChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.settings_account_email)) }
+                        )
+                        OutlinedTextField(
+                            value = state.accountPassword,
+                            onValueChange = onAccountPasswordChange,
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            label = { Text(stringResource(R.string.settings_account_password)) }
+                        )
+                        Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MorsiTextTertiary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Button(
+                                onClick = onLoginAccount,
+                                enabled = !state.accountBusy && state.accountEmail.isNotBlank() && state.accountPassword.length >= 10,
+                                colors = ButtonDefaults.buttonColors(containerColor = MorsiSage)
+                            ) { Text(stringResource(R.string.settings_account_login)) }
+                            OutlinedButton(
+                                onClick = onRegisterAccount,
+                                enabled = !state.accountBusy && state.accountEmail.isNotBlank() && state.accountPassword.length >= 10
+                            ) { Text(stringResource(R.string.settings_account_register)) }
+                        }
+                    }
                 }
             }
             item(key = "settings_data") {
