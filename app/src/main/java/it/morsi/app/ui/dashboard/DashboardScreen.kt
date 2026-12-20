@@ -276,6 +276,8 @@ fun DiarioScreen(
             existingEntry = editingEntry,
             catalogFoods = state.catalogFoods,
             defaultSolidUnit = state.defaultSolidUnit,
+            defaultLiquidUnit = state.defaultLiquidUnit,
+            measurementSystem = state.measurementSystem,
             onDismiss = {
                 editorMealType = null
                 editingEntry = null
