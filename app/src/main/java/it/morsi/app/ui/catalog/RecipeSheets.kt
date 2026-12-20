@@ -478,7 +478,7 @@ fun RecipeEditorSheet(
                                                     DraftIngredient(
                                                         localId = UUID.randomUUID().toString(),
                                                         food = food,
-                                                        quantityText = "1",
+                                                        quantityText = if (measurementSystem == MeasurementSystem.METRIC) "100" else "1",
                                                         unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                                                     )
                                                 )
