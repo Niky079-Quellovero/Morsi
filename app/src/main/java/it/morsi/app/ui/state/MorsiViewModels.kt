@@ -391,7 +391,7 @@ class SettingsStatsViewModel(
             StatisticsPeriod.DAY -> {
                 keys = (6 downTo 0).map { today.minusDays(it.toLong()).toString() }
                 labels = (6 downTo 0).map {
-                    today.minusDays(it.toLong()).format(DateTimeFormatter.ofPattern("EE", Locale.ITALIAN))
+                    today.minusDays(it.toLong()).format(DateTimeFormatter.ofPattern("EE d", Locale.ITALIAN))
                         .lowercase(Locale.ITALIAN)
                 }
             }
@@ -399,7 +399,7 @@ class SettingsStatsViewModel(
                 keys = (11 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
                 labels = (11 downTo 0).map {
                     YearMonth.from(today).minusMonths(it.toLong())
-                        .format(DateTimeFormatter.ofPattern("MMM", Locale.ITALIAN))
+                        .format(DateTimeFormatter.ofPattern("MMM yy", Locale.ITALIAN))
                         .trimEnd('.')
                 }
             }
