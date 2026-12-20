@@ -1,5 +1,6 @@
 package it.morsi.app.ui.dashboard
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +43,7 @@ import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.domain.model.NutritionValues
+import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.ui.components.DailySummaryCard
 import it.morsi.app.ui.components.DashboardHeader
 import it.morsi.app.ui.components.MealSectionCard
@@ -106,6 +108,8 @@ fun DiarioScreen(
     onQuickAddFrequent: (FrequentFood, MealType) -> Unit,
     onApplyTemplate: (MealTemplate, MealType) -> Unit,
     onRemoveTemplate: (MealTemplate) -> Unit,
+    onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult = { throw IllegalStateException("Riconoscimento AI non configurato.") },
+    onSearchCatalog: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -298,7 +302,9 @@ fun DiarioScreen(
                 onDeleteEntry(id)
                 editorMealType = null
                 editingEntry = null
-            }
+            },
+            onAnalyzePhoto = onAnalyzePhoto,
+            onSearchCatalog = onSearchCatalog
         )
     }
 
