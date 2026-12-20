@@ -364,6 +364,8 @@ fun AlimentiScreen(
         RecipeEditorSheet(
             existingRecipe = editingRecipe,
             availableFoods = state.allFoodsForRecipes,
+            defaultSolidUnit = state.defaultSolidUnit,
+            defaultLiquidUnit = state.defaultLiquidUnit,
             measurementSystem = state.measurementSystem,
             onDismiss = {
                 showRecipeEditor = false
