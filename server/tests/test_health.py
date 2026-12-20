@@ -8,7 +8,6 @@ from app import main
 
 @pytest.fixture
 def client():
-    main._engine = None
     with TestClient(main.app) as test_client:
         yield test_client
     main._engine = None
@@ -26,7 +25,7 @@ def test_liveness_returns_api_version(client):
 
 
 def test_readiness_returns_ready_when_database_connects(monkeypatch, client):
-    monkeypatch.setattr(main, "create_database_engine", lambda: object())
+    monkeypatch.setattr(main, "get_engine", lambda: object())
     monkeypatch.setattr(main, "check_database_connection", lambda engine: True)
 
     response = client.get("/api/v1/health/ready")
@@ -39,7 +38,7 @@ def test_readiness_returns_503_when_database_is_unavailable(monkeypatch, client)
     def unavailable_database():
         raise RuntimeError("Database configuration is missing")
 
-    monkeypatch.setattr(main, "create_database_engine", unavailable_database)
+    monkeypatch.setattr(main, "get_engine", unavailable_database)
 
     response = client.get("/api/v1/health/ready")
 
