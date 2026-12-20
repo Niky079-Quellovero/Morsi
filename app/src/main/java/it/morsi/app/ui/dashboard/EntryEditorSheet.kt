@@ -33,13 +33,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import android.graphics.Bitmap
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -71,9 +72,9 @@ import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.label.ImageLabeling
-import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
+import it.morsi.app.data.remote.FoodVisionResult
+import it.morsi.app.data.remote.FoodVisionSuggestion
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -100,7 +101,9 @@ fun EntryEditorSheet(
         saveToCatalog: Boolean,
         saveShortcut: Boolean
     ) -> Unit,
-    onDeleteEntry: (String) -> Unit
+    onDeleteEntry: (String) -> Unit,
+    onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult,
+    onSearchCatalog: (String) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isEditing = existingEntry != null
@@ -145,34 +148,36 @@ fun EntryEditorSheet(
     var saveShortcut by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var photoStatus by remember { mutableStateOf("") }
-    var photoSuggestions by remember { mutableStateOf<List<Pair<String, Float>>>(emptyList()) }
-    val imageLabeler = remember { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
-    DisposableEffect(imageLabeler) {
-        onDispose { imageLabeler.close() }
-    }
+    var photoDishName by remember { mutableStateOf<String?>(null) }
+    var photoBusy by remember { mutableStateOf(false) }
+    var photoSuggestions by remember { mutableStateOf<List<FoodVisionSuggestion>>(emptyList()) }
+    val coroutineScope = rememberCoroutineScope()
     val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
         if (bitmap == null) {
             photoStatus = "Foto non acquisita."
             photoSuggestions = emptyList()
+            photoDishName = null
         } else {
-            photoStatus = "Analisi dell'immagine sul dispositivo…"
-            imageLabeler.process(InputImage.fromBitmap(bitmap, 0))
-                .addOnSuccessListener { labels ->
-                    photoSuggestions = labels
-                        .filter { it.confidence >= 0.35f }
-                        .sortedByDescending { it.confidence }
-                        .take(4)
-                        .map { it.text to it.confidence }
-                    photoStatus = if (photoSuggestions.isEmpty()) {
-                        "Non ho trovato etichette affidabili. Puoi usare la ricerca manuale."
-                    } else {
-                        "Possibili riconoscimenti: scegli un termine per cercarlo nel catalogo."
+            coroutineScope.launch {
+                photoBusy = true
+                photoStatus = "Analisi AI in corso…"
+                photoSuggestions = emptyList()
+                photoDishName = null
+                try {
+                    val result = onAnalyzePhoto(bitmap)
+                    photoSuggestions = result.foods
+                    photoDishName = result.dishName
+                    photoStatus = when {
+                        result.foods.isNotEmpty() -> "Controlla i suggerimenti e scegli l'alimento da cercare nel catalogo."
+                        result.message.isNotBlank() -> result.message
+                        else -> "Non ho riconosciuto alimenti con sufficiente chiarezza. Puoi cercarli manualmente."
                     }
+                } catch (error: Exception) {
+                    photoStatus = error.message ?: "Analisi non disponibile. Puoi continuare manualmente."
+                } finally {
+                    photoBusy = false
                 }
-                .addOnFailureListener {
-                    photoStatus = "Riconoscimento non disponibile. Puoi continuare manualmente."
-                    photoSuggestions = emptyList()
-                }
+            }
         }
     }
 
@@ -242,27 +247,45 @@ fun EntryEditorSheet(
             if (!isEditing) {
                 OutlinedButton(
                     onClick = { photoLauncher.launch(null) },
+                    enabled = !photoBusy,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.55f))
                 ) {
                     Icon(imageVector = MorsiIcons.NavFoods, contentDescription = null, modifier = Modifier.size(18.dp), tint = MorsiSage)
-                    Text("Scatta una foto", modifier = Modifier.padding(start = 8.dp), color = MorsiSage)
+                    Text(if (photoBusy) "Analisi in corso…" else "Scatta una foto", modifier = Modifier.padding(start = 8.dp), color = MorsiSage)
+                }
+                Text(
+                    "La foto viene inviata al server Morsi e a Google Gemini per l'analisi. Con il piano gratuito Google può usare i contenuti per migliorare i propri prodotti. Morsi non conserva la foto.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MorsiTextTertiary
+                )
+                if (photoDishName != null) {
+                    Text("Pietanza possibile: $photoDishName", style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
                 }
                 if (photoStatus.isNotBlank()) {
                     Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                 }
-                photoSuggestions.forEach { (suggestion, confidence) ->
+                photoSuggestions.forEach { suggestion ->
                     OutlinedButton(
                         onClick = {
-                            catalogSearch = suggestion
+                            catalogSearch = suggestion.name
                             modeIndex = 0
                             selectedFood = null
+                            onSearchCatalog(suggestion.name)
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("$suggestion · ${(confidence * 100).toInt()}%", color = MorsiTextPrimary)
+                        Column(horizontalAlignment = Alignment.Start) {
+                            Text(
+                                "${suggestion.name} · ${(suggestion.confidence * 100).toInt()}%",
+                                color = MorsiTextPrimary
+                            )
+                            if (suggestion.description.isNotBlank()) {
+                                Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                            }
+                        }
                     }
                 }
             }
@@ -294,7 +317,7 @@ fun EntryEditorSheet(
             if (modeIndex == 0 && !isEditing) {
                 MorsiTextField(
                     value = catalogSearch,
-                    onValueChange = { catalogSearch = it },
+                    onValueChange = { catalogSearch = it; onSearchCatalog(it) },
                     label = stringResource(R.string.foods_search_hint)
                 )
 
