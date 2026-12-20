@@ -88,7 +88,6 @@ fun ImpostazioniScreen(
                         Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
                         UnitChipSelector(units = listOf(MeasurementUnit.ML, MeasurementUnit.L), selectedUnit = state.settings.defaultLiquidUnit, onSelect = onSelectLiquidUnit)
                     }
-                    Text(stringResource(R.string.settings_units_note), style = MaterialTheme.typography.bodySmall, color = MorsiTextTertiary)
                 }
             }
             item(key = "settings_appearance") {
