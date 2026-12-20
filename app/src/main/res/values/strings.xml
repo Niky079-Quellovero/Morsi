@@ -182,7 +182,7 @@
     <string name="settings_server_description">Inserisci un indirizzo HTTPS per il server Morsi. La verifica controlla che il servizio API sia raggiungibile; i dati del diario continuano a essere salvati localmente.</string>
     <string name="settings_server_url">Indirizzo del server</string>
     <string name="settings_server_test">Verifica connessione</string>
-    <string name="settings_server_local_note">La sincronizzazione dei dati arriverà dopo aver completato API, autenticazione e accesso remoto sicuro.</string>
+    <string name="settings_server_local_note">La sincronizzazione del diario sarà aggiunta in un aggiornamento successivo.</string>
     <string name="settings_section_data">Gestione dati locali</string>
     <string name="settings_local_storage_title">Archiviazione locale (Room / SQLite)</string>
     <string name="settings_local_storage_body">I dati restano salvati sul dispositivo. L\'architettura è già predisposta per la futura sincronizzazione offline-first con server self-hosted.</string>
