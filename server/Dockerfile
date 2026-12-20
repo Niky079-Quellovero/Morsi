@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir -r requirements.txt \
     && adduser --system --ingroup app app
 
 COPY --chown=app:app app ./app
+COPY --chown=app:app scripts ./scripts
 
 USER app
 
