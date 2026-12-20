@@ -247,7 +247,9 @@ fun MorsiApp(container: AppContainer) {
                     onRemoveSampleCatalog = {
                         settingsStatsViewModel.removeSampleCatalog()
                         showMessage(context.getString(R.string.foods_sample_removed))
-                    }
+                    },
+                    onServerUrlChange = settingsStatsViewModel::updateServerUrl,
+                    onTestServerConnection = settingsStatsViewModel::testServerConnection
                 )
             }
         }
