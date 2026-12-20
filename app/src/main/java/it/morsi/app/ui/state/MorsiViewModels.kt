@@ -493,6 +493,10 @@ class SettingsStatsViewModel(
         viewModelScope.launch { settingsRepository.setDefaultLiquidUnit(unit) }
     }
 
+    fun setMeasurementSystem(system: it.morsi.app.domain.model.MeasurementSystem) {
+        viewModelScope.launch { settingsRepository.setMeasurementSystem(system) }
+    }
+
     fun loadSampleCatalog() {
         viewModelScope.launch { foodRepository.loadSampleCatalog() }
     }
