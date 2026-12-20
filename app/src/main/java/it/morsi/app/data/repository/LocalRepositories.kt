@@ -19,6 +19,7 @@ import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.domain.model.SyncStatus
 import kotlinx.coroutines.Dispatchers
@@ -451,19 +452,38 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         _settings.value = readSettings()
     }
 
+    override suspend fun setMeasurementSystem(system: MeasurementSystem) {
+        val solid = if (system == MeasurementSystem.METRIC) MeasurementUnit.G else MeasurementUnit.OZ
+        val liquid = if (system == MeasurementSystem.METRIC) MeasurementUnit.ML else MeasurementUnit.CUP
+        prefs.edit()
+            .putString(KEY_MEASUREMENT_SYSTEM, system.name)
+            .putString(KEY_SOLID_UNIT, solid.name)
+            .putString(KEY_LIQUID_UNIT, liquid.name)
+            .apply()
+        _settings.value = readSettings()
+    }
+
     private fun readSettings(): AppSettings {
-        val solid = prefs.getString(KEY_SOLID_UNIT, MeasurementUnit.G.name)
+        val system = prefs.getString(KEY_MEASUREMENT_SYSTEM, MeasurementSystem.METRIC.name)
+            ?.let { runCatching { MeasurementSystem.valueOf(it) }.getOrNull() }
+            ?: MeasurementSystem.METRIC
+        val solidFallback = if (system == MeasurementSystem.METRIC) MeasurementUnit.G else MeasurementUnit.OZ
+        val liquidFallback = if (system == MeasurementSystem.METRIC) MeasurementUnit.ML else MeasurementUnit.CUP
+        val solid = prefs.getString(KEY_SOLID_UNIT, solidFallback.name)
             ?.let { runCatching { MeasurementUnit.valueOf(it) }.getOrNull() }
-            ?: MeasurementUnit.G
-        val liquid = prefs.getString(KEY_LIQUID_UNIT, MeasurementUnit.ML.name)
+            ?.takeIf { it.baseDimension == it.baseDimension.MASS && it.system == system }
+            ?: solidFallback
+        val liquid = prefs.getString(KEY_LIQUID_UNIT, liquidFallback.name)
             ?.let { runCatching { MeasurementUnit.valueOf(it) }.getOrNull() }
-            ?: MeasurementUnit.ML
-        return AppSettings(defaultSolidUnit = solid, defaultLiquidUnit = liquid)
+            ?.takeIf { it.baseDimension == it.baseDimension.VOLUME && it.system == system }
+            ?: liquidFallback
+        return AppSettings(defaultSolidUnit = solid, defaultLiquidUnit = liquid, measurementSystem = system)
     }
 
     companion object {
         private const val PREFS_NAME = "morsi_settings"
         private const val KEY_SOLID_UNIT = "default_solid_unit"
         private const val KEY_LIQUID_UNIT = "default_liquid_unit"
+        private const val KEY_MEASUREMENT_SYSTEM = "measurement_system"
     }
 }
