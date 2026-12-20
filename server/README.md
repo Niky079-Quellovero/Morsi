@@ -14,6 +14,8 @@ Morsi 0.4 adds the first account service, the first server-side food catalog, an
   - `GET /api/v1/auth/me` (Bearer token required)
 - Initial SQLAlchemy tables are created automatically when the API starts with a working database.
 - Local statistics for the last 7 days, 12 months, or 5 years. These are computed from Room data and do not yet sync to the server.
+- Mutually exclusive metric or US customary display units. Nutrition values remain normalized per 100 g/ml, with unit conversions handled locally.
+- On-device ML Kit image labeling launched from the add-food sheet. It suggests generic visual labels for catalog search; the image is not uploaded or saved by Morsi.
 - USDA FoodData Central importer for Foundation Foods and SR Legacy, plus a searchable server endpoint `GET /api/v1/foods/search?q=...`.
 - USDA data are public domain under CC0 1.0; the catalog preserves USDA source identifiers and source labels.
 
@@ -72,7 +74,7 @@ The API search endpoint is public because it only exposes the public catalog. It
 - The Android app keeps the access token encrypted on the device, but does not yet use it for diary upload/download.
 - Access tokens expire after one hour. Refresh-token rotation, email verification, password reset, and account deletion are not implemented yet.
 - The account API should be treated as an initial self-hosted implementation, not a fully audited production identity service.
-- Photo recognition is not enabled yet. It needs a vision provider, server-side API key, privacy controls, and an explicit review step before adding a detected food.
+- Photo recognition currently uses bundled on-device ML Kit image labeling, not a food-specific generative model. Results are suggestions only; users must verify the food and select its catalog entry. It does not estimate portion weight or nutrition and does not upload the photo.
 - Open Food Facts is not bulk-merged into this catalog yet: its ODbL share-alike conditions require a separate licensing and database-distribution decision. CREA tables are accessible online, but their reuse terms and a reliable bulk export need verification before importing them.
 - No nutritional value is inferred by the photo feature or invented by the app. Imported values retain their source identifiers.
 
