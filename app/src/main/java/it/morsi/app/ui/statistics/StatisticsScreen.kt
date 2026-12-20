@@ -30,6 +30,7 @@ import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
+import it.morsi.app.ui.theme.MorsiTextTertiary
 import kotlin.math.roundToInt
 
 enum class StatisticsPeriod { DAY, MONTH, YEAR }
