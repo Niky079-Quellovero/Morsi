@@ -48,6 +48,7 @@ import it.morsi.app.ui.state.MorsiViewModelFactory
 import it.morsi.app.ui.state.SettingsStatsViewModel
 import it.morsi.app.ui.statistics.StatisticheScreen
 import it.morsi.app.ui.statistics.StatisticsPeriod
+import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiSurface
@@ -244,6 +245,7 @@ fun MorsiApp(container: AppContainer) {
                     state = settingsState,
                     onSelectSolidUnit = settingsStatsViewModel::setDefaultSolidUnit,
                     onSelectLiquidUnit = settingsStatsViewModel::setDefaultLiquidUnit,
+                    onSelectMeasurementSystem = settingsStatsViewModel::setMeasurementSystem,
                     onLoadSampleCatalog = {
                         settingsStatsViewModel.loadSampleCatalog()
                         showMessage(context.getString(R.string.foods_sample_loaded))
