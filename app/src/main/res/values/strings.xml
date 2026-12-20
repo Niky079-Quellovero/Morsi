@@ -169,7 +169,7 @@
     <string name="settings_dark_theme_title">Tema scuro esclusivo</string>
     <string name="settings_dark_theme_body">Attivo permanentemente con palette carbone e verde salvia.</string>
     <string name="settings_server_section">Server personale</string>
-    <string name="settings_server_description">Configura l'indirizzo HTTPS del tuo server Morsi. La verifica controlla che l'API sia raggiungibile; i dati del diario continuano a essere salvati localmente.</string>
+    <string name="settings_server_description">Inserisci un indirizzo HTTPS per il server Morsi. La verifica controlla che il servizio API sia raggiungibile; i dati del diario continuano a essere salvati localmente.</string>
     <string name="settings_server_url">Indirizzo del server</string>
     <string name="settings_server_test">Verifica connessione</string>
     <string name="settings_server_local_note">La sincronizzazione dei dati arriverà dopo aver completato API, autenticazione e accesso remoto sicuro.</string>
