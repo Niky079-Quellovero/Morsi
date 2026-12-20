@@ -147,6 +147,9 @@ interface MealEntryDao {
     @Query("SELECT COUNT(DISTINCT date) FROM meal_entries WHERE is_deleted = 0")
     fun observeRecordedDaysCount(): Flow<Int>
 
+    @Query("SELECT * FROM meal_entries WHERE is_deleted = 0 ORDER BY date DESC, created_at DESC")
+    fun observeAllEntries(): Flow<List<MealEntryEntity>>
+
     @Query(
         """
         SELECT
