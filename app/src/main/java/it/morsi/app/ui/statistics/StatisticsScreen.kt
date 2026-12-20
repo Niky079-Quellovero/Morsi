@@ -106,6 +106,18 @@ fun StatisticheScreen(
                         color = MorsiSage
                     )
                     Text("Somma del periodo selezionato, senza obiettivi o giudizi.", style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text(
+                        "${state.buckets.sumOf { it.recordedDays }} giorni con registrazioni nel periodo selezionato",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MorsiTextSecondary
+                    )
+                    if (state.totalCalories <= 0.0) {
+                        Text(
+                            "Nessuna registrazione in questo intervallo. Quando aggiungi pasti, qui compariranno i valori.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MorsiTextTertiary
+                        )
+                    }
                     Row(
                         Modifier.fillMaxWidth().height(154.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
