@@ -179,7 +179,7 @@
     <string name="settings_account_register">Crea account</string>
     <string name="settings_account_logout">Esci da questo dispositivo</string>
     <string name="settings_server_section">Server personale</string>
-    <string name="settings_server_description">Inserisci un indirizzo HTTPS per il server Morsi. La verifica controlla che il servizio API sia raggiungibile; i dati del diario continuano a essere salvati localmente.</string>
+    <string name="settings_server_description">Inserisci un indirizzo HTTPS per il server Morsi. La verifica controlla la disponibilità di API e database; il diario resta locale fino alla sincronizzazione.</string>
     <string name="settings_server_url">Indirizzo del server</string>
     <string name="settings_server_test">Verifica connessione</string>
     <string name="settings_server_local_note">La sincronizzazione del diario sarà aggiunta in un aggiornamento successivo.</string>
