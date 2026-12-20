@@ -20,6 +20,7 @@ import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.UnitDimension
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.domain.model.SyncStatus
 import kotlinx.coroutines.Dispatchers
@@ -471,11 +472,11 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         val liquidFallback = if (system == MeasurementSystem.METRIC) MeasurementUnit.ML else MeasurementUnit.CUP
         val solid = prefs.getString(KEY_SOLID_UNIT, solidFallback.name)
             ?.let { runCatching { MeasurementUnit.valueOf(it) }.getOrNull() }
-            ?.takeIf { it.baseDimension == it.baseDimension.MASS && it.system == system }
+            ?.takeIf { it.baseDimension == UnitDimension.MASS && it.system == system }
             ?: solidFallback
         val liquid = prefs.getString(KEY_LIQUID_UNIT, liquidFallback.name)
             ?.let { runCatching { MeasurementUnit.valueOf(it) }.getOrNull() }
-            ?.takeIf { it.baseDimension == it.baseDimension.VOLUME && it.system == system }
+            ?.takeIf { it.baseDimension == UnitDimension.VOLUME && it.system == system }
             ?: liquidFallback
         return AppSettings(defaultSolidUnit = solid, defaultLiquidUnit = liquid, measurementSystem = system)
     }
