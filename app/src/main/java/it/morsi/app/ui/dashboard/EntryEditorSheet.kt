@@ -1,5 +1,7 @@
 package it.morsi.app.ui.dashboard
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -65,6 +69,9 @@ import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.label.ImageLabeling
+import com.google.mlkit.vision.label.defaults.ImageLabelerOptions
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -133,6 +140,37 @@ fun EntryEditorSheet(
     var saveToCatalog by remember { mutableStateOf(false) }
     var saveShortcut by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var photoStatus by remember { mutableStateOf("") }
+    var photoSuggestions by remember { mutableStateOf<List<Pair<String, Float>>>(emptyList()) }
+    val imageLabeler = remember { ImageLabeling.getClient(ImageLabelerOptions.DEFAULT_OPTIONS) }
+    DisposableEffect(imageLabeler) {
+        onDispose { imageLabeler.close() }
+    }
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap == null) {
+            photoStatus = "Foto non acquisita."
+            photoSuggestions = emptyList()
+        } else {
+            photoStatus = "Analisi dell'immagine sul dispositivo…"
+            imageLabeler.process(InputImage.fromBitmap(bitmap, 0))
+                .addOnSuccessListener { labels ->
+                    photoSuggestions = labels
+                        .filter { it.confidence >= 0.35f }
+                        .sortedByDescending { it.confidence }
+                        .take(4)
+                        .map { it.text to it.confidence }
+                    photoStatus = if (photoSuggestions.isEmpty()) {
+                        "Non ho trovato etichette affidabili. Puoi usare la ricerca manuale."
+                    } else {
+                        "Possibili riconoscimenti: scegli un termine per cercarlo nel catalogo."
+                    }
+                }
+                .addOnFailureListener {
+                    photoStatus = "Riconoscimento non disponibile. Puoi continuare manualmente."
+                    photoSuggestions = emptyList()
+                }
+        }
+    }
 
     val errName = stringResource(R.string.error_name_required)
     val errQty = stringResource(R.string.error_quantity_invalid)
@@ -194,6 +232,34 @@ fun EntryEditorSheet(
                 )
                 TextButton(onClick = onDismiss) {
                     Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                }
+            }
+
+            if (!isEditing) {
+                OutlinedButton(
+                    onClick = { photoLauncher.launch(null) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.55f))
+                ) {
+                    Icon(imageVector = MorsiIcons.NavFoods, contentDescription = null, modifier = Modifier.size(18.dp), tint = MorsiSage)
+                    Text("Scatta una foto", modifier = Modifier.padding(start = 8.dp), color = MorsiSage)
+                }
+                if (photoStatus.isNotBlank()) {
+                    Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                }
+                photoSuggestions.forEach { (suggestion, confidence) ->
+                    OutlinedButton(
+                        onClick = {
+                            catalogSearch = suggestion
+                            modeIndex = 0
+                            selectedFood = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text("$suggestion · ${(confidence * 100).toInt()}%", color = MorsiTextPrimary)
+                    }
                 }
             }
 
