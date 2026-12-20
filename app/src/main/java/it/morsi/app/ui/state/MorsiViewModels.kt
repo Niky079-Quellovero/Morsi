@@ -72,7 +72,9 @@ class DiaryViewModel(
             catalogFoods = values[2] as List<Food>,
             frequentFoods = values[3] as List<FrequentFood>,
             templates = values[4] as List<MealTemplate>,
-            defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit
+            defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
+            defaultLiquidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
+            measurementSystem = (values[5] as it.morsi.app.domain.model.AppSettings).measurementSystem
         )
     }.stateIn(
         scope = viewModelScope,
