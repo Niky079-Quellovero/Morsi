@@ -9,6 +9,7 @@ import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.data.repository.MealTemplateRepository
 import it.morsi.app.data.repository.RecipeRepository
 import it.morsi.app.data.repository.SettingsRepository
+import it.morsi.app.data.remote.AccountRepository
 import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
@@ -324,7 +325,8 @@ class SettingsStatsViewModel(
     private val foodRepository: FoodRepository,
     diaryRepository: DiaryRepository,
     recipeRepository: RecipeRepository,
-    private val serverConnectionRepository: ServerConnectionRepository
+    private val serverConnectionRepository: ServerConnectionRepository,
+    private val accountRepository: AccountRepository
 ) : ViewModel() {
 
     val statsState: StateFlow<StatisticsUiState> = combine(
@@ -346,15 +348,21 @@ class SettingsStatsViewModel(
     val settingsState: StateFlow<SettingsUiState> = combine(
         settingsRepository.settings,
         foodRepository.observeSampleFoodCount(),
-        serverConnectionRepository.state
-    ) { settings, sampleCount, server ->
+        serverConnectionRepository.state,
+        accountRepository.state
+    ) { settings, sampleCount, server, account ->
         SettingsUiState(
             settings = settings,
             sampleFoodCount = sampleCount,
             serverUrl = server.baseUrl,
             serverStatus = server.statusMessage,
             serverChecking = server.isChecking,
-            serverConnected = server.isConnected
+            serverConnected = server.isConnected,
+            accountEmail = account.email,
+            accountPassword = account.password,
+            accountStatus = account.statusMessage,
+            accountBusy = account.isBusy,
+            accountLoggedIn = account.isLoggedIn
         )
     }.stateIn(
         scope = viewModelScope,
@@ -369,6 +377,24 @@ class SettingsStatsViewModel(
     fun testServerConnection() {
         viewModelScope.launch { serverConnectionRepository.checkConnection() }
     }
+
+    fun updateAccountEmail(value: String) = accountRepository.updateEmail(value)
+
+    fun updateAccountPassword(value: String) = accountRepository.updatePassword(value)
+
+    fun registerAccount() {
+        viewModelScope.launch {
+            accountRepository.register(serverConnectionRepository.state.value.baseUrl)
+        }
+    }
+
+    fun loginAccount() {
+        viewModelScope.launch {
+            accountRepository.login(serverConnectionRepository.state.value.baseUrl)
+        }
+    }
+
+    fun logoutAccount() = accountRepository.logout()
 
     fun setDefaultSolidUnit(unit: MeasurementUnit) {
         viewModelScope.launch { settingsRepository.setDefaultSolidUnit(unit) }
@@ -411,7 +437,8 @@ class MorsiViewModelFactory(
             foodRepository = container.foodRepository,
             diaryRepository = container.diaryRepository,
             recipeRepository = container.recipeRepository,
-            serverConnectionRepository = container.serverConnectionRepository
+            serverConnectionRepository = container.serverConnectionRepository,
+            accountRepository = container.accountRepository
         ) as T
 
         else -> throw IllegalArgumentException("Unknown ViewModel class: ${modelClass.name}")
