@@ -101,8 +101,8 @@ fun ImpostazioniScreen(
                         ) { Text(stringResource(R.string.settings_us_customary)) }
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.settings_solid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.settings_solid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
                         UnitChipSelector(
                             units = if (state.settings.measurementSystem == MeasurementSystem.METRIC) listOf(MeasurementUnit.G, MeasurementUnit.KG) else listOf(MeasurementUnit.OZ, MeasurementUnit.LB),
                             selectedUnit = state.settings.defaultSolidUnit,
@@ -110,8 +110,8 @@ fun ImpostazioniScreen(
                         )
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
                         UnitChipSelector(
                             units = if (state.settings.measurementSystem == MeasurementSystem.METRIC) listOf(MeasurementUnit.ML, MeasurementUnit.L) else listOf(MeasurementUnit.CUP, MeasurementUnit.FL_OZ, MeasurementUnit.TBSP, MeasurementUnit.TSP),
                             selectedUnit = state.settings.defaultLiquidUnit,
