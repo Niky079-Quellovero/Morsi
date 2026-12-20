@@ -10,7 +10,6 @@ from app import main
 def client():
     with TestClient(main.app) as test_client:
         yield test_client
-    main._engine = None
 
 
 def test_liveness_returns_api_version(client):
@@ -20,7 +19,7 @@ def test_liveness_returns_api_version(client):
     assert response.json() == {
         "status": "ok",
         "service": "morsi-api",
-        "version": "0.3.0",
+        "version": "0.4.0",
     }
 
 
