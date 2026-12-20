@@ -118,12 +118,12 @@ fun EntryEditorSheet(
 
     // Manual / edit fields
     var name by remember(existingEntry) { mutableStateOf(existingEntry?.displayName ?: "") }
-    var quantityText by remember(existingEntry) {
+    var quantityText by remember(existingEntry, measurementSystem) {
         mutableStateOf(
-            existingEntry?.let { NutritionCalculator.formatEditableNumber(it.quantity) } ?: "100"
+            existingEntry?.let { NutritionCalculator.formatEditableNumber(it.quantity) } ?: if (measurementSystem == MeasurementSystem.METRIC) "100" else "1"
         )
     }
-    var selectedUnit by remember(existingEntry, defaultSolidUnit) {
+    var selectedUnit by remember(existingEntry, defaultSolidUnit, defaultLiquidUnit, measurementSystem) {
         mutableStateOf(existingEntry?.measurementUnit ?: defaultSolidUnit)
     }
     var baseUnit by remember(existingEntry, defaultSolidUnit) {
