@@ -11,6 +11,7 @@ import it.morsi.app.data.repository.RecipeRepository
 import it.morsi.app.data.repository.SettingsRepository
 import it.morsi.app.data.remote.AccountRepository
 import it.morsi.app.data.remote.ServerConnectionRepository
+import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.FoodDataSource
@@ -27,6 +28,8 @@ import it.morsi.app.ui.settings.SettingsUiState
 import it.morsi.app.ui.statistics.StatisticsPeriod
 import it.morsi.app.ui.statistics.StatisticsUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -235,9 +238,12 @@ class CatalogViewModel(
     private val foodRepository: FoodRepository,
     private val recipeRepository: RecipeRepository,
     private val templateRepository: MealTemplateRepository,
-    settingsRepository: SettingsRepository
+    settingsRepository: SettingsRepository,
+    private val remoteFoodCatalogRepository: ServerFoodCatalogRepository,
+    private val serverConnectionRepository: ServerConnectionRepository
 ) : ViewModel() {
 
+    private var remoteSearchJob: Job? = null
     private val searchQuery = MutableStateFlow("")
     private val onlyFavorites = MutableStateFlow(false)
 
@@ -274,6 +280,20 @@ class CatalogViewModel(
 
     fun updateSearchQuery(query: String) {
         searchQuery.value = query
+        remoteSearchJob?.cancel()
+        if (query.trim().length < 2) return
+        remoteSearchJob = viewModelScope.launch {
+            delay(450)
+            val remoteFoods = remoteFoodCatalogRepository.search(
+                baseUrl = serverConnectionRepository.state.value.baseUrl,
+                query = query
+            )
+            remoteFoods.forEach { food ->
+                if (foodRepository.getFoodById(food.id) == null) {
+                    foodRepository.saveFood(food)
+                }
+            }
+        }
     }
 
     fun setOnlyFavorites(favoritesOnly: Boolean) {
@@ -498,7 +518,9 @@ class MorsiViewModelFactory(
             foodRepository = container.foodRepository,
             recipeRepository = container.recipeRepository,
             templateRepository = container.mealTemplateRepository,
-            settingsRepository = container.settingsRepository
+            settingsRepository = container.settingsRepository,
+            remoteFoodCatalogRepository = container.serverFoodCatalogRepository,
+            serverConnectionRepository = container.serverConnectionRepository
         ) as T
 
         modelClass.isAssignableFrom(SettingsStatsViewModel::class.java) -> SettingsStatsViewModel(
