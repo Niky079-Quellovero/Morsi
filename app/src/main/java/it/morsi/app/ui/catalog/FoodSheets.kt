@@ -76,7 +76,7 @@ fun FoodDetailSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedMeal by remember { mutableStateOf(MealType.PRANZO) }
-    var quantityText by remember(food.id) { mutableStateOf("100") }
+    var quantityText by remember(food.id, measurementSystem) { mutableStateOf(if (measurementSystem == MeasurementSystem.METRIC) "100" else "1") }
     var selectedUnit by remember(food.id, defaultSolidUnit, defaultLiquidUnit) { mutableStateOf(if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
