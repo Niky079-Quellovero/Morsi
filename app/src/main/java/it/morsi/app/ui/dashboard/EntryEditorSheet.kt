@@ -52,6 +52,8 @@ import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.UnitDimension
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.components.MealTypeSelectorRow
@@ -80,6 +82,8 @@ fun EntryEditorSheet(
     existingEntry: MealEntry?,
     catalogFoods: List<Food>,
     defaultSolidUnit: MeasurementUnit,
+    defaultLiquidUnit: MeasurementUnit,
+    measurementSystem: MeasurementSystem,
     onDismiss: () -> Unit,
     onSaveCatalogEntry: (Food, MealType, Double, MeasurementUnit, Boolean) -> Unit,
     onSaveManualEntry: (
@@ -321,7 +325,7 @@ fun EntryEditorSheet(
                                     .fillMaxWidth()
                                     .clickable {
                                         selectedFood = food
-                                        selectedUnit = food.measurementUnit
+                                        selectedUnit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                                         baseUnit = food.measurementUnit.baseUnit
                                         errorMessage = null
                                     }
@@ -381,9 +385,7 @@ fun EntryEditorSheet(
                     selectedUnit = baseUnit,
                     onSelect = { newBase ->
                         baseUnit = newBase
-                        if (!selectedUnit.isCompatibleWith(newBase)) {
-                            selectedUnit = newBase
-                        }
+                        selectedUnit = if (newBase.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                     }
                 )
 
@@ -459,7 +461,7 @@ fun EntryEditorSheet(
                     modifier = Modifier.weight(1f)
                 )
                 UnitChipSelector(
-                    units = NutritionCalculator.compatibleUnits(baseUnit),
+                    units = NutritionCalculator.compatibleUnits(baseUnit, measurementSystem),
                     selectedUnit = selectedUnit,
                     onSelect = { selectedUnit = it }
                 )
