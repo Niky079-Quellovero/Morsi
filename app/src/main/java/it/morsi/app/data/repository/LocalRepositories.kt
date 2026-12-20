@@ -56,7 +56,11 @@ class RoomFoodRepository(
             id = food.id.ifBlank { UUID.randomUUID().toString() },
             createdAt = if (food.createdAt > 0L) food.createdAt else now,
             updatedAt = now,
-            syncStatus = SyncStatus.LOCAL_ONLY
+            syncStatus = if (food.dataSource == FoodDataSource.USDA ||
+                food.dataSource == FoodDataSource.OPEN_FOOD_FACTS ||
+                food.dataSource == FoodDataSource.CREA ||
+                food.dataSource == FoodDataSource.SERVER
+            ) SyncStatus.SYNCED else SyncStatus.LOCAL_ONLY
         )
         foodDao.upsertFood(updated.toEntity())
         updated
