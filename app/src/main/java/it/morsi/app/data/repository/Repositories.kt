@@ -30,6 +30,7 @@ interface FoodRepository {
 
 interface DiaryRepository {
     fun observeEntriesForDate(date: LocalDate): Flow<List<MealEntry>>
+    fun observeAllEntries(): Flow<List<MealEntry>>
     fun observeRecordedDaysCount(): Flow<Int>
     fun observeFrequentFoods(limit: Int = 6): Flow<List<FrequentFood>>
     suspend fun saveEntry(entry: MealEntry)
