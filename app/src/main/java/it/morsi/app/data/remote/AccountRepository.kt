@@ -87,8 +87,15 @@ class AccountRepository(context: Context) {
                 ?.bufferedReader()?.use { it.readText() }.orEmpty()
             if (code !in 200..299) {
                 val detail = runCatching { JSONObject(body).optString("detail") }.getOrDefault("")
+                val message = if (
+                    action == "register" && detail.contains("account not found", ignoreCase = true)
+                ) {
+                    "Il server ha risposto «Account not found» alla registrazione. Questa risposta non è prevista dall'endpoint /register di Morsi 0.4: verifica che il server stia eseguendo la versione aggiornata e che la richiesta raggiunga l'API corretta."
+                } else {
+                    detail.ifBlank { "Operazione non riuscita (HTTP $code)." }
+                }
                 _state.value = _state.value.copy(
-                    statusMessage = detail.ifBlank { "Operazione non riuscita (HTTP $code)." },
+                    statusMessage = message,
                     isBusy = false,
                     isLoggedIn = false
                 )
