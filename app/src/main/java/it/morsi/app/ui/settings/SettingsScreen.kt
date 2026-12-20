@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.AppSettings
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
@@ -57,6 +58,7 @@ fun ImpostazioniScreen(
     state: SettingsUiState,
     onSelectSolidUnit: (MeasurementUnit) -> Unit,
     onSelectLiquidUnit: (MeasurementUnit) -> Unit,
+    onSelectMeasurementSystem: (MeasurementSystem) -> Unit,
     onLoadSampleCatalog: () -> Unit,
     onRemoveSampleCatalog: () -> Unit,
     onServerUrlChange: (String) -> Unit,
@@ -79,14 +81,42 @@ fun ImpostazioniScreen(
             }
             item(key = "settings_units") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_units)) {
+                    Text(stringResource(R.string.settings_measurement_system), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = { onSelectMeasurementSystem(MeasurementSystem.METRIC) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MorsiSage else MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
+                            )
+                        ) { Text(stringResource(R.string.settings_metric)) }
+                        Button(
+                            onClick = { onSelectMeasurementSystem(MeasurementSystem.US_CUSTOMARY) },
+                            modifier = Modifier.weight(1f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MorsiSage else MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
+                            )
+                        ) { Text(stringResource(R.string.settings_us_customary)) }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.settings_solid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
-                        UnitChipSelector(units = listOf(MeasurementUnit.G, MeasurementUnit.KG), selectedUnit = state.settings.defaultSolidUnit, onSelect = onSelectSolidUnit)
+                        UnitChipSelector(
+                            units = if (state.settings.measurementSystem == MeasurementSystem.METRIC) listOf(MeasurementUnit.G, MeasurementUnit.KG) else listOf(MeasurementUnit.OZ, MeasurementUnit.LB),
+                            selectedUnit = state.settings.defaultSolidUnit,
+                            onSelect = onSelectSolidUnit
+                        )
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
-                        UnitChipSelector(units = listOf(MeasurementUnit.ML, MeasurementUnit.L), selectedUnit = state.settings.defaultLiquidUnit, onSelect = onSelectLiquidUnit)
+                        UnitChipSelector(
+                            units = if (state.settings.measurementSystem == MeasurementSystem.METRIC) listOf(MeasurementUnit.ML, MeasurementUnit.L) else listOf(MeasurementUnit.CUP, MeasurementUnit.FL_OZ, MeasurementUnit.TBSP, MeasurementUnit.TSP),
+                            selectedUnit = state.settings.defaultLiquidUnit,
+                            onSelect = onSelectLiquidUnit
+                        )
                     }
                 }
             }
