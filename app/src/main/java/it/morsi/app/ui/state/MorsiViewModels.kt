@@ -24,6 +24,7 @@ import it.morsi.app.domain.model.SyncStatus
 import it.morsi.app.ui.catalog.CatalogUiState
 import it.morsi.app.ui.dashboard.DiaryUiState
 import it.morsi.app.ui.settings.SettingsUiState
+import it.morsi.app.ui.statistics.StatisticsPeriod
 import it.morsi.app.ui.statistics.StatisticsUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
