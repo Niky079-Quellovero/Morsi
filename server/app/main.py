@@ -1,4 +1,4 @@
-"""Morsi self-hosted backend API."""
+"""Morsi self-hosted backend API, version 0.3."""
 
 from fastapi import FastAPI, HTTPException
 from sqlalchemy.exc import SQLAlchemyError
@@ -7,7 +7,7 @@ from app.database import check_database_connection, create_database_engine
 
 app = FastAPI(
     title="Morsi API",
-    description="Self-hosted API for Morsi food diary and catalog synchronization.",
+    description="Self-hosted API for the Morsi food diary and food catalog.",
     version="0.3.0",
 )
 
@@ -29,7 +29,7 @@ def readiness_check() -> dict[str, str]:
         if _engine is None:
             _engine = create_database_engine()
         check_database_connection(_engine)
-    except (RuntimeError, SQLAlchemyError) as exc:
+    except (RuntimeError, SQLAlchemyError, ValueError) as exc:
         raise HTTPException(
             status_code=503,
             detail="Database is not available",
