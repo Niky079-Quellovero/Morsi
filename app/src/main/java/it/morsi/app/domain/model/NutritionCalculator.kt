@@ -117,9 +117,11 @@ object NutritionCalculator {
         }
     }
 
-    fun compatibleUnits(unit: MeasurementUnit): List<MeasurementUnit> = when (unit.baseDimension) {
-        UnitDimension.MASS -> listOf(MeasurementUnit.G, MeasurementUnit.KG)
-        UnitDimension.VOLUME -> listOf(MeasurementUnit.ML, MeasurementUnit.L)
+    fun compatibleUnits(
+        unit: MeasurementUnit,
+        system: MeasurementSystem = MeasurementSystem.METRIC
+    ): List<MeasurementUnit> = MeasurementUnit.entries.filter {
+        it.baseDimension == unit.baseDimension && it.system == system
     }
 
     fun baseUnits(): List<MeasurementUnit> = listOf(MeasurementUnit.G, MeasurementUnit.ML)
