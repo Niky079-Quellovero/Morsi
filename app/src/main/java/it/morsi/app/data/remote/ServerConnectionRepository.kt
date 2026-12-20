@@ -54,26 +54,40 @@ class ServerConnectionRepository(context: Context) {
             return@withContext
         }
 
-        _state.value = _state.value.copy(statusMessage = "Verifica in corso…", isChecking = true, isConnected = false)
-        var connection: HttpsURLConnection? = null
+        _state.value = _state.value.copy(
+            statusMessage = "Verifica API e database in corso…",
+            isChecking = true,
+            isConnected = false
+        )
+
         try {
-            connection = (URL("$baseUrl/api/v1/health").openConnection() as HttpsURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 6_000
-                readTimeout = 6_000
-                instanceFollowRedirects = false
-                setRequestProperty("Accept", "application/json")
+            val (healthCode, healthBody) = getJson("$baseUrl/api/v1/health")
+            val apiHealthy = healthCode == 200 &&
+                healthBody.contains("morsi-api") &&
+                healthBody.contains("\"status\":\"ok\"")
+
+            if (!apiHealthy) {
+                _state.value = _state.value.copy(
+                    statusMessage = "API non disponibile o risposta inattesa (HTTP $healthCode).",
+                    isChecking = false,
+                    isConnected = false
+                )
+                return@withContext
             }
-            val code = connection.responseCode
-            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
-                ?.bufferedReader()
-                ?.use { it.readText() }
-                .orEmpty()
-            val healthy = code == 200 && body.contains("morsi-api") && body.contains("\"status\":\"ok\"")
+
+            val (readyCode, readyBody) = getJson("$baseUrl/api/v1/health/ready")
+            val databaseReady = readyCode == 200 &&
+                readyBody.contains("\"status\":\"ready\"") &&
+                readyBody.contains("\"database\":\"connected\"")
+
             _state.value = _state.value.copy(
-                statusMessage = if (healthy) "Server Morsi raggiungibile." else "Risposta inattesa dall'API (HTTP $code).",
+                statusMessage = if (databaseReady) {
+                    "Server Morsi e database PostgreSQL raggiungibili."
+                } else {
+                    "API raggiungibile, ma database non pronto (HTTP $readyCode)."
+                },
                 isChecking = false,
-                isConnected = healthy
+                isConnected = databaseReady
             )
         } catch (_: Exception) {
             _state.value = _state.value.copy(
@@ -81,8 +95,26 @@ class ServerConnectionRepository(context: Context) {
                 isChecking = false,
                 isConnected = false
             )
+        }
+    }
+
+    private fun getJson(url: String): Pair<Int, String> {
+        val connection = (URL(url).openConnection() as HttpsURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 6_000
+            readTimeout = 6_000
+            instanceFollowRedirects = false
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            val code = connection.responseCode
+            val body = (if (code in 200..299) connection.inputStream else connection.errorStream)
+                ?.bufferedReader()
+                ?.use { it.readText() }
+                .orEmpty()
+            code to body
         } finally {
-            connection?.disconnect()
+            connection.disconnect()
         }
     }
 
