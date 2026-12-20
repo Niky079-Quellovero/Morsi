@@ -54,6 +54,8 @@ import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.NutritionValues
+import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.UnitDimension
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.ui.components.MealTypeSelectorRow
 import it.morsi.app.ui.components.MorsiIcons
@@ -307,6 +309,7 @@ fun RecipeDetailSheet(
 fun RecipeEditorSheet(
     existingRecipe: Recipe?,
     availableFoods: List<Food>,
+    measurementSystem: MeasurementSystem,
     onDismiss: () -> Unit,
     onSave: (existingId: String?, name: String, description: String?, ingredients: List<IngredientInput>) -> Unit
 ) {
@@ -471,7 +474,11 @@ fun RecipeEditorSheet(
                                                         localId = UUID.randomUUID().toString(),
                                                         food = food,
                                                         quantityText = "100",
-                                                        unit = food.measurementUnit
+                                                        unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) {
+                                                            if (measurementSystem == MeasurementSystem.METRIC) it.morsi.app.domain.model.MeasurementUnit.G else it.morsi.app.domain.model.MeasurementUnit.OZ
+                                                        } else {
+                                                            if (measurementSystem == MeasurementSystem.METRIC) it.morsi.app.domain.model.MeasurementUnit.ML else it.morsi.app.domain.model.MeasurementUnit.CUP
+                                                        }
                                                     )
                                                 )
                                                 showFoodPicker = false
@@ -562,7 +569,7 @@ fun RecipeEditorSheet(
                                 modifier = Modifier.weight(1f)
                             )
                             UnitChipSelector(
-                                units = NutritionCalculator.compatibleUnits(item.food.measurementUnit),
+                                units = NutritionCalculator.compatibleUnits(item.food.measurementUnit, measurementSystem),
                                 selectedUnit = item.unit,
                                 onSelect = { newUnit ->
                                     draftIngredients[index] = item.copy(unit = newUnit)
