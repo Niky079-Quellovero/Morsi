@@ -159,6 +159,8 @@ fun MorsiApp(container: AppContainer) {
             when (currentDestination) {
                 AppDestination.DIARIO -> DiarioScreen(
                     state = diaryState,
+                    onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
+                    onSearchCatalog = diaryViewModel::searchCatalogFoods,
                     onPreviousDay = diaryViewModel::previousDay,
                     onNextDay = diaryViewModel::nextDay,
                     onSelectDate = diaryViewModel::selectDate,
