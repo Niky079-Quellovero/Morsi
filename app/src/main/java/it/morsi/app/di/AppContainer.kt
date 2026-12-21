@@ -28,7 +28,7 @@ class AppContainer(context: Context) {
     }
 
     val foodRepository: FoodRepository by lazy {
-        RoomFoodRepository(database.foodDao(), database.foodPortionDao())
+        RoomFoodRepository(database.foodDao())
     }
 
     val diaryRepository: DiaryRepository by lazy {

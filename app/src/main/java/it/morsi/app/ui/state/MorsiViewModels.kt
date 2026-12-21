@@ -17,7 +17,6 @@ import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
-import it.morsi.app.domain.model.FoodPortion
 import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.FrequentFood
@@ -159,17 +158,16 @@ class DiaryViewModel(
         mealType: MealType,
         quantity: Double,
         unit: MeasurementUnit,
-        saveAsFavorite: Boolean,
-        gramsPerPieceOverride: Double? = null
+        saveAsFavorite: Boolean
     ) {
         viewModelScope.launch {
-            // Persist catalog metadata independently from a one-off custom portion selected for this entry.
+            // AI-discovered catalog matches must exist locally before the diary entry references them.
             val savedFood = foodRepository.getFoodById(food.id)
             if (savedFood == null || savedFood.gramsPerPiece != food.gramsPerPiece) {
                 foodRepository.saveFood(food)
             }
             diaryRepository.addFoodToMeal(
-                food = if (gramsPerPieceOverride != null) food.copy(gramsPerPiece = gramsPerPieceOverride) else food,
+                food = food,
                 mealType = mealType,
                 date = selectedDate.value,
                 quantity = quantity,
@@ -339,8 +337,7 @@ class CatalogViewModel(
         diaryRepository.observeAllEntries(),
         recipeRepository.observeRecipes(),
         foodRepository.observeSampleFoodCount(),
-        settingsRepository.settings,
-        foodRepository.observeFoodPortions()
+        settingsRepository.settings
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         CatalogUiState(
@@ -353,8 +350,7 @@ class CatalogViewModel(
             sampleFoodCount = values[6] as Int,
             defaultSolidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
             defaultLiquidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
-            measurementSystem = (values[7] as it.morsi.app.domain.model.AppSettings).measurementSystem,
-            foodPortions = values[8] as List<FoodPortion>
+            measurementSystem = (values[7] as it.morsi.app.domain.model.AppSettings).measurementSystem
         )
     }.stateIn(
         scope = viewModelScope,
@@ -386,14 +382,6 @@ class CatalogViewModel(
 
     fun saveFood(food: Food) {
         viewModelScope.launch { foodRepository.saveFood(food) }
-    }
-
-    fun saveFoodPortion(portion: FoodPortion) {
-        viewModelScope.launch { foodRepository.saveFoodPortion(portion) }
-    }
-
-    fun deleteFoodPortion(portion: FoodPortion) {
-        viewModelScope.launch { foodRepository.deleteFoodPortion(portion.id) }
     }
 
     fun toggleFavorite(food: Food) {

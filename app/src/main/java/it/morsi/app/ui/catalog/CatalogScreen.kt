@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.domain.model.Food
-import it.morsi.app.domain.model.FoodPortion
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
@@ -63,7 +62,6 @@ data class CatalogUiState(
     val searchQuery: String = "",
     val onlyFavorites: Boolean = false,
     val foods: List<Food> = emptyList(),
-    val foodPortions: List<FoodPortion> = emptyList(),
     val allFoodsForRecipes: List<Food> = emptyList(),
     val favoriteFoods: List<Food> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
@@ -79,11 +77,9 @@ fun AlimentiScreen(
     onSearchChange: (String) -> Unit,
     onToggleFavoritesFilter: (Boolean) -> Unit,
     onSaveFood: (Food) -> Unit,
-    onSaveFoodPortion: (FoodPortion) -> Unit,
-    onDeleteFoodPortion: (FoodPortion) -> Unit,
     onToggleFavorite: (Food) -> Unit,
     onDeleteFood: (Food) -> Unit,
-    onAddFoodToDiary: (Food, MealType, Double, MeasurementUnit, Double?) -> Unit,
+    onAddFoodToDiary: (Food, MealType, Double, MeasurementUnit) -> Unit,
     onSaveFoodShortcut: (Food, Double, MeasurementUnit) -> Unit,
     onLoadSampleCatalog: () -> Unit,
     onRemoveSampleCatalog: () -> Unit,
@@ -289,14 +285,11 @@ fun AlimentiScreen(
         val fresh = state.allFoodsForRecipes.find { it.id == current.id } ?: current
         FoodDetailSheet(
             food = fresh,
-            portions = state.foodPortions.filter { it.foodId == fresh.id },
             defaultSolidUnit = state.defaultSolidUnit,
             defaultLiquidUnit = state.defaultLiquidUnit,
             measurementSystem = state.measurementSystem,
             onDismiss = { detailFood = null },
             onToggleFavorite = onToggleFavorite,
-            onSavePortion = onSaveFoodPortion,
-            onDeletePortion = onDeleteFoodPortion,
             onEdit = {
                 detailFood = null
                 editingFood = fresh
@@ -306,8 +299,8 @@ fun AlimentiScreen(
                 detailFood = null
                 onDeleteFood(fresh)
             },
-            onAddToDiary = { f, meal, qty, unit, gramsPerPiece ->
-                onAddFoodToDiary(f, meal, qty, unit, gramsPerPiece)
+            onAddToDiary = { f, meal, qty, unit ->
+                onAddFoodToDiary(f, meal, qty, unit)
                 detailFood = null
             },
             onSaveShortcut = { f, qty, unit ->

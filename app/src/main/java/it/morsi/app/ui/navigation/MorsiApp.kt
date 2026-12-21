@@ -222,9 +222,11 @@ fun MorsiApp(container: AppContainer) {
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
                     onToggleFavorite = catalogViewModel::toggleFavorite,
+                    onSaveFoodPortion = catalogViewModel::saveFoodPortion,
+                    onDeleteFoodPortion = catalogViewModel::deleteFoodPortion,
                     onDeleteFood = catalogViewModel::deleteFood,
-                    onAddFoodToDiary = { food, meal, qty, unit ->
-                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite = false)
+                    onAddFoodToDiary = { food, meal, qty, unit, gramsPerPiece ->
+                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite = false, gramsPerPieceOverride = gramsPerPiece)
                         val mealName = context.getString(meal.uiStyle().labelRes)
                         showMessage(context.getString(R.string.quick_add_added_to_meal, mealName))
                     },
