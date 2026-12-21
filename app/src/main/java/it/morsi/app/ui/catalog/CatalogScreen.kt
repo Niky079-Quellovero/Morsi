@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -318,7 +319,8 @@ fun AlimentiScreen(
     }
 
     if (showFoodEditor) {
-        FoodEditorSheet(
+        key(editingFood?.id ?: "new-food") {
+            FoodEditorSheet(
             existingFood = editingFood,
             defaultSolidUnit = state.defaultSolidUnit,
             onDismiss = {
@@ -330,7 +332,8 @@ fun AlimentiScreen(
                 showFoodEditor = false
                 editingFood = null
             }
-        )
+            )
+        }
     }
 
     detailRecipe?.let { current ->
