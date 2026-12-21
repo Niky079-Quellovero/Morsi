@@ -73,7 +73,7 @@ class FoodVisionRepository {
             .put("image_base64", Base64.encodeToString(imageBytes, Base64.NO_WRAP))
             .put("mime_type", "image/jpeg")
             .put("local_catalog", JSONArray().apply {
-                localFoods.take(250).forEach { food ->
+                localFoods.sortedByDescending { it.isUserCreated }.take(250).forEach { food ->
                     put(JSONObject()
                         .put("id", food.id)
                         .put("name", food.name)
