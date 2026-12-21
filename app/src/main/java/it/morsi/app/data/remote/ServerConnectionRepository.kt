@@ -59,7 +59,8 @@ class ServerConnectionRepository(context: Context) {
         _state.value = _state.value.copy(
             statusMessage = "Verifica API e database in corso…",
             isChecking = true,
-            isConnected = false
+            isConnected = false,
+            apiVersion = "Non verificata"
         )
 
         try {
