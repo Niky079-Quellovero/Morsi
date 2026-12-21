@@ -72,7 +72,7 @@ class DiaryViewModel(
         remoteSearchJob?.cancel()
         if (query.trim().length < 2) return
         remoteSearchJob = viewModelScope.launch {
-            delay(350)
+            delay(650)
             val remoteFoods = remoteFoodCatalogRepository.search(
                 baseUrl = serverConnectionRepository.state.value.baseUrl,
                 query = query
