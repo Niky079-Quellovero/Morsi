@@ -88,7 +88,8 @@ import kotlin.math.roundToInt
 private data class AiFoodDraft(
     val food: Food,
     val quantityText: String,
-    val unit: MeasurementUnit
+    val unit: MeasurementUnit,
+    val gramsPerPieceText: String
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -391,7 +392,8 @@ fun EntryEditorSheet(
                                     isUserCreated = false,
                                     createdAt = now,
                                     updatedAt = now,
-                                    syncStatus = SyncStatus.LOCAL_ONLY
+                                    syncStatus = SyncStatus.LOCAL_ONLY,
+                                    gramsPerPiece = suggestion.gramsPerPiece
                                 )
                             }
                         }
@@ -406,10 +408,10 @@ fun EntryEditorSheet(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(
                                         checked = draft != null,
-                                        enabled = suggestion.caloriesPer100 != null || match != null,
+                                        enabled = match != null || listOf(suggestion.caloriesPer100, suggestion.proteinPer100, suggestion.carbsPer100, suggestion.fatPer100).all { it != null },
                                         onCheckedChange = { checked ->
                                             selectedAiFoods = if (checked) {
-                                                selectedAiFoods + (index to AiFoodDraft(candidateFood, "100", candidateFood.measurementUnit))
+                                                selectedAiFoods + (index to AiFoodDraft(candidateFood, "100", candidateFood.measurementUnit, candidateFood.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()))
                                             } else {
                                                 selectedAiFoods - index
                                             }
@@ -453,16 +455,33 @@ fun EntryEditorSheet(
                                             modifier = Modifier.weight(1f)
                                         )
                                         UnitChipSelector(
-                                            units = NutritionCalculator.compatibleUnits(candidateFood.measurementUnit.baseUnit, measurementSystem),
+                                            units = NutritionCalculator.compatibleUnits(candidateFood.measurementUnit.baseUnit, measurementSystem) +
+                                                if ((NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0) listOf(MeasurementUnit.PIECE) else emptyList(),
                                             selectedUnit = draft.unit,
                                             onSelect = { unit ->
                                                 selectedAiFoods = selectedAiFoods + (index to draft.copy(unit = unit))
                                             }
                                         )
                                     }
+                                    if (candidateFood.measurementUnit.baseDimension == UnitDimension.MASS) {
+                                        MorsiTextField(
+                                            value = draft.gramsPerPieceText,
+                                            onValueChange = { value ->
+                                                selectedAiFoods = selectedAiFoods + (index to draft.copy(
+                                                    gramsPerPieceText = value,
+                                                    unit = if (value.isBlank()) draft.unit.takeUnless { it == MeasurementUnit.PIECE } ?: MeasurementUnit.G else draft.unit
+                                                ))
+                                            },
+                                            label = "Peso di 1 pezzo (g)",
+                                            keyboardType = KeyboardType.Decimal,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
                                     val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)
                                     if (qty != null) {
-                                        val values = NutritionCalculator.calculateForFood(candidateFood, qty, draft.unit)
+                                        val gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                                        val draftFood = candidateFood.copy(gramsPerPiece = gramsPerPiece)
+                                        val values = NutritionCalculator.calculateForFood(draftFood, qty, draft.unit)
                                         Text(
                                             "Per questa quantità: ${values.calories.roundToInt()} kcal",
                                             style = MaterialTheme.typography.labelMedium,
@@ -495,7 +514,9 @@ fun EntryEditorSheet(
                             onClick = {
                                 val validDrafts = selectedAiFoods.values.mapNotNull { draft ->
                                     val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
-                                    Triple(draft.food, qty, draft.unit)
+                                    val gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                                    if (draft.unit == MeasurementUnit.PIECE && gramsPerPiece == null) return@mapNotNull null
+                                    Triple(draft.food.copy(gramsPerPiece = gramsPerPiece), qty, draft.unit)
                                 }
                                 if (validDrafts.isEmpty()) {
                                     errorMessage = errQty
