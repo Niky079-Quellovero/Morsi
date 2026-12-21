@@ -307,9 +307,9 @@ private fun SettingsSectionCard(title: String, content: @Composable () -> Unit) 
 
 
 private fun accentPreview(palette: AccentPalette): Color = when (palette) {
-    AccentPalette.SAGE -> Color(0xFF6FB08B)
-    AccentPalette.OCEAN -> Color(0xFF72B8D8)
-    AccentPalette.AMBER -> Color(0xFFE0B66C)
-    AccentPalette.ROSE -> Color(0xFFE49AAE)
-    AccentPalette.VIOLET -> Color(0xFFB3A0E8)
+    AccentPalette.SAGE -> Color(0xFF49B879)
+    AccentPalette.OCEAN -> Color(0xFF31A9E0)
+    AccentPalette.AMBER -> Color(0xFFF0AE32)
+    AccentPalette.ROSE -> Color(0xFFED668B)
+    AccentPalette.VIOLET -> Color(0xFF9B7CF2)
 }
