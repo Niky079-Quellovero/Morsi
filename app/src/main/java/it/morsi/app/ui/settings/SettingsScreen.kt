@@ -46,6 +46,7 @@ data class SettingsUiState(
     val serverStatus: String = "Server non configurato",
     val serverChecking: Boolean = false,
     val serverConnected: Boolean = false,
+    val serverVersion: String = "Non verificata",
     val accountEmail: String = "",
     val accountPassword: String = "",
     val accountStatus: String = "Accedi o crea un account Morsi.",
@@ -212,6 +213,11 @@ fun ImpostazioniScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    Text(
+                        "Versione API server: ${state.serverVersion}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                 }
             }
