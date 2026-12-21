@@ -70,6 +70,7 @@ import it.morsi.app.domain.model.MacroEnergyShare
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
+import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
@@ -792,7 +793,7 @@ private fun MealEntryRow(
                 maxLines = 1
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val step = if (entry.measurementUnit == it.morsi.app.domain.model.MeasurementUnit.PIECE) 0.25 else 10.0
+                val step = if (entry.measurementUnit == MeasurementUnit.PIECE) 0.25 else 10.0
                 val minimum = if (entry.measurementUnit == it.morsi.app.domain.model.MeasurementUnit.PIECE) 0.25 else 1.0
                 Box(
                     modifier = Modifier.size(26.dp).clip(CircleShape)
