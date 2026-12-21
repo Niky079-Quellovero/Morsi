@@ -162,7 +162,7 @@ class FoodVisionRepository {
                                                     name = match.optString("name"),
                                                     brand = match.optString("brand").takeIf { it.isNotBlank() && it != "null" },
                                                     barcode = null,
-                                                    sourceId = match.optString("data_source").takeIf { it.isNotBlank() },
+                                                    sourceId = null,
                                                     caloriesPer100 = kcal,
                                                     proteinPer100 = protein,
                                                     carbsPer100 = carbs,
