@@ -108,3 +108,24 @@ def test_food_search_endpoint_uses_open_food_facts(monkeypatch):
     result = main.search_foods(q="banana", limit=10)
 
     assert result == expected
+
+
+
+def test_open_food_facts_accepts_explicit_italian_language_tag():
+    from app.open_food_facts import normalize_product
+
+    product = normalize_product({
+        "code": "it-banana",
+        "product_name": "Banana",
+        "lang": "it",
+        "countries_tags": ["en:ecuador"],
+        "nutriments": {
+            "energy-kcal_100g": 89,
+            "proteins_100g": 1.1,
+            "carbohydrates_100g": 22.8,
+            "fat_100g": 0.3,
+        },
+    })
+
+    assert product is not None
+    assert product["name"] == "Banana"
