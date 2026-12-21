@@ -50,6 +50,9 @@ import android.os.Build
 import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.viewinterop.AndroidView
+import android.webkit.WebView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -159,6 +162,7 @@ fun EntryEditorSheet(
     var photoSuggestions by remember { mutableStateOf<List<FoodVisionSuggestion>>(emptyList()) }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     fun analyzeBitmap(bitmap: Bitmap?) {
         if (bitmap == null) {
@@ -427,8 +431,38 @@ fun EntryEditorSheet(
                             }
                             if (suggestion.webLookup == "verified_product") {
                                 Text("Identità commerciale verificata tramite ricerca web.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                suggestion.webSearchEntryPointHtml?.let { html ->
+                                    AndroidView(
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp, max = 96.dp),
+                                        factory = { viewContext ->
+                                            WebView(viewContext).apply {
+                                                settings.javaScriptEnabled = false
+                                                settings.domStorageEnabled = false
+                                                settings.allowFileAccess = false
+                                                settings.allowContentAccess = false
+                                                setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                                                tag = html
+                                                loadDataWithBaseURL("https://www.google.com", html, "text/html", "UTF-8", null)
+                                            }
+                                        },
+                                        update = { webView ->
+                                            if (webView.tag != html) {
+                                                webView.tag = html
+                                                webView.loadDataWithBaseURL("https://www.google.com", html, "text/html", "UTF-8", null)
+                                            }
+                                        }
+                                    )
+                                }
+                                suggestion.webSources.forEach { source ->
+                                    TextButton(onClick = { runCatching { uriHandler.openUri(source.url) } }) {
+                                        Text("Fonte: ${source.title}", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
                             } else if (suggestion.webLookup == "no_reliable_match") {
                                 Text("Nessuna corrispondenza commerciale affidabile: uso una stima AI.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (suggestion.nutritionSource == "local_catalog") {
+                                Text("Valori recuperati dal tuo catalogo personale.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                             if (suggestion.caloriesPer100 != null) {
                                 Text(
