@@ -511,7 +511,8 @@ private fun RecipeListCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick),
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
