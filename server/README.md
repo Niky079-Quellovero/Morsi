@@ -1,4 +1,4 @@
-# Morsi 0.5.2-alpha.1 (Alfa)
+# Morsi 0.5.5-alpha.1 (Alfa)
 
 Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language preference, composite-dish photo recognition, and a user-selectable accent palette. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
 
