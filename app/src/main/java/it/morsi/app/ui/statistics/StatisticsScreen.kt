@@ -47,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
@@ -290,8 +292,16 @@ private fun StatisticsWidgetTile(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     Surface(
-        modifier = modifier.clip(RoundedCornerShape(20.dp)).clickable(interactionSource = null, indication = null, onClick = onClick),
+        modifier = modifier.clip(RoundedCornerShape(20.dp)).clickable(
+            interactionSource = null,
+            indication = null,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+        ),
         shape = RoundedCornerShape(20.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
