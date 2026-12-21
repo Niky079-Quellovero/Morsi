@@ -755,8 +755,44 @@ fun EntryEditorSheet(
                     units = NutritionCalculator.compatibleUnits(baseUnit, measurementSystem) +
                         if ((selectedFood?.gramsPerPiece ?: existingEntry?.gramsPerPiece ?: 0.0) > 0.0) listOf(MeasurementUnit.PIECE) else emptyList(),
                     selectedUnit = selectedUnit,
-                    onSelect = { selectedUnit = it }
+                    onSelect = {
+                        selectedUnit = it
+                        if (it == MeasurementUnit.PIECE && NutritionCalculator.parsePositiveQuantity(quantityText) == null) {
+                            quantityText = "1"
+                        }
+                    }
                 )
+            }
+
+            if (selectedUnit == MeasurementUnit.PIECE) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            val current = NutritionCalculator.parsePositiveQuantity(quantityText) ?: 1.0
+                            quantityText = NutritionCalculator.formatEditableNumber((current - 0.25).coerceAtLeast(0.25))
+                        },
+                        enabled = (NutritionCalculator.parsePositiveQuantity(quantityText) ?: 1.0) > 0.25,
+                        modifier = Modifier.weight(0.8f)
+                    ) { Text("−") }
+                    MorsiTextField(
+                        value = quantityText,
+                        onValueChange = { quantityText = it; errorMessage = null },
+                        label = "Pezzi",
+                        keyboardType = KeyboardType.Decimal,
+                        modifier = Modifier.weight(1.4f)
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            val current = NutritionCalculator.parsePositiveQuantity(quantityText) ?: 1.0
+                            quantityText = NutritionCalculator.formatEditableNumber(current + 0.25)
+                        },
+                        modifier = Modifier.weight(0.8f)
+                    ) { Text("+") }
+                }
             }
 
             val qtyDisplay = NutritionCalculator.parsePositiveQuantity(quantityText)?.let {
