@@ -21,6 +21,7 @@ import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.ThemeMode
 import it.morsi.app.domain.model.UnitDimension
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.domain.model.SyncStatus
@@ -474,6 +475,11 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         _settings.value = readSettings()
     }
 
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        _settings.value = readSettings()
+    }
+
     private fun readSettings(): AppSettings {
         val system = prefs.getString(KEY_MEASUREMENT_SYSTEM, MeasurementSystem.METRIC.name)
             ?.let { runCatching { MeasurementSystem.valueOf(it) }.getOrNull() }
@@ -491,11 +497,15 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         val palette = prefs.getString(KEY_ACCENT_PALETTE, AccentPalette.SAGE.name)
             ?.let { runCatching { AccentPalette.valueOf(it) }.getOrNull() }
             ?: AccentPalette.SAGE
+        val themeMode = prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name)
+            ?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
+            ?: ThemeMode.SYSTEM
         return AppSettings(
             defaultSolidUnit = solid,
             defaultLiquidUnit = liquid,
             measurementSystem = system,
-            accentPalette = palette
+            accentPalette = palette,
+            themeMode = themeMode
         )
     }
 
@@ -505,5 +515,6 @@ class SharedPrefsSettingsRepository(context: Context) : SettingsRepository {
         private const val KEY_LIQUID_UNIT = "default_liquid_unit"
         private const val KEY_MEASUREMENT_SYSTEM = "measurement_system"
         private const val KEY_ACCENT_PALETTE = "accent_palette"
+        private const val KEY_THEME_MODE = "theme_mode"
     }
 }
