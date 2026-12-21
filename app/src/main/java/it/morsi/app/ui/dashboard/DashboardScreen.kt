@@ -292,8 +292,8 @@ fun DiarioScreen(
                 editorMealType = null
                 editingEntry = null
             },
-            onSaveCatalogEntry = { food, meal, qty, unit, saveShortcut ->
-                onAddCatalogEntry(food, meal, qty, unit, saveShortcut)
+            onSaveCatalogEntry = { food, meal, qty, unit, saveAsFavorite ->
+                onAddCatalogEntry(food, meal, qty, unit, saveAsFavorite)
                 editorMealType = null
                 editingEntry = null
             },
