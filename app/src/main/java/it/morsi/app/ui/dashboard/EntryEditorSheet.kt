@@ -285,6 +285,13 @@ fun EntryEditorSheet(
                             if (suggestion.description.isNotBlank()) {
                                 Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                             }
+                            if (suggestion.ingredients.isNotEmpty()) {
+                                Text(
+                                    "Ingredienti riconosciuti: ${suggestion.ingredients.joinToString(", ")}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MorsiTextSecondary
+                                )
+                            }
                         }
                     }
                 }
