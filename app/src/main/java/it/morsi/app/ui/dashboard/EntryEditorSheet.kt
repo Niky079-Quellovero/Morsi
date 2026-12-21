@@ -245,7 +245,7 @@ fun EntryEditorSheet(
     }
 
     val previewValues: NutritionValues = remember(
-        modeIndex, selectedFood, quantityText, selectedUnit, caloriesText, proteinText, carbsText, fatText
+        modeIndex, selectedFood, existingEntry, quantityText, selectedUnit, caloriesText, proteinText, carbsText, fatText
     ) {
         val qty = NutritionCalculator.parsePositiveQuantity(quantityText) ?: 0.0
         if (modeIndex == 0 && selectedFood != null) {
@@ -256,8 +256,8 @@ fun EntryEditorSheet(
                 proteinPer100 = NutritionCalculator.parseNonNegativeDecimal(proteinText) ?: 0.0,
                 carbsPer100 = NutritionCalculator.parseNonNegativeDecimal(carbsText) ?: 0.0,
                 fatPer100 = NutritionCalculator.parseNonNegativeDecimal(fatText) ?: 0.0,
-                quantity = qty,
-                unit = selectedUnit
+                quantity = if (selectedUnit == MeasurementUnit.PIECE) qty * (existingEntry?.gramsPerPiece ?: 0.0) else qty,
+                unit = if (selectedUnit == MeasurementUnit.PIECE) MeasurementUnit.G else selectedUnit
             )
         }
     }
