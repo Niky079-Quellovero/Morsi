@@ -598,7 +598,10 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
         "5) per i prodotti confezionati i valori sono provvisori e saranno verificati dopo tramite ricerca "
         "web e cataloghi. Non stimare il peso della porzione fotografata. Una pietanza composta deve restare "
         "UN SOLO elemento con gli ingredienti distinguibili elencati a parte. Usa nomi italiani precisi e "
-        "non descrizioni vaghe quando gli indizi permettono un'identificazione più specifica. Rispondi solo JSON: "
+        "non descrizioni vaghe quando gli indizi permettono un'identificazione più specifica. "
+        "Per prodotti confezionati, indica grams_per_piece SOLO se la confezione mostra chiaramente peso netto e numero di pezzi "
+        "oppure il peso unitario; ricavalo matematicamente. Per gli altri alimenti lascia null e non inventare un peso. "
+        "Rispondi solo JSON: "
         '{"dish_name": string|null, "foods": [{"name": string, "confidence": number, '
         '"description": string, "identity_type": "packaged"|"dish"|"ingredient", '
         '"brand": string|null, "search_query": string, '
