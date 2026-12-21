@@ -289,7 +289,8 @@ fun EntryEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier

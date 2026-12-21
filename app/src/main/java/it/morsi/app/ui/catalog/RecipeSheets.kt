@@ -94,7 +94,8 @@ fun RecipeDetailSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier
@@ -375,7 +376,8 @@ fun RecipeEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier
@@ -673,7 +675,8 @@ fun RecipeIngredientsSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier

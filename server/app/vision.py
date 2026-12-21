@@ -415,7 +415,11 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
         "altrimenti nutrition_per_100g=null. Non inventare codici a barre o dati. Rispondi solo JSON: "
         '{"matched_product": boolean, "name": string|null, "brand": string|null, '
         '"search_query": string, "nutrition_per_100g": {"kcal": number, "protein_g": number, '
-        '"carbs_g": number, "fat_g": number}|null, "nutrition_note": string}. '
+        '"carbs_g": number, "fat_g": number}|null, "nutrition_note": string, '
+        '"grams_per_piece": number|null}. '
+        "Se trovi peso netto e numero di pezzi sulla confezione o in una scheda ufficiale, calcola '
+        "il peso unitario dividendo il peso netto per il numero di pezzi. In alternativa usa un peso '
+        "unitario dichiarato da una fonte attendibile. Non dedurre il peso dalla sola foto e non inventarlo. '
         f"Prodotto da verificare: {query}. Descrizione visiva: {food.get('description', '')}."
     )
     request_body = {
@@ -447,6 +451,12 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
         if verified_brand:
             food["brand"] = verified_brand[:80]
         food["search_query"] = str(verified.get("search_query") or verified_name or query)[:120]
+        try:
+            grams_per_piece = float(verified.get("grams_per_piece"))
+            if 0.1 <= grams_per_piece <= 500.0:
+                food["grams_per_piece"] = round(grams_per_piece, 2)
+        except (TypeError, ValueError):
+            pass
         nutrition = verified.get("nutrition_per_100g")
         if isinstance(nutrition, dict):
             limits = {"kcal": 900.0, "protein_g": 100.0, "carbs_g": 100.0, "fat_g": 100.0}

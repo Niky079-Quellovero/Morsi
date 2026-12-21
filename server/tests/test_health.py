@@ -19,7 +19,7 @@ def test_liveness_returns_api_version(client):
     assert response.json() == {
         "status": "ok",
         "service": "morsi-api",
-        "version": "0.6.0-alpha.2",
+        "version": "0.6.2-alpha.1",
     }
 
 

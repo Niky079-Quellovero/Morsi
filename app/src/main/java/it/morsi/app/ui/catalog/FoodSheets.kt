@@ -84,7 +84,8 @@ fun FoodDetailSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier
@@ -341,7 +342,8 @@ fun FoodEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        sheetGesturesEnabled = false
     ) {
         Column(
             modifier = Modifier
