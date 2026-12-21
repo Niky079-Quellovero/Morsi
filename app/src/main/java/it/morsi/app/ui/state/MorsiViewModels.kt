@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.DayOfWeek
+import java.time.temporal.TemporalAdjusters
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -454,13 +456,16 @@ class SettingsStatsViewModel(
         val today = LocalDate.now()
         val keys: List<String>
         val labels: List<String>
+        val rangeLabel: String
         when (period) {
             StatisticsPeriod.DAY -> {
-                keys = (6 downTo 0).map { today.minusDays(it.toLong()).toString() }
-                labels = (6 downTo 0).map {
-                    today.minusDays(it.toLong()).format(DateTimeFormatter.ofPattern("EE d", Locale.ITALIAN))
-                        .lowercase(Locale.ITALIAN)
-                }
+                val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+                val weekdays = (0L..4L).map { monday.plusDays(it) }
+                keys = weekdays.map { it.toString() }
+                labels = listOf("Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì")
+                val dateFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ITALIAN)
+                rangeLabel = "Settimana dal " + monday.format(dateFormat) + " al " +
+                    weekdays.last().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ITALIAN))
             }
             StatisticsPeriod.MONTH -> {
                 keys = (11 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
@@ -469,10 +474,12 @@ class SettingsStatsViewModel(
                         .format(DateTimeFormatter.ofPattern("MMM yy", Locale.ITALIAN))
                         .trimEnd('.')
                 }
+                rangeLabel = "Ultimi 12 mesi"
             }
             StatisticsPeriod.YEAR -> {
                 keys = (4 downTo 0).map { (today.year - it).toString() }
                 labels = keys
+                rangeLabel = "Ultimi 5 anni"
             }
         }
         val grouped = entries.groupBy { entry ->
@@ -517,6 +524,7 @@ class SettingsStatsViewModel(
             savedFoodsCount = foods,
             savedRecipesCount = recipes,
             selectedPeriod = period,
+            periodRangeLabel = rangeLabel,
             buckets = buckets,
             topFoods = topFoods
         )
