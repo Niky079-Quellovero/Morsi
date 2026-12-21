@@ -1,10 +1,10 @@
-# Morsi 0.4.2
+# Morsi 0.5.0
 
-Morsi 0.4 adds the first account service, the first server-side food catalog, and local day/month/year statistics. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
+Morsi 0.5 adds an Open Food Facts-backed Italian-market catalog search, composite-dish photo recognition, and Android appearance customization. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
 
 ## Included
 
-- Android app version `0.4`.
+- Android app version `0.5.0` (versionCode `7`).
 - Server URL and API/PostgreSQL readiness check in Settings.
 - Account registration and login with Argon2id password hashing and one-hour JWT access tokens.
 - Android access-token storage using AndroidX EncryptedSharedPreferences.
@@ -16,8 +16,8 @@ Morsi 0.4 adds the first account service, the first server-side food catalog, an
 - Local statistics for the last 7 days, 12 months, or 5 years. These are computed from Room data and do not yet sync to the server.
 - Mutually exclusive metric or US customary display units. Nutrition values remain normalized per 100 g/ml, with unit conversions handled locally.
 - Gemini-powered food photo analysis through the self-hosted API. The app sends a photo to the Morsi server, which forwards it to Google Gemini; Morsi does not persist the image. Results are suggestions only and must be checked against the food catalog. The model does not estimate grams or nutritional values.
-- USDA FoodData Central importer for Foundation Foods and SR Legacy, plus a searchable server endpoint `GET /api/v1/foods/search?q=...`. Android catalog searches query the server and cache returned USDA entries in Room when a server URL is configured.
-- USDA data are public domain under CC0 1.0; the catalog preserves USDA source identifiers and source labels.
+- Search endpoint `GET /api/v1/foods/search?q=...` queries Open Food Facts Search-a-licious, preferring Italian-language product names and products tagged as available in Italy. The API returns normalized barcode, brand, and per-100 g / per-100 ml nutrition data; Android caches selected search results in Room.
+- Legacy USDA catalog records are hidden from the selectable food catalog; existing diary and recipe data are preserved. Open Food Facts data are attributed and remain subject to the ODbL.
 
 ## Configure the HP server
 
@@ -49,26 +49,13 @@ curl http://127.0.0.1:8085/api/v1/health/ready
 
 The Compose host binding is `127.0.0.1:8085` to container port `8000`, matching the current Cloudflare Tunnel route. PostgreSQL remains private inside the Compose network. Do not expose its port.
 
-## Import the initial USDA catalog
+## Food catalog
 
-After rebuilding the API image:
+The public catalog endpoint searches Open Food Facts in real time. It does not bulk-download or mirror the full database. Search results are filtered to products tagged for Italy and prefer Italian-language names. The Android client caches results selected from search locally in Room.
 
-```bash
-docker compose exec api python -m scripts.import_usda
-```
+Open Food Facts is distributed under the Open Database License (ODbL). Morsi attributes the source and does not redistribute a bulk copy of the database. See [Open Food Facts](https://world.openfoodfacts.org/) for database and attribution details.
 
-The importer downloads the USDA Foundation Foods and SR Legacy CSV archives directly from FoodData Central, then imports foods with energy, protein, carbohydrate, and total-fat values. The archives are not stored in Git. The operation can take a few minutes depending on the server connection.
-
-To import only one dataset:
-
-```bash
-docker compose exec api python -m scripts.import_usda --datasets foundation
-docker compose exec api python -m scripts.import_usda --datasets sr_legacy
-```
-
-The API search endpoint is public because it only exposes the public catalog. It returns up to 50 results per request.
-
-## Configure food photo AI\n\n1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).\n2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-2.5-flash-lite`; override with `GEMINI_MODEL` if needed.\n3. Rebuild only the API service with `docker compose up -d --build api`.\n\nThe endpoint `POST /api/v1/vision/analyze` requires a valid Morsi bearer token, accepts JPEG/PNG/WebP images up to 6 MB, and does not persist images. The Android app requires an active account session and a configured HTTPS server.\n\n## Important boundaries in 0.4.2
+## Configure food photo AI\n\n1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).\n2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash-lite`; override with `GEMINI_MODEL` if needed.\n3. Rebuild only the API service with `docker compose up -d --build api`.\n\nThe endpoint `POST /api/v1/vision/analyze` requires a valid Morsi bearer token, accepts JPEG/PNG/WebP images up to 6 MB, and does not persist images. The Android app requires an active account session and a configured HTTPS server.\n\n## Important boundaries in 0.5.0
 
 - Account creation and login are implemented, but diary, recipes, preferences, and device data are **not synchronized yet**.
 - The Android app keeps the access token encrypted on the device, but does not yet use it for diary upload/download.
@@ -80,9 +67,8 @@ The API search endpoint is public because it only exposes the public catalog. It
 
 ## Data sources and attribution
 
-- USDA FoodData Central: https://fdc.nal.usda.gov/ — public-domain CC0 1.0 data. Suggested attribution: U.S. Department of Agriculture, Agricultural Research Service, FoodData Central.
+- Open Food Facts: https://world.openfoodfacts.org/ — ODbL database. Product data are searched live and attributed; Morsi does not redistribute a bulk copy.
 - CREA food-composition tables: https://www.crea.gov.it/-/Tabella-Di-Composizione-Degli-Alimenti — consulted as a source; not scraped or redistributed by this importer.
-- Open Food Facts: https://world.openfoodfacts.org/ — ODbL database with attribution and share-alike obligations; integration is deferred until the distribution model is decided.
 
 ## Database safety
 
