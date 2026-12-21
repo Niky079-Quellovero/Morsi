@@ -385,14 +385,14 @@ private fun StatisticsDrilldownCard(
                 ) {
                     bucket.children.forEach { child ->
                         Column(
-                            Modifier.width(24.dp)
+                            Modifier.width(32.dp)
                                 .clip(RoundedCornerShape(7.dp))
                                 .clickable(interactionSource = null, indication = null) { onOpen(child) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Bottom
                         ) {
                             if (child.calories > 0.0) {
-                                Text(child.calories.roundToInt().toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                Text(child.calories.roundToInt().toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                             Box(
                                 Modifier.fillMaxWidth()
