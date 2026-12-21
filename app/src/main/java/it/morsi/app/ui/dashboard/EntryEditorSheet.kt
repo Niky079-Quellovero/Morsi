@@ -83,6 +83,13 @@ import it.morsi.app.data.remote.FoodVisionSuggestion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
+
+private data class AiFoodDraft(
+    val food: Food,
+    val quantityText: String,
+    val unit: MeasurementUnit
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -160,6 +167,7 @@ fun EntryEditorSheet(
     var photoBusy by remember { mutableStateOf(false) }
     var showPhotoSourceDialog by remember { mutableStateOf(false) }
     var photoSuggestions by remember { mutableStateOf<List<FoodVisionSuggestion>>(emptyList()) }
+    var selectedAiFoods by remember { mutableStateOf<Map<Int, AiFoodDraft>>(emptyMap()) }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -328,228 +336,182 @@ fun EntryEditorSheet(
                 if (photoStatus.isNotBlank()) {
                     Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                photoSuggestions.forEach { suggestion ->
-                    if (suggestion.localMatches.isNotEmpty()) {
-                        Text(
-                            "Confronto con il tuo catalogo",
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        suggestion.localMatches.forEach { match ->
-                            OutlinedButton(
-                                onClick = {
-                                    val existingLocalFood = catalogFoods.firstOrNull { it.id == match.id }
-                                    val matchedUnit = existingLocalFood?.measurementUnit
-                                        ?: if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
-                                    val source = runCatching { FoodDataSource.valueOf(match.dataSource) }
-                                        .getOrDefault(if (match.isUserCreated) FoodDataSource.USER else FoodDataSource.SERVER)
-                                    val now = System.currentTimeMillis()
-                                    selectedFood = existingLocalFood ?: Food(
-                                        id = match.id,
-                                        name = match.name,
-                                        brand = match.brand,
-                                        category = match.category.ifBlank { "Catalogo locale" },
-                                        barcode = match.barcode,
-                                        externalId = match.sourceId,
-                                        caloriesPer100 = match.caloriesPer100,
-                                        proteinPer100 = match.proteinPer100,
-                                        carbohydratesPer100 = match.carbsPer100,
-                                        fatPer100 = match.fatPer100,
-                                        measurementUnit = matchedUnit,
-                                        dataSource = source,
-                                        isUserCreated = match.isUserCreated,
-                                        isFavorite = false,
-                                        createdAt = now,
-                                        updatedAt = now,
-                                        syncStatus = if (match.isUserCreated) SyncStatus.LOCAL_ONLY else SyncStatus.SYNCED
-                                    )
-                                    name = match.name
-                                    modeIndex = 0
-                                    quantityText = "100"
-                                    selectedUnit = matchedUnit
-                                    baseUnit = matchedUnit.baseUnit
-                                    catalogSearch = match.name
-                                    saveAsFavorite = false
-                                    errorMessage = null
-                                    photoStatus = "Alimento già presente nel catalogo locale. Inserisci la quantità e conferma per aggiungerlo al diario."
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp)
-                            ) {
-                                Column(horizontalAlignment = Alignment.Start) {
-                                    Text(
-                                        if (match.isUserCreated) "È questo il tuo alimento? ${match.name}" else "Corrispondenza nel catalogo: ${match.name}",
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        "${match.caloriesPer100.toInt()} kcal · P ${match.proteinPer100.toInt()} g · C ${match.carbsPer100.toInt()} g · G ${match.fatPer100.toInt()} g per 100 ${match.measurementUnit.lowercase()}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        "Corrispondenza ${(match.matchConfidence * 100).toInt()}%",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    OutlinedButton(
-                        onClick = {
-                            name = suggestion.name
-                            modeIndex = 1
-                            selectedFood = null
-                            quantityText = "100"
-                            selectedUnit = MeasurementUnit.G
-                            baseUnit = MeasurementUnit.G
-                            caloriesText = suggestion.caloriesPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            proteinText = suggestion.proteinPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            carbsText = suggestion.carbsPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            fatText = suggestion.fatPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            saveAsFavorite = false
-                            errorMessage = null
-                            photoStatus = if (suggestion.caloriesPer100 != null) {
-                                "Stima AI caricata: controlla i valori nutrizionali prima di aggiungere."
-                            } else {
-                                "L'AI ha riconosciuto il cibo ma non ha una stima nutrizionale affidabile. Inserisci i valori manualmente."
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Column(horizontalAlignment = Alignment.Start) {
-                            Text(
-                                "${suggestion.name} · ${(suggestion.confidence * 100).toInt()}%",
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            if (suggestion.description.isNotBlank()) {
-                                Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            suggestion.brand?.let { brand ->
-                                Text("Marca riconosciuta: " + brand, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (suggestion.webLookup == "verified_product") {
-                                Text("Identità commerciale verificata tramite ricerca web.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                                suggestion.webSearchEntryPointHtml?.let { html ->
-                                    AndroidView(
-                                        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp, max = 96.dp),
-                                        factory = { viewContext ->
-                                            WebView(viewContext).apply {
-                                                settings.javaScriptEnabled = false
-                                                settings.domStorageEnabled = false
-                                                settings.allowFileAccess = false
-                                                settings.allowContentAccess = false
-                                                setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                                                tag = html
-                                                loadDataWithBaseURL("https://www.google.com", html, "text/html", "UTF-8", null)
-                                            }
-                                        },
-                                        update = { webView ->
-                                            if (webView.tag != html) {
-                                                webView.tag = html
-                                                webView.loadDataWithBaseURL("https://www.google.com", html, "text/html", "UTF-8", null)
-                                            }
-                                        }
-                                    )
-                                }
-                                suggestion.webSources.forEach { source ->
-                                    TextButton(onClick = { runCatching { uriHandler.openUri(source.url) } }) {
-                                        Text("Fonte: ${source.title}", style = MaterialTheme.typography.labelSmall)
-                                    }
-                                }
-                            } else if (suggestion.webLookup == "no_reliable_match") {
-                                Text("Nessuna corrispondenza commerciale affidabile: uso una stima AI.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            } else if (suggestion.webLookup == "search_not_performed" || suggestion.webLookup == "unavailable") {
-                                Text("Ricerca web non completata: i valori mostrati restano una stima AI.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (suggestion.nutritionSource == "local_catalog") {
-                                Text("Valori recuperati dal tuo catalogo personale.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                            }
-                            if (suggestion.caloriesPer100 != null) {
-                                Text(
-                                    (when (suggestion.nutritionSource) {
-                                        "web_verified" -> "Valori web per 100 g: "
-                                        "local_catalog" -> "Valori catalogo per 100 g: "
-                                        else -> "Stima per 100 g: "
-                                    }) + suggestion.caloriesPer100.toInt() + " kcal · P " +
-                                        (suggestion.proteinPer100?.toInt()?.toString() ?: "—") + " g · C " +
-                                        (suggestion.carbsPer100?.toInt()?.toString() ?: "—") + " g · G " +
-                                        (suggestion.fatPer100?.toInt()?.toString() ?: "—") + " g",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else {
-                                Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
-                            }
-                            if (suggestion.nutritionConfidence > 0f) {
-                                Text("Attendibilità stimata: " + (suggestion.nutritionConfidence * 100).toInt() + "%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (suggestion.nutritionNote.isNotBlank()) {
-                                Text(suggestion.nutritionNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (suggestion.ingredients.isNotEmpty()) {
-                                Text(
-                                    "Ingredienti riconosciuti: ${suggestion.ingredients.joinToString(", ")}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
-                                Text("Crea ricetta con quantità per ingrediente")
-                            }
-                        }
-                    }
-                    suggestion.catalogMatches.forEach { match ->
-                        OutlinedButton(
-                            onClick = {
-                                val matchedUnit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
+                if (photoSuggestions.isNotEmpty()) {
+                    Text(
+                        "Seleziona gli alimenti riconosciuti",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        "Puoi selezionarne più di uno. Le quantità restano indipendenti.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    photoSuggestions.forEachIndexed { index, suggestion ->
+                        val match = (suggestion.localMatches.firstOrNull() ?: suggestion.catalogMatches.firstOrNull())
+                        val existing = match?.let { candidate -> catalogFoods.firstOrNull { it.id == candidate.id } }
+                        val candidateFood = remember(suggestion, match, existing) {
+                            if (existing != null) existing
+                            else if (match != null) {
+                                val unit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
+                                val source = runCatching { FoodDataSource.valueOf(match.dataSource) }
+                                    .getOrDefault(if (match.isUserCreated) FoodDataSource.USER else FoodDataSource.SERVER)
                                 val now = System.currentTimeMillis()
-                                selectedFood = Food(
+                                Food(
                                     id = match.id,
                                     name = match.name,
                                     brand = match.brand,
-                                    category = "Open Food Facts",
+                                    category = match.category.ifBlank { "Catalogo" },
                                     barcode = match.barcode,
                                     externalId = match.sourceId,
                                     caloriesPer100 = match.caloriesPer100,
                                     proteinPer100 = match.proteinPer100,
                                     carbohydratesPer100 = match.carbsPer100,
                                     fatPer100 = match.fatPer100,
-                                    measurementUnit = matchedUnit,
-                                    dataSource = FoodDataSource.OPEN_FOOD_FACTS,
+                                    measurementUnit = unit,
+                                    dataSource = source,
+                                    isUserCreated = match.isUserCreated,
+                                    createdAt = now,
+                                    updatedAt = now,
+                                    syncStatus = if (match.isUserCreated) SyncStatus.LOCAL_ONLY else SyncStatus.SYNCED
+                                )
+                            } else {
+                                val now = System.currentTimeMillis()
+                                Food(
+                                    id = "ai-${suggestion.name.lowercase().hashCode()}-$index",
+                                    name = suggestion.name,
+                                    brand = suggestion.brand,
+                                    category = "Riconoscimento AI",
+                                    caloriesPer100 = suggestion.caloriesPer100 ?: 0.0,
+                                    proteinPer100 = suggestion.proteinPer100 ?: 0.0,
+                                    carbohydratesPer100 = suggestion.carbsPer100 ?: 0.0,
+                                    fatPer100 = suggestion.fatPer100 ?: 0.0,
+                                    measurementUnit = MeasurementUnit.G,
+                                    dataSource = FoodDataSource.SERVER,
                                     isUserCreated = false,
-                                    isFavorite = false,
                                     createdAt = now,
                                     updatedAt = now,
                                     syncStatus = SyncStatus.LOCAL_ONLY
                                 )
-                                name = match.name
-                                modeIndex = 0
-                                quantityText = "100"
-                                selectedUnit = matchedUnit
-                                baseUnit = matchedUnit.baseUnit
-                                catalogSearch = match.name
-                                saveAsFavorite = false
-                                errorMessage = null
-                                photoStatus = "Prodotto Open Food Facts selezionato: valori nutrizionali del catalogo. Controlla il prodotto prima di salvare."
+                            }
+                        }
+                        val draft = selectedAiFoods[index]
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (draft != null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, if (draft != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(
+                                        checked = draft != null,
+                                        enabled = suggestion.caloriesPer100 != null || match != null,
+                                        onCheckedChange = { checked ->
+                                            selectedAiFoods = if (checked) {
+                                                selectedAiFoods + (index to AiFoodDraft(candidateFood, "100", candidateFood.measurementUnit))
+                                            } else {
+                                                selectedAiFoods - index
+                                            }
+                                        }
+                                    )
+                                    Column(Modifier.weight(1f)) {
+                                        Text(candidateFood.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            when {
+                                                suggestion.nutritionSource == "local_catalog" || match != null -> "Valori da catalogo"
+                                                suggestion.nutritionSource == "web_verified" -> "Valori verificati da fonte web"
+                                                else -> "Stima AI: verifica i valori"
+                                            },
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Text("${suggestion.confidence.times(100).toInt()}%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                }
+                                Text(
+                                    "${candidateFood.caloriesPer100.toInt()} kcal · P ${candidateFood.proteinPer100.toInt()} g · C ${candidateFood.carbohydratesPer100.toInt()} g · G ${candidateFood.fatPer100.toInt()} g / 100 ${candidateFood.measurementUnit.symbol}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                if (suggestion.nutritionNote.isNotBlank()) {
+                                    Text(suggestion.nutritionNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (draft != null) {
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        MorsiTextField(
+                                            value = draft.quantityText,
+                                            onValueChange = { value ->
+                                                selectedAiFoods = selectedAiFoods + (index to draft.copy(quantityText = value))
+                                            },
+                                            label = "Quantità",
+                                            keyboardType = KeyboardType.Decimal,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        UnitChipSelector(
+                                            units = NutritionCalculator.compatibleUnits(candidateFood.measurementUnit.baseUnit, measurementSystem),
+                                            selectedUnit = draft.unit,
+                                            onSelect = { unit ->
+                                                selectedAiFoods = selectedAiFoods + (index to draft.copy(unit = unit))
+                                            }
+                                        )
+                                    }
+                                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)
+                                    if (qty != null) {
+                                        val values = NutritionCalculator.calculateForFood(candidateFood, qty, draft.unit)
+                                        Text(
+                                            "Per questa quantità: ${values.calories.roundToInt()} kcal",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (suggestion.webLookup == "verified_product") {
+                            suggestion.webSources.forEach { source ->
+                                TextButton(onClick = { runCatching { uriHandler.openUri(source.url) } }) {
+                                    Text("Fonte: ${source.title}", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                        if (suggestion.ingredients.isNotEmpty()) {
+                            Text(
+                                "Ingredienti riconosciuti: ${suggestion.ingredients.joinToString(", ")}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
+                            Text("Crea ricetta con quantità per ingrediente")
+                        }
+                    }
+                    if (selectedAiFoods.isNotEmpty()) {
+                        Button(
+                            onClick = {
+                                val validDrafts = selectedAiFoods.values.mapNotNull { draft ->
+                                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
+                                    Triple(draft.food, qty, draft.unit)
+                                }
+                                if (validDrafts.isEmpty()) {
+                                    errorMessage = errQty
+                                } else {
+                                    validDrafts.forEach { (food, qty, unit) ->
+                                        onSaveCatalogEntry(food, mealType, qty, unit, false)
+                                    }
+                                }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(14.dp)
                         ) {
-                            Column(horizontalAlignment = Alignment.Start) {
-                                Text("Usa prodotto catalogato: ${match.name}", color = MaterialTheme.colorScheme.onSurface)
-                                Text(
-                                    "${match.caloriesPer100.toInt()} kcal · P ${match.proteinPer100.toInt()} g · C ${match.carbsPer100.toInt()} g · G ${match.fatPer100.toInt()} g per 100 ${match.measurementUnit.lowercase()}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                match.brand?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                            }
+                            Text("Aggiungi ${selectedAiFoods.size} alimenti selezionati")
                         }
                     }
                 }
-            }
 
             if (!isEditing) {
                 SegmentedToggleRow(
