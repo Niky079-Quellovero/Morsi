@@ -23,8 +23,6 @@ import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.components.uiStyle
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun MealPickerDialog(
