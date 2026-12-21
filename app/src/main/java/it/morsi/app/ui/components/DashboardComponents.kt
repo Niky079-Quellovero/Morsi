@@ -1,5 +1,7 @@
 package it.morsi.app.ui.components
 
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -113,7 +115,7 @@ fun DashboardHeader(
                     shape = RoundedCornerShape(999.dp),
                     color = MorsiSageContainer,
                     border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.35f)),
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onReturnToday)
+                    modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onReturnToday)
                 ) {
                     Text(
                         text = stringResource(R.string.action_today),
@@ -141,7 +143,7 @@ fun DashboardHeader(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onPreviousDay),
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onPreviousDay),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -156,7 +158,7 @@ fun DashboardHeader(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClick = onPickDate)
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onPickDate)
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
@@ -181,7 +183,7 @@ fun DashboardHeader(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onNextDay),
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onNextDay),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -534,7 +536,7 @@ fun MealSectionCard(
     val kcalLabel = stringResource(R.string.unit_kcal)
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -607,6 +609,8 @@ fun MealSectionCard(
                         .size(48.dp)
                         .clip(CircleShape)
                         .clickable(
+                            interactionSource = null,
+                            indication = null,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.diary_add_to_meal_desc, mealTitle),
                             onClick = { onAddClick(mealType) }
@@ -681,7 +685,7 @@ private fun MealEntryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -870,10 +874,11 @@ private fun QuickTemplateRow(
 
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+             .fillMaxWidth()
+            .animateContentSize()
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onAdd)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onAdd)
             .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -896,7 +901,7 @@ private fun QuickTemplateRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onRemove),
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onRemove),
             contentAlignment = Alignment.Center
         ) {
             Icon(
