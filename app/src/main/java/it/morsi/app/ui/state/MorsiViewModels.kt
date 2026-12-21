@@ -24,6 +24,7 @@ import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.ThemeMode
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.domain.model.SyncStatus
 import it.morsi.app.ui.catalog.CatalogUiState
@@ -569,6 +570,10 @@ class SettingsStatsViewModel(
 
     fun setAccentPalette(palette: AccentPalette) {
         viewModelScope.launch { settingsRepository.setAccentPalette(palette) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
     fun loadSampleCatalog() {
