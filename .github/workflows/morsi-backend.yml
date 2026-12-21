@@ -34,3 +34,5 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Run backend tests
         run: pytest -q
+      - name: Build API Docker image
+        run: docker build --tag morsi-api:0.5.0 .
