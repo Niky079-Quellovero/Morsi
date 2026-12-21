@@ -61,9 +61,6 @@ import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
