@@ -37,6 +37,7 @@ MORSI_JWT_SECRET=paste-the-generated-random-value-here
 GEMINI_API_KEY=paste-your-Google-AI-Studio-key-here
 GEMINI_MODEL=gemini-3.5-flash
 GEMINI_FALLBACK_MODEL=gemini-3.8-flash
+GEMINI_SEARCH_MODEL=gemini-3.8-flash
 ```
 
 Never commit `.env`, the generated secret, or database credentials.
@@ -60,7 +61,7 @@ Open Food Facts is distributed under the Open Database License (ODbL). Morsi att
 
 ## Configure food photo AI (0.5.8)
 
-The API retries transient 429/503 and connection errors once, then tries a configured fallback model. The default fallback is `gemini-3.8-flash`. Check the safe diagnostics endpoint `GET /api/v1/vision/status` to verify that a key is configured and which model IDs are active; it never exposes credentials. Packaged-food suggestions are enriched with matching Open Food Facts records when available. A match is a catalog candidate, not an automatic confirmation.
+The API retries transient 429/503 and connection errors once, then tries a configured fallback model. The default fallback and dedicated Google Search grounding model are `gemini-3.8-flash`. The primary visual/nutrition model remains `gemini-3.5-flash`. Check the safe diagnostics endpoint `GET /api/v1/vision/status` to verify the configured model IDs; it never exposes credentials. Packaged-food suggestions are enriched with matching Open Food Facts records when available. A match is a catalog candidate, not an automatic confirmation.
 
 
 
