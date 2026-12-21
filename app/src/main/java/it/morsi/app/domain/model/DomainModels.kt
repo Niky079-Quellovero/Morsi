@@ -144,7 +144,8 @@ data class Food(
     val isFavorite: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
-    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
+    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY,
+    val gramsPerPiece: Double? = null
 ) {
     val nutritionPer100: NutritionValues
         get() = NutritionValues(
@@ -176,7 +177,8 @@ data class MealEntry(
     val isFromSample: Boolean = false,
     val createdAt: Long,
     val updatedAt: Long,
-    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY
+    val syncStatus: SyncStatus = SyncStatus.LOCAL_ONLY,
+    val gramsPerPiece: Double? = null
 ) {
     val nutrition: NutritionValues
         get() = NutritionValues(
@@ -187,7 +189,11 @@ data class MealEntry(
         )
 
     private fun scaledValue(per100: Double): Double {
-        val normalizedQty = quantity * measurementUnit.factorToBase
+        val normalizedQty = if (measurementUnit == MeasurementUnit.PIECE) {
+            quantity * (gramsPerPiece ?: 0.0)
+        } else {
+            quantity * measurementUnit.factorToBase
+        }
         return (per100 * normalizedQty) / 100.0
     }
 }
