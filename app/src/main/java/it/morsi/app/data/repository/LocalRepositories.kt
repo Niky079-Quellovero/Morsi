@@ -3,8 +3,6 @@ package it.morsi.app.data.repository
 import android.content.Context
 import android.content.SharedPreferences
 import it.morsi.app.data.local.FoodDao
-import it.morsi.app.data.local.FoodPortionDao
-import it.morsi.app.data.local.FoodPortionEntity
 import it.morsi.app.data.local.MealEntryDao
 import it.morsi.app.data.local.MealTemplateDao
 import it.morsi.app.data.local.MealTemplateEntity
@@ -16,7 +14,6 @@ import it.morsi.app.data.local.SampleCatalogData
 import it.morsi.app.domain.model.AppSettings
 import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.Food
-import it.morsi.app.domain.model.FoodPortion
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
@@ -39,32 +36,8 @@ import java.time.LocalDate
 import java.util.UUID
 
 class RoomFoodRepository(
-    private val foodDao: FoodDao,
-    private val foodPortionDao: FoodPortionDao
+    private val foodDao: FoodDao
 ) : FoodRepository {
-
-    override fun observeFoodPortions(): Flow<List<FoodPortion>> =
-        foodPortionDao.observeAllPortions().map { portions ->
-            portions.map { FoodPortion(it.id, it.foodId, it.name, it.grams, it.createdAt) }
-        }
-
-    override suspend fun saveFoodPortion(portion: FoodPortion) = withContext(Dispatchers.IO) {
-        val name = portion.name.trim()
-        require(name.isNotEmpty()) { "Il nome della porzione è obbligatorio" }
-        require(portion.grams.isFinite() && portion.grams in 0.1..100000.0) { "Peso della porzione non valido" }
-        foodPortionDao.upsertPortion(FoodPortionEntity(
-            id = portion.id.ifBlank { UUID.randomUUID().toString() },
-            foodId = portion.foodId,
-            name = name,
-            grams = portion.grams,
-            createdAt = if (portion.createdAt > 0L) portion.createdAt else System.currentTimeMillis()
-        ))
-    }
-
-    override suspend fun deleteFoodPortion(id: String) = withContext(Dispatchers.IO) {
-        foodPortionDao.deletePortion(id)
-    }
-
 
     override fun observeFoods(query: String, onlyFavorites: Boolean): Flow<List<Food>> =
         foodDao.observeFilteredFoods(query = query.trim(), onlyFavorites = onlyFavorites)

@@ -127,15 +127,6 @@ data class MacroEnergyShare(
 )
 
 @Immutable
-data class FoodPortion(
-    val id: String,
-    val foodId: String,
-    val name: String,
-    val grams: Double,
-    val createdAt: Long = 0L
-)
-
-@Immutable
 data class Food(
     val id: String,
     val name: String,
