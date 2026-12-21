@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import it.morsi.app.BuildConfig
 import it.morsi.app.R
 import it.morsi.app.domain.model.AppSettings
 import it.morsi.app.domain.model.AccentPalette
@@ -218,6 +219,13 @@ fun ImpostazioniScreen(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (state.serverVersion != "Non verificata" && state.serverVersion != BuildConfig.VERSION_NAME) {
+                        Text(
+                            "Versioni non allineate: app ${BuildConfig.VERSION_NAME} · server ${state.serverVersion}. Il backend deve essere aggiornato.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                 }
             }
