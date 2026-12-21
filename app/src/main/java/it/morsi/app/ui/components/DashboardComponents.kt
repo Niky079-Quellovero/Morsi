@@ -60,8 +60,8 @@ import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primaryContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -109,15 +109,15 @@ fun DashboardHeader(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(MorsiSage)
+                        .background(MaterialTheme.colorScheme.primary)
                 )
             }
 
             if (!isToday) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = MorsiSageContainer,
-                    border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.35f)),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                     modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onReturnToday)
                 ) {
                     Text(
@@ -169,7 +169,7 @@ fun DashboardHeader(
                     Icon(
                         imageVector = MorsiIcons.Calendar,
                         contentDescription = stringResource(R.string.diary_pick_date_desc),
-                        tint = MorsiSage,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -739,8 +739,8 @@ fun SampleTag(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(6.dp),
-        color = MorsiSageContainer,
-        border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.28f))
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
     ) {
         Text(
             text = stringResource(R.string.badge_sample),
@@ -787,13 +787,13 @@ fun QuickAddSection(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(RoundedCornerShape(11.dp))
-                        .background(MorsiSageContainer),
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = MorsiIcons.Bolt,
                         contentDescription = null,
-                        tint = MorsiSage,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -1023,7 +1023,7 @@ private fun QuickFrequentRow(
         Text(
             text = "${NutritionCalculator.formatCalories(values.calories)} ${stringResource(R.string.unit_kcal)}",
             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-            color = MorsiSage
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
