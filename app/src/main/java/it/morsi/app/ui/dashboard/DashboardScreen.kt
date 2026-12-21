@@ -53,8 +53,6 @@ import it.morsi.app.ui.components.MealSectionCard
 import it.morsi.app.ui.components.MealsSectionHeader
 import it.morsi.app.ui.components.QuickAddSection
 import it.morsi.app.ui.components.MorsiIcons
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onPrimary
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTheme
