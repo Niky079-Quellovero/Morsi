@@ -66,6 +66,7 @@ data class StatisticsUiState(
     val savedFoodsCount: Int = 0,
     val savedRecipesCount: Int = 0,
     val selectedPeriod: StatisticsPeriod = StatisticsPeriod.DAY,
+    val periodRangeLabel: String = "",
     val buckets: List<StatisticsBucket> = emptyList(),
     val topFoods: List<FoodStatistic> = emptyList()
 ) {
