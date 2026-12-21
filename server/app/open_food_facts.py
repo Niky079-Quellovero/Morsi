@@ -57,10 +57,16 @@ def normalize_product(hit: dict[str, object]) -> dict[str, object] | None:
         str(country).casefold() in {"en:italy", "italy", "it"}
         for country in countries
     )
-    # Keep Italian-market products and products with an explicit Italian name.
-    # This allows common foods such as banana to appear even when their origin
-    # or country tags do not say Italy.
-    if not is_italian_market and not italian_name:
+    languages = product.get("languages_tags") or []
+    if isinstance(languages, str):
+        languages = languages.split(",")
+    has_italian_language = (
+        str(product.get("lang") or "").casefold() in {"it", "italian", "en:italian"}
+        or any(str(language).casefold() in {"en:italian", "it", "italian"} for language in languages)
+    )
+    # Keep Italian-market products and Italian-language records. This allows
+    # common foods such as banana even when their origin is not Italy.
+    if not is_italian_market and not italian_name and not has_italian_language:
         return None
 
     nutriments = product.get("nutriments") or {}
@@ -140,7 +146,7 @@ def search_open_food_facts(query: str, limit: int = 30) -> list[dict[str, object
         "fields": ",".join((
             "code", "product_name", "product_name_it", "generic_name",
             "generic_name_it", "brands", "nutriments", "countries_tags",
-            "categories_tags", "quantity", "ingredients_text",
+            "languages_tags", "lang", "categories_tags", "quantity", "ingredients_text",
             "ingredients_text_it", "product_type", "unique_scans_n",
         )),
     })
