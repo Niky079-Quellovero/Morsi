@@ -240,12 +240,13 @@ private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Mo
     val total = proteinEnergy + carbsEnergy + fatEnergy
     val values = listOf(proteinEnergy, carbsEnergy, fatEnergy)
     val colors = listOf(MacroProteinColor, MacroCarbsColor, MacroFatColor)
+    val emptyColor = MaterialTheme.colorScheme.surfaceVariant
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 22.dp.toPx()
             var start = -90f
             if (total <= 0.0) {
-                drawArc(MaterialTheme.colorScheme.surfaceVariant, -90f, 360f, false, style = Stroke(stroke))
+                drawArc(emptyColor, -90f, 360f, false, style = Stroke(stroke))
             } else {
                 values.forEachIndexed { index, value ->
                     val sweep = (value / total * 360.0).toFloat()
