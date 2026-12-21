@@ -22,6 +22,7 @@ def test_vision_parser_keeps_composite_dish_and_nested_ingredients():
             },
             "nutrition_confidence": 0.72,
             "nutrition_note": "Stima indicativa da verificare.",
+            "grams_per_piece": 12.5,
             "ingredients": [
                 {"name": "biscotto", "confidence": 0.99, "description": ""},
                 {"name": "crema di cacao", "confidence": 0.92, "description": ""},
@@ -39,6 +40,7 @@ def test_vision_parser_keeps_composite_dish_and_nested_ingredients():
     assert parsed["foods"][0]["nutrition_per_100g"]["kcal"] == 480
     assert parsed["foods"][0]["nutrition_confidence"] == 0.72
     assert parsed["foods"][0]["nutrition_note"] == "Stima indicativa da verificare."
+    assert parsed["foods"][0]["grams_per_piece"] == 12.5
     assert [item["name"] for item in parsed["foods"][0]["ingredients"]] == ["biscotto", "crema di cacao"]
 
 
