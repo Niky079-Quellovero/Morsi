@@ -29,6 +29,7 @@ services:
       MORSI_JWT_SECRET: ${MORSI_JWT_SECRET:?Set MORSI_JWT_SECRET in server/.env}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_FALLBACK_MODEL: ${GEMINI_FALLBACK_MODEL:-gemini-3.8-flash}
     ports:
       - "127.0.0.1:8085:8000"
     depends_on:
