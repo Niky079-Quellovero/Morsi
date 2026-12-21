@@ -15,7 +15,7 @@ Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language prefe
 - Initial SQLAlchemy tables are created automatically when the API starts with a working database.
 - Local statistics for the last 7 days, 12 months, or 5 years. These are computed from Room data and do not yet sync to the server.
 - Mutually exclusive metric or US customary display units. Nutrition values remain normalized per 100 g/ml, with unit conversions handled locally.
-- Gemini-powered food photo analysis through the self-hosted API, available without creating or signing into a Morsi account. The app sends a photo to the Morsi server, which forwards it to Google Gemini; Morsi does not persist the image. Results are suggestions only and must be checked against the food catalog. The model does not estimate grams or nutritional values.
+- Gemini-powered food photo analysis through the self-hosted API, available without creating or signing into a Morsi account. The app sends a photo to the Morsi server, which forwards it to Google Gemini; Morsi does not persist the image. Results include indicative nutrition estimates per 100 g when the model can provide them, with uncertainty notes. Portion weight is never inferred from the photo.
 - Search endpoint `GET /api/v1/foods/search?q=...` queries Open Food Facts Search-a-licious, preferring Italian-language product names and products tagged as available in Italy. The API returns normalized barcode, brand, and per-100 g / per-100 ml nutrition data; Android caches selected search results in Room.
 - Legacy USDA catalog records are hidden from the selectable food catalog; existing diary and recipe data are preserved. Open Food Facts data are attributed and remain subject to the ODbL.
 
@@ -55,15 +55,24 @@ The public catalog endpoint searches Open Food Facts in real time. It does not b
 
 Open Food Facts is distributed under the Open Database License (ODbL). Morsi attributes the source and does not redistribute a bulk copy of the database. See [Open Food Facts](https://world.openfoodfacts.org/) for database and attribution details.
 
-## Configure food photo AI\n\n1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).\n2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash-lite`; override with `GEMINI_MODEL` if needed.\n3. Rebuild only the API service with `docker compose up -d --build api`.\n\nThe endpoint `POST /api/v1/vision/analyze` requires a valid Morsi bearer token, accepts JPEG/PNG/WebP images up to 6 MB, and does not persist images. The Android app requires an active account session and a configured HTTPS server.\n\n## Important boundaries in 0.5.0
+## Configure food photo AI
 
-- Account creation and login are implemented, but diary, recipes, preferences, and device data are **not synchronized yet**.
+1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
+2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash-lite`; override with `GEMINI_MODEL` if needed.
+3. Rebuild only the API service with `docker compose up -d --build api`.
+
+The endpoint `POST /api/v1/vision/analyze` accepts JPEG/PNG/WebP images up to 6 MB and does not require a Morsi bearer token. It does not persist images. The Android app still needs a configured HTTPS server, but signing into a Morsi account is not required for photo analysis.
+
+## Important boundaries in 0.5.5
+
+- Account creation and login are implemented, but diary, recipes, preferences, and device data are **not synchronized yet**. The account is reserved for future synchronization.
 - The Android app keeps the access token encrypted on the device, but does not yet use it for diary upload/download.
 - Access tokens expire after one hour. Refresh-token rotation, email verification, password reset, and account deletion are not implemented yet.
 - The account API should be treated as an initial self-hosted implementation, not a fully audited production identity service.
-- Photo analysis requires `GEMINI_API_KEY` in the server's private `.env`. It uses the Gemini Developer API free tier when the Google project is eligible and within quota; free-tier availability and limits are controlled by Google and are not guaranteed. On the free tier, Google may use submitted content to improve its products. Do not send photos containing faces, private documents, or other sensitive material. Morsi forwards the image transiently and does not save it.\n- Photo analysis identifies visible foods only. It never invents grams, portions, calories, or macros. The user must confirm the food and choose the matching catalog entry; quantity remains a manual input.
+- Photo analysis requires `GEMINI_API_KEY` in the server's private `.env`. It uses the Gemini Developer API within the project's configured quota. Free-tier availability and limits are controlled by Google and are not guaranteed. On the free tier, Google may use submitted content to improve its products. Do not send photos containing faces, private documents, or other sensitive material. Morsi forwards the image transiently and does not save it.
+- AI may return indicative average nutrition values per 100 g for recognizable foods and generic dishes. These are estimates, not verified package-label data. Branded products should be checked against a reliable catalog or label. The app never estimates the photographed portion's weight; quantity remains a manual input.
+- When a user confirms a new manual food, Morsi saves it to the local catalog by default. The optional favorite star is separate from catalog saving.
 - Open Food Facts is queried live through its public API. Morsi attributes the source and does not redistribute a bulk copy of the database. CREA is not currently integrated.
-- No nutritional value is inferred by the photo feature or invented by the app. Imported values retain their source identifiers.
 
 ## Data sources and attribution
 
