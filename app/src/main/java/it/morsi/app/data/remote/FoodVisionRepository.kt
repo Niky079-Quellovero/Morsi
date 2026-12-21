@@ -28,6 +28,8 @@ data class FoodVisionCatalogMatch(
     val matchConfidence: Float = 0f
 )
 
+data class FoodVisionWebSource(val title: String, val url: String)
+
 data class FoodVisionSuggestion(
     val name: String,
     val confidence: Float,
@@ -44,6 +46,8 @@ data class FoodVisionSuggestion(
     val nutritionNote: String = "",
     val nutritionSource: String = "ai_estimate",
     val webLookup: String? = null,
+    val webSearchEntryPointHtml: String? = null,
+    val webSources: List<FoodVisionWebSource> = emptyList(),
     val localMatches: List<FoodVisionCatalogMatch> = emptyList(),
     val catalogMatches: List<FoodVisionCatalogMatch> = emptyList()
 )
@@ -151,6 +155,20 @@ class FoodVisionRepository {
                                 nutritionNote = item.optString("nutrition_note"),
                                 nutritionSource = item.optString("nutrition_source", "ai_estimate"),
                                 webLookup = item.optString("web_lookup").takeIf { it.isNotBlank() && it != "null" },
+                                webSearchEntryPointHtml = item.optString("web_search_entry_point").takeIf { it.isNotBlank() && it != "null" },
+                                webSources = buildList {
+                                    val sources = item.optJSONArray("web_sources")
+                                    if (sources != null) {
+                                        for (sourceIndex in 0 until sources.length()) {
+                                            val source = sources.optJSONObject(sourceIndex) ?: continue
+                                            val title = source.optString("title").trim()
+                                            val url = source.optString("url").trim()
+                                            if (title.isNotBlank() && url.startsWith("https://")) {
+                                                add(FoodVisionWebSource(title, url))
+                                            }
+                                        }
+                                    }
+                                },
                                 localMatches = buildList {
                                     val matches = item.optJSONArray("local_matches")
                                     if (matches != null) {
