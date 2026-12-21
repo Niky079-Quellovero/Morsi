@@ -120,11 +120,19 @@ class DiaryViewModel(
                 .take(3)
                 .toList()
         }
+        val recentFoods = history.asSequence()
+            .filter { it.foodId != null }
+            .sortedByDescending { it.createdAt }
+            .distinctBy { it.foodId }
+            .mapNotNull { entry -> entry.foodId?.let(foodsById::get) }
+            .take(8)
+            .toList()
         DiaryUiState(
             selectedDate = values[0] as LocalDate,
             entries = values[1] as List<MealEntry>,
             catalogFoods = foods,
             frequentFoods = values[3] as List<FrequentFood>,
+            recentFoods = recentFoods,
             frequentFoodsByMeal = frequentByMeal,
             templates = values[4] as List<MealTemplate>,
             defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
