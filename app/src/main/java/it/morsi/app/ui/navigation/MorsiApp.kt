@@ -162,8 +162,7 @@ fun MorsiApp(container: AppContainer) {
                     state = diaryState,
                     onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
                     onSearchCatalog = diaryViewModel::searchCatalogFoods,
-                    onSaveAiRecipe = { name, ingredients ->
-                        val meal = diaryState.selectedDate.let { _ -> MealType.PRANZO }
+                    onSaveAiRecipe = { name, ingredients, meal ->
                         diaryViewModel.saveAiDishAsRecipe(name, ingredients, meal)
                         showMessage("Ricetta salvata nel diario")
                     },
