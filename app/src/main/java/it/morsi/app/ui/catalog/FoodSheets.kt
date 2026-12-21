@@ -217,7 +217,7 @@ fun FoodDetailSheet(
                 )
                 UnitChipSelector(
                     units = NutritionCalculator.compatibleUnits(food.measurementUnit, measurementSystem) +
-                        if (food.gramsPerPiece != null || portions.isNotEmpty()) listOf(MeasurementUnit.PIECE) else emptyList(),
+                        if (food.gramsPerPiece != null || selectedPortion != null) listOf(MeasurementUnit.PIECE) else emptyList(),
                     selectedUnit = selectedUnit,
                     onSelect = { selectedUnit = it; if (it != MeasurementUnit.PIECE) selectedPortion = null }
                 )
