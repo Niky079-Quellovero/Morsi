@@ -161,17 +161,6 @@ fun AlimentiScreen(
                                     )
                                 }
 
-                                if (state.sampleFoodCount > 0) {
-                                    Text(
-                                        text = stringResource(R.string.foods_remove_sample),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(8.dp))
-                                            .clickable(onClick = onRemoveSampleCatalog)
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
                             }
                         }
                     }
@@ -205,12 +194,6 @@ fun AlimentiScreen(
                                     editingFood = null
                                     showFoodEditor = true
                                 },
-                                secondaryActionLabel = if (
-                                    state.searchQuery.isBlank() && !state.onlyFavorites && state.sampleFoodCount == 0
-                                ) {
-                                    stringResource(R.string.foods_load_sample)
-                                } else null,
-                                onSecondaryAction = onLoadSampleCatalog
                             )
                         }
                     } else {
