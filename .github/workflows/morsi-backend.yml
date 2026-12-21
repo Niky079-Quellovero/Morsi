@@ -35,4 +35,4 @@ jobs:
       - name: Run backend tests
         run: pytest -q
       - name: Build API Docker image
-        run: docker build --tag morsi-api:0.5.0 .
+        run: docker build --tag morsi-api:0.5.2-alpha.1 .
