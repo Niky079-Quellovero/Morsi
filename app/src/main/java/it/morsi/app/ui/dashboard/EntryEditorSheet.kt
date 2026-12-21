@@ -68,9 +68,6 @@ import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.FoodVisionSuggestion
 import kotlinx.coroutines.launch
