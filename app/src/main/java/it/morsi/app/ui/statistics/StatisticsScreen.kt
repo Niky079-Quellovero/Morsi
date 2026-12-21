@@ -157,13 +157,13 @@ fun StatisticheScreen(
                             Text("Quando registrerai i pasti, qui vedrai l'andamento delle calorie.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Row(
-                            Modifier.fillMaxWidth().height(166.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(166.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.Bottom
                         ) {
                             state.buckets.forEach { bucket ->
                                 Column(
-                                    Modifier.weight(1f)
+                                    Modifier.width(38.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .clickable(interactionSource = null, indication = null) { focusedBucketPath = listOf(bucket.key) },
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -178,7 +178,7 @@ fun StatisticheScreen(
                                     )
                                     Text(
                                         bucket.label,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 2,
                                         softWrap = true,
@@ -187,7 +187,7 @@ fun StatisticheScreen(
                                 }
                             }
                         }
-                        Text("Tocca una colonna per aprire il dettaglio.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Scorri orizzontalmente se necessario; tocca una colonna per aprire il dettaglio.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             } else {
