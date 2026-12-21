@@ -267,6 +267,7 @@ class DiaryViewModel(
 @OptIn(ExperimentalCoroutinesApi::class)
 class CatalogViewModel(
     private val foodRepository: FoodRepository,
+    private val diaryRepository: DiaryRepository,
     private val recipeRepository: RecipeRepository,
     private val templateRepository: MealTemplateRepository,
     settingsRepository: SettingsRepository,
@@ -289,6 +290,7 @@ class CatalogViewModel(
         onlyFavorites,
         filteredFoods,
         foodRepository.observeFoods(),
+        diaryRepository.observeAllEntries(),
         recipeRepository.observeRecipes(),
         foodRepository.observeSampleFoodCount(),
         settingsRepository.settings
@@ -299,11 +301,23 @@ class CatalogViewModel(
             onlyFavorites = values[1] as Boolean,
             foods = values[2] as List<Food>,
             allFoodsForRecipes = values[3] as List<Food>,
-            recipes = values[4] as List<Recipe>,
-            sampleFoodCount = values[5] as Int,
-            defaultSolidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
-            defaultLiquidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
-            measurementSystem = (values[6] as it.morsi.app.domain.model.AppSettings).measurementSystem
+            recentFoods = run {
+                val foodsById = (values[3] as List<Food>).associateBy { it.id }
+                (values[4] as List<MealEntry>)
+                    .asSequence()
+                    .filter { it.foodId != null }
+                    .sortedByDescending { it.createdAt }
+                    .distinctBy { it.foodId }
+                    .mapNotNull { foodsById[it.foodId] }
+                    .take(6)
+                    .toList()
+            },
+            favoriteFoods = (values[3] as List<Food>).filter { it.isFavorite }.take(8),
+            recipes = values[5] as List<Recipe>,
+            sampleFoodCount = values[6] as Int,
+            defaultSolidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
+            defaultLiquidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
+            measurementSystem = (values[7] as it.morsi.app.domain.model.AppSettings).measurementSystem
         )
     }.stateIn(
         scope = viewModelScope,
