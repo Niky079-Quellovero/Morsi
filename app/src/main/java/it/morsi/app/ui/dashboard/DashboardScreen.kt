@@ -105,6 +105,7 @@ fun DiarioScreen(
         saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
+    onUpdateEntryQuantity: (MealEntry, Double) -> Unit = { _, _ -> },
     onQuickAddFrequent: (FrequentFood, MealType) -> Unit,
     onApplyTemplate: (MealTemplate, MealType) -> Unit,
     onRemoveTemplate: (MealTemplate) -> Unit,
@@ -188,7 +189,9 @@ fun DiarioScreen(
                                 editingEntry = entry
                                 editorMealType = entry.mealType
                             }
-                        }
+                        },
+                        onDeleteEntry = onDeleteEntry,
+                        onUpdateEntryQuantity = onUpdateEntryQuantity
                     )
                 }
 
@@ -353,6 +356,7 @@ private fun DiarioEmptyPreview() {
             onAddCatalogEntry = { _, _, _, _, _ -> },
             onSaveManualEntry = { _, _, _, _, _, _, _, _, _, _, _ -> },
             onDeleteEntry = {},
+            onUpdateEntryQuantity = { _, _ -> },
             onQuickAddFrequent = { _, _ -> },
             onApplyTemplate = { _, _ -> },
             onRemoveTemplate = {}
