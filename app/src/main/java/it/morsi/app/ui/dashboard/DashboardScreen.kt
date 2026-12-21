@@ -112,7 +112,7 @@ fun DiarioScreen(
     onRemoveTemplate: (MealTemplate) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult = { throw IllegalStateException("Riconoscimento AI non configurato.") },
     onSearchCatalog: (String) -> Unit = {},
-    onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit,
+    onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
