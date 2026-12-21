@@ -310,6 +310,9 @@ fun EntryEditorSheet(
                             } else {
                                 Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                             }
+                            if (suggestion.nutritionNote.isNotBlank()) {
+                                Text(suggestion.nutritionNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             if (suggestion.ingredients.isNotEmpty()) {
                                 Text(
                                     "Ingredienti riconosciuti: ${suggestion.ingredients.joinToString(", ")}",
