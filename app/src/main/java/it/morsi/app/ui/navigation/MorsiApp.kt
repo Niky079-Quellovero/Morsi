@@ -255,6 +255,7 @@ fun MorsiApp(container: AppContainer) {
                     onSelectLiquidUnit = settingsStatsViewModel::setDefaultLiquidUnit,
                     onSelectMeasurementSystem = settingsStatsViewModel::setMeasurementSystem,
                     onSelectAccentPalette = settingsStatsViewModel::setAccentPalette,
+                    onSelectThemeMode = settingsStatsViewModel::setThemeMode,
                     onLoadSampleCatalog = {
                         settingsStatsViewModel.loadSampleCatalog()
                         showMessage(context.getString(R.string.foods_sample_loaded))
