@@ -1,4 +1,4 @@
-"""Morsi self-hosted backend API, version 0.6.0 Alpha."""
+"""Morsi self-hosted backend API, version 0.6.0 Alpha.2."""
 from fastapi import Depends, FastAPI, HTTPException, Query
 from sqlalchemy.exc import SQLAlchemyError
 
