@@ -194,6 +194,8 @@ fun AlimentiScreen(
                                     editingFood = null
                                     showFoodEditor = true
                                 },
+                                secondaryActionLabel = null,
+                                onSecondaryAction = {}
                             )
                         }
                     } else {
