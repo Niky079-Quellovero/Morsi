@@ -57,9 +57,6 @@ import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 
 data class CatalogUiState(
     val searchQuery: String = "",
