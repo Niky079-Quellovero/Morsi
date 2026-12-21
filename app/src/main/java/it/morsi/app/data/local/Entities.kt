@@ -229,17 +229,3 @@ data class MealTemplateIngredientEntity(
     @ColumnInfo(name = "measurement_unit")
     val measurementUnit: MeasurementUnit
 )
-
-
-@Entity(
-    tableName = "food_portions",
-    foreignKeys = [ForeignKey(entity = FoodEntity::class, parentColumns = ["id"], childColumns = ["food_id"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index(value = ["food_id"])]
-)
-data class FoodPortionEntity(
-    @PrimaryKey val id: String,
-    @ColumnInfo(name = "food_id") val foodId: String,
-    val name: String,
-    val grams: Double,
-    @ColumnInfo(name = "created_at") val createdAt: Long
-)

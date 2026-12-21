@@ -3,6 +3,7 @@ package it.morsi.app.data.repository
 import it.morsi.app.domain.model.AppSettings
 import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodPortion
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
@@ -25,6 +26,9 @@ interface FoodRepository {
     fun observeSampleFoodCount(): Flow<Int>
     suspend fun getFoodById(id: String): Food?
     suspend fun saveFood(food: Food): Food
+    fun observeFoodPortions(): Flow<List<FoodPortion>>
+    suspend fun saveFoodPortion(portion: FoodPortion)
+    suspend fun deleteFoodPortion(id: String)
     suspend fun setFavorite(id: String, isFavorite: Boolean)
     suspend fun deleteFood(id: String)
     suspend fun loadSampleCatalog()

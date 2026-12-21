@@ -15,10 +15,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         RecipeEntity::class,
         RecipeIngredientEntity::class,
         MealTemplateEntity::class,
-        MealTemplateIngredientEntity::class,
-        FoodPortionEntity::class
+        MealTemplateIngredientEntity::class
     ],
-    version = 3,
+    version = 2,
     exportSchema = true
 )
 @TypeConverters(MorsiTypeConverters::class)
@@ -28,7 +27,6 @@ abstract class MorsiDatabase : RoomDatabase() {
     abstract fun mealEntryDao(): MealEntryDao
     abstract fun recipeDao(): RecipeDao
     abstract fun mealTemplateDao(): MealTemplateDao
-    abstract fun foodPortionDao(): FoodPortionDao
 
     companion object {
         private const val DB_NAME = "morsi.db"
@@ -40,20 +38,13 @@ abstract class MorsiDatabase : RoomDatabase() {
             }
         }
 
-        private val MIGRATION_2_3 = object : Migration(2, 3) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("CREATE TABLE IF NOT EXISTS food_portions (id TEXT NOT NULL, food_id TEXT NOT NULL, name TEXT NOT NULL, grams REAL NOT NULL, created_at INTEGER NOT NULL, PRIMARY KEY(id), FOREIGN KEY(food_id) REFERENCES foods(id) ON UPDATE NO ACTION ON DELETE CASCADE)")
-                database.execSQL("CREATE INDEX IF NOT EXISTS index_food_portions_food_id ON food_portions(food_id)")
-            }
-        }
-
         fun create(context: Context): MorsiDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 MorsiDatabase::class.java,
                 DB_NAME
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2)
                 .build()
     }
 }
