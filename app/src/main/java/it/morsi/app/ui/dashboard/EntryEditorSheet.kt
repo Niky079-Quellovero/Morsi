@@ -106,7 +106,7 @@ fun EntryEditorSheet(
     onDeleteEntry: (String) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult,
     onSearchCatalog: (String) -> Unit,
-    onSaveAiRecipe: (String, List<IngredientInput>) -> Unit
+    onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var aiRecipeSuggestion by remember { mutableStateOf<FoodVisionSuggestion?>(null) }
@@ -214,23 +214,6 @@ fun EntryEditorSheet(
                 unit = selectedUnit
             )
         }
-    }
-
-    aiRecipeSuggestion?.let { suggestion ->
-        RecipeEditorSheet(
-            existingRecipe = null,
-            availableFoods = catalogFoods,
-            defaultSolidUnit = defaultSolidUnit,
-            defaultLiquidUnit = defaultLiquidUnit,
-            measurementSystem = measurementSystem,
-            initialName = suggestion.name,
-            initialIngredientNames = suggestion.ingredients,
-            onDismiss = { aiRecipeSuggestion = null },
-            onSave = { _, recipeName, description, ingredients ->
-                onSaveAiRecipe(recipeName, ingredients)
-                aiRecipeSuggestion = null
-            }
-        )
     }
 
     ModalBottomSheet(
@@ -671,5 +654,22 @@ fun EntryEditorSheet(
 
             Spacer(modifier = Modifier.height(4.dp))
         }
+    }
+
+    aiRecipeSuggestion?.let { suggestion ->
+        RecipeEditorSheet(
+            existingRecipe = null,
+            availableFoods = catalogFoods,
+            defaultSolidUnit = defaultSolidUnit,
+            defaultLiquidUnit = defaultLiquidUnit,
+            measurementSystem = measurementSystem,
+            initialName = suggestion.name,
+            initialIngredientNames = suggestion.ingredients,
+            onDismiss = { aiRecipeSuggestion = null },
+            onSave = { _, recipeName, description, ingredients ->
+                onSaveAiRecipe(recipeName, ingredients)
+                aiRecipeSuggestion = null
+            }
+        )
     }
 }
