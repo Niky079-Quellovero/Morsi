@@ -54,7 +54,6 @@ import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.surface
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
