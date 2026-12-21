@@ -2,6 +2,8 @@
 import base64, binascii, json, logging, os, time, urllib.error, urllib.request
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
+from difflib import SequenceMatcher
+import re
 
 from app.open_food_facts import search_open_food_facts
 
@@ -13,9 +15,24 @@ _MAX_IMAGE_BYTES = 6 * 1024 * 1024
 _ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
+class LocalFoodCandidate(BaseModel):
+    id: str = Field(min_length=1, max_length=160)
+    name: str = Field(min_length=1, max_length=120)
+    brand: str | None = Field(default=None, max_length=80)
+    category: str = Field(default="", max_length=80)
+    calories_per_100: float = Field(ge=0, le=900)
+    protein_per_100: float = Field(ge=0, le=100)
+    carbohydrates_per_100: float = Field(ge=0, le=100)
+    fat_per_100: float = Field(ge=0, le=100)
+    measurement_unit: str = Field(default="G", max_length=8)
+    data_source: str = Field(default="USER", max_length=32)
+    is_user_created: bool = True
+
+
 class FoodVisionRequest(BaseModel):
     image_base64: str = Field(min_length=100, max_length=9_000_000)
     mime_type: str = Field(default="image/jpeg", max_length=40)
+    local_catalog: list[LocalFoodCandidate] = Field(default_factory=list, max_length=250)
 
 
 def _decode_image(payload: FoodVisionRequest) -> bytes:
@@ -106,12 +123,124 @@ def _parse_food_result(text: str) -> dict:
             "nutrition_per_100g": nutrition_values or None,
             "nutrition_confidence": round(nutrition_confidence, 2),
             "nutrition_note": str(item.get("nutrition_note", "")).strip()[:180],
+            "local_matches": [],
             "catalog_matches": [],
         })
     dish_name = result.get("dish_name") if isinstance(result, dict) else None
     if dish_name is not None:
         dish_name = str(dish_name).strip()[:120] or None
     return {"dish_name": dish_name, "foods": foods, "message": str(result.get("message", "")).strip()[:240] if isinstance(result, dict) else ""}
+
+
+
+def _normalize_match_text(value: str) -> str:
+    value = value.lower().replace("'", " ")
+    value = re.sub(r"[^a-z0-9àèéìòù]+", " ", value)
+    return " ".join(value.split())
+
+
+def _match_local_catalog(result: dict, candidates: list[LocalFoodCandidate]) -> dict:
+    """Compare the identified food with the device catalog before external lookup."""
+    for food in result.get("foods", []):
+        identity = _normalize_match_text(" ".join(filter(None, [
+            food.get("name", ""), food.get("brand", ""), food.get("search_query", "")
+        ])))
+        if not identity:
+            continue
+        identity_tokens = set(identity.split())
+        scored = []
+        for candidate in candidates:
+            candidate_name = _normalize_match_text(" ".join(filter(None, [
+                candidate.name, candidate.brand or ""
+            ])))
+            if not candidate_name:
+                continue
+            candidate_tokens = set(candidate_name.split())
+            overlap = len(identity_tokens & candidate_tokens) / max(1, len(identity_tokens | candidate_tokens))
+            similarity = SequenceMatcher(None, identity, candidate_name).ratio()
+            score = max(similarity, overlap)
+            if candidate_name in identity or identity in candidate_name:
+                score = max(score, 0.82)
+            if score >= 0.56:
+                scored.append((candidate.is_user_created, score, candidate))
+        scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        food["local_matches"] = [
+            {
+                "id": item.id,
+                "name": item.name,
+                "brand": item.brand,
+                "category": item.category,
+                "calories_per_100": item.calories_per_100,
+                "protein_per_100": item.protein_per_100,
+                "carbohydrates_per_100": item.carbohydrates_per_100,
+                "fat_per_100": item.fat_per_100,
+                "measurement_unit": item.measurement_unit,
+                "data_source": item.data_source,
+                "is_user_created": item.is_user_created,
+                "match_confidence": round(score, 2),
+            }
+            for is_user, score, item in scored[:4]
+        ]
+    return result
+
+
+def _search_packaged_product(food: dict, api_key: str) -> None:
+    """Use Google Search grounding only for likely commercial packaged products."""
+    query = " ".join(filter(None, [
+        food.get("brand"), food.get("search_query"), food.get("name")
+    ])).strip()
+    if not query:
+        return
+    prompt = (
+        "Verifica questo prodotto alimentare commerciale identificato da una foto. Usa Google Search "
+        "per cercare nome esatto, marca e variante. Dai priorità al sito ufficiale del produttore e a "
+        "schede prodotto affidabili; confronta il risultato con il prodotto descritto. Non confondere "
+        "varianti simili. Se non trovi una corrispondenza attendibile, matched_product=false. Se la trovi, "
+        "restituisci nome commerciale preciso, marca e query breve per Open Food Facts. Riporta valori "
+        "per 100 g solo se trovati in una fonte affidabile e riferiti esattamente alla stessa variante; "
+        "altrimenti nutrition_per_100g=null. Non inventare codici a barre o dati. Rispondi solo JSON: "
+        '{"matched_product": boolean, "name": string|null, "brand": string|null, '
+        '"search_query": string, "nutrition_per_100g": {"kcal": number, "protein_g": number, '
+        '"carbs_g": number, "fat_g": number}|null, "nutrition_note": string}. '
+        f"Prodotto da verificare: {query}. Descrizione visiva: {food.get('description', '')}."
+    )
+    request_body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "tools": [{"googleSearch": {}}],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 700, "responseMimeType": "application/json"},
+    }
+    try:
+        response = _call_gemini(request_body, api_key)
+        verified = json.loads(_extract_model_text(response))
+        if not isinstance(verified, dict) or not verified.get("matched_product"):
+            food["web_lookup"] = "no_reliable_match"
+            return
+        verified_name = str(verified.get("name") or "").strip()
+        verified_brand = str(verified.get("brand") or "").strip()
+        if verified_name:
+            food["name"] = verified_name[:100]
+        if verified_brand:
+            food["brand"] = verified_brand[:80]
+        food["search_query"] = str(verified.get("search_query") or verified_name or query)[:120]
+        nutrition = verified.get("nutrition_per_100g")
+        if isinstance(nutrition, dict):
+            limits = {"kcal": 900.0, "protein_g": 100.0, "carbs_g": 100.0, "fat_g": 100.0}
+            clean = {}
+            for key, maximum in limits.items():
+                try:
+                    value = float(nutrition[key])
+                    if 0 <= value <= maximum:
+                        clean[key] = round(value, 1)
+                except (KeyError, TypeError, ValueError):
+                    pass
+            if len(clean) == 4:
+                food["nutrition_per_100g"] = clean
+                food["nutrition_confidence"] = max(food.get("nutrition_confidence", 0.0), 0.95)
+                food["nutrition_note"] = str(verified.get("nutrition_note") or "Valori trovati per la variante identificata; controlla la confezione.")[:180]
+        food["web_lookup"] = "verified_product"
+    except (HTTPException, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Grounded product lookup unavailable (%s)", type(exc).__name__)
+        food["web_lookup"] = "unavailable"
 
 
 def _enrich_packaged_foods(result: dict) -> dict:
@@ -206,19 +335,19 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Riconoscimento AI non configurato: aggiungi GEMINI_API_KEY al file .env del server.")
     image = _decode_image(payload)
     prompt = (
-        "Sei il modulo di riconoscimento alimentare di Morsi. Identifica l'alimento o la pietanza "
-        "visibile in primo piano. Una pietanza composta deve rimanere UN SOLO elemento: per esempio "
-        "'pasta al pomodoro' o 'biscotto ripieno alla crema di cacao', non ingredienti separati. "
-        "Se è chiaramente un prodotto confezionato, prova a riconoscere nome commerciale e marca "
-        "solo se leggibili o visivamente inequivocabili; non inventare marche, codici a barre o "
-        "identità precise. Imposta identity_type a packaged, dish o ingredient e search_query a "
-        "una query breve utile per la ricerca in catalogo. Elenca in ingredients solo gli ingredienti "
-        "distinguibili, senza inventare quelli nascosti. Per piatti generici stima valori medi per "
-        "100 g (kcal, proteine, carboidrati e grassi) solo quando ragionevole. Per prodotti di marca "
-        "non fingere valori esatti dalla sola confezione: lascia nutrition_per_100g null se non hai "
-        "dati affidabili. Non stimare il peso della porzione fotografata. nutrition_confidence e "
-        "nutrition_note devono descrivere l'incertezza. Non usare zero per dati sconosciuti. "
-        "Usa nomi italiani semplici e ignora persone, tavolo, piatti vuoti e sfondo. Rispondi solo JSON: "
+        "Sei il motore nutrizionale di Morsi. Analizza attentamente la foto e segui questa procedura: "
+        "1) identifica ciò che è realmente visibile e distingui confezione commerciale, piatto preparato "
+        "e ingrediente singolo; 2) se è confezionato, prova a riconoscere nome, marca e variante usando "
+        "gli indizi visivi leggibili, senza inventarli; 3) se è un piatto (per esempio pasta al pomodoro "
+        "o hamburger di pollo), descrivilo in modo specifico ma NON trasformarlo in un prodotto commerciale; "
+        "4) stima SEMPRE kcal, proteine, carboidrati e grassi medi per 100 g per ogni alimento riconoscibile, "
+        "anche quando l'identità commerciale non è certa. Usa composizioni tipiche e ciò che è visibile; "
+        "indica confidenza realistica e spiega le ipotesi. Non usare zero per dati sconosciuti e non lasciare "
+        "i valori nulli solo perché non sono perfettamente certi: fornisci la migliore stima ragionevole; "
+        "5) per i prodotti confezionati i valori sono provvisori e saranno verificati dopo tramite ricerca "
+        "web e cataloghi. Non stimare il peso della porzione fotografata. Una pietanza composta deve restare "
+        "UN SOLO elemento con gli ingredienti distinguibili elencati a parte. Usa nomi italiani precisi e "
+        "non descrizioni vaghe quando gli indizi permettono un'identificazione più specifica. Rispondi solo JSON: "
         '{"dish_name": string|null, "foods": [{"name": string, "confidence": number, '
         '"description": string, "identity_type": "packaged"|"dish"|"ingredient", '
         '"brand": string|null, "search_query": string, '
@@ -240,4 +369,8 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         logger.warning("Gemini response could not be parsed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Gemini ha restituito una risposta non leggibile. Riprova con un'altra foto.") from None
+    parsed = _match_local_catalog(parsed, payload.local_catalog)
+    for food in parsed.get("foods", []):
+        if food.get("identity_type") == "packaged":
+            _search_packaged_product(food, api_key)
     return _enrich_packaged_foods(parsed)
