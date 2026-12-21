@@ -133,6 +133,62 @@ def _parse_food_result(text: str) -> dict:
 
 
 
+def _estimate_missing_nutrition(result: dict, api_key: str) -> None:
+    """Make a second, non-grounded estimation pass when the vision response omitted macros."""
+    missing = [
+        {"index": index, "name": food.get("name", ""), "description": food.get("description", ""),
+         "ingredients": [item.get("name", "") for item in food.get("ingredients", [])]}
+        for index, food in enumerate(result.get("foods", []))
+        if not isinstance(food.get("nutrition_per_100g"), dict)
+    ]
+    if not missing:
+        return
+    prompt = (
+        "Stima in modo prudente i valori nutrizionali medi per 100 g degli alimenti elencati. "
+        "Usa il nome, la descrizione e gli ingredienti visibili; non stimare la quantità presente nella foto. "
+        "Fornisci comunque la migliore stima ragionevole per kcal, proteine, carboidrati e grassi. "
+        "Indica confidenza bassa quando mancano informazioni e spiega le ipotesi. Non inventare dati "
+        "di etichetta. Rispondi solo JSON: {\"foods\":[{\"index\":number,"
+        "\"nutrition_per_100g\":{\"kcal\":number,\"protein_g\":number,"
+        "\"carbs_g\":number,\"fat_g\":number},\"confidence\":number,\"note\":string}]}. "
+        f"Alimenti: {json.dumps(missing, ensure_ascii=False)}"
+    )
+    try:
+        response = _call_gemini({
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700, "responseMimeType": "application/json"},
+        }, api_key)
+        estimates = json.loads(_extract_model_text(response))
+        for estimate in estimates.get("foods", []) if isinstance(estimates, dict) else []:
+            if not isinstance(estimate, dict):
+                continue
+            index = estimate.get("index")
+            if not isinstance(index, int) or index < 0 or index >= len(result.get("foods", [])):
+                continue
+            nutrition = estimate.get("nutrition_per_100g")
+            if not isinstance(nutrition, dict):
+                continue
+            limits = {"kcal": 900.0, "protein_g": 100.0, "carbs_g": 100.0, "fat_g": 100.0}
+            clean = {}
+            for key, maximum in limits.items():
+                try:
+                    value = float(nutrition[key])
+                    if 0 <= value <= maximum:
+                        clean[key] = round(value, 1)
+                except (KeyError, TypeError, ValueError):
+                    pass
+            if len(clean) == 4:
+                food = result["foods"][index]
+                food["nutrition_per_100g"] = clean
+                try:
+                    food["nutrition_confidence"] = max(0.1, min(0.65, float(estimate.get("confidence", 0.4))))
+                except (TypeError, ValueError):
+                    food["nutrition_confidence"] = 0.4
+                food["nutrition_note"] = str(estimate.get("note") or "Stima AI indicativa per 100 g; valori da verificare.")[:180]
+    except (HTTPException, ValueError, json.JSONDecodeError) as exc:
+        logger.warning("Fallback nutrition estimation unavailable (%s)", type(exc).__name__)
+
+
 def _normalize_match_text(value: str) -> str:
     value = value.lower().replace("'", " ")
     value = re.sub(r"[^a-z0-9àèéìòù]+", " ", value)
@@ -369,6 +425,7 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         logger.warning("Gemini response could not be parsed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Gemini ha restituito una risposta non leggibile. Riprova con un'altra foto.") from None
+    _estimate_missing_nutrition(parsed, api_key)
     parsed = _match_local_catalog(parsed, payload.local_catalog)
     for food in parsed.get("foods", []):
         if food.get("identity_type") == "packaged":
