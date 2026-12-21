@@ -169,6 +169,8 @@ fun EntryEditorSheet(
     var showPhotoSourceDialog by remember { mutableStateOf(false) }
     var photoSuggestions by remember { mutableStateOf<List<FoodVisionSuggestion>>(emptyList()) }
     var selectedAiFoods by remember { mutableStateOf<Map<Int, AiFoodDraft>>(emptyMap()) }
+    var showSaveSelectedRecipe by remember { mutableStateOf(false) }
+    var selectedRecipeName by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
@@ -229,6 +231,45 @@ fun EntryEditorSheet(
                 }
             }
         }
+    }
+
+    if (showSaveSelectedRecipe) {
+        AlertDialog(
+            onDismissRequest = { showSaveSelectedRecipe = false },
+            title = { Text("Salva come ricetta") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Le quantità selezionate verranno salvate come ingredienti della ricetta.")
+                    MorsiTextField(
+                        value = selectedRecipeName,
+                        onValueChange = { selectedRecipeName = it },
+                        label = "Nome ricetta"
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val name = selectedRecipeName.trim()
+                    val ingredients = selectedAiFoods.values.mapNotNull { draft ->
+                        val quantity = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
+                        val unit = if (draft.unit == MeasurementUnit.PIECE) MeasurementUnit.G else draft.unit
+                        val normalizedQuantity = if (draft.unit == MeasurementUnit.PIECE) {
+                            val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: return@mapNotNull null
+                            quantity * grams
+                        } else quantity
+                        IngredientInput(draft.food.id, normalizedQuantity, unit)
+                    }
+                    if (name.isNotBlank() && ingredients.size == selectedAiFoods.size && ingredients.isNotEmpty()) {
+                        onSaveAiRecipe(name, ingredients, mealType)
+                        showSaveSelectedRecipe = false
+                        onDismiss()
+                    }
+                }) { Text("Salva ricetta") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveSelectedRecipe = false }) { Text("Annulla") }
+            }
+        )
     }
 
     val errName = stringResource(R.string.error_name_required)
@@ -539,6 +580,16 @@ fun EntryEditorSheet(
                         }
                     }
                     if (selectedAiFoods.isNotEmpty()) {
+                        val selectedNutrition = selectedAiFoods.values.fold(NutritionValues.ZERO) { total, draft ->
+                            val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
+                            val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                            val food = if (grams != null) draft.food.copy(gramsPerPiece = grams) else draft.food
+                            total + NutritionCalculator.calculateForFood(food, qty, draft.unit)
+                        }
+                        NutritionSummaryPreviewCard(
+                            title = "Riepilogo selezione · ${selectedAiFoods.size} alimenti",
+                            values = selectedNutrition
+                        )
                         Button(
                             onClick = {
                                 val valid = selectedAiFoods.values.all { draft ->
@@ -560,6 +611,16 @@ fun EntryEditorSheet(
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Text("Aggiungi ${selectedAiFoods.size} alimenti selezionati")
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                selectedRecipeName = photoDishName?.takeIf { it.isNotBlank() } ?: "Nuova ricetta"
+                                showSaveSelectedRecipe = true
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("Salva selezione come ricetta")
                         }
                     }
                 }
