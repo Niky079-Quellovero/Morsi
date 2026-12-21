@@ -92,14 +92,32 @@ class DiaryViewModel(
         foodRepository.observeFoods(),
         diaryRepository.observeFrequentFoods(limit = 6),
         templateRepository.observeTemplates(),
-        settingsRepository.settings
+        settingsRepository.settings,
+        diaryRepository.observeAllEntries()
     ) { values ->
         @Suppress("UNCHECKED_CAST")
+        val foods = values[2] as List<Food>
+        val history = values[6] as List<MealEntry>
+        val foodsById = foods.associateBy { it.id }
+        val frequentByMeal = MealType.entries.associateWith { meal ->
+            history.asSequence()
+                .filter { it.mealType == meal && it.foodId != null }
+                .groupBy { it.foodId!! }
+                .mapNotNull { (foodId, entries) ->
+                    val food = foodsById[foodId] ?: return@mapNotNull null
+                    val latest = entries.maxByOrNull { it.createdAt } ?: return@mapNotNull null
+                    FrequentFood(food, entries.size, latest.quantity, latest.measurementUnit, latest.createdAt)
+                }
+                .sortedWith(compareByDescending<FrequentFood> { it.usageCount }.thenByDescending { it.lastUsedAt })
+                .take(3)
+                .toList()
+        }
         DiaryUiState(
             selectedDate = values[0] as LocalDate,
             entries = values[1] as List<MealEntry>,
-            catalogFoods = values[2] as List<Food>,
+            catalogFoods = foods,
             frequentFoods = values[3] as List<FrequentFood>,
+            frequentFoodsByMeal = frequentByMeal,
             templates = values[4] as List<MealTemplate>,
             defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
             defaultLiquidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
