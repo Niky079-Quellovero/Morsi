@@ -172,8 +172,8 @@ fun MorsiApp(container: AppContainer) {
                     onNextDay = diaryViewModel::nextDay,
                     onSelectDate = diaryViewModel::selectDate,
                     onReturnToday = diaryViewModel::returnToday,
-                    onAddCatalogEntry = { food, meal, qty, unit, saveShortcut ->
-                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveShortcut)
+                    onAddCatalogEntry = { food, meal, qty, unit, saveAsFavorite ->
+                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite)
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
                     onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite ->
@@ -213,7 +213,7 @@ fun MorsiApp(container: AppContainer) {
                     onToggleFavorite = catalogViewModel::toggleFavorite,
                     onDeleteFood = catalogViewModel::deleteFood,
                     onAddFoodToDiary = { food, meal, qty, unit ->
-                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveShortcut = false)
+                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite = false)
                         val mealName = context.getString(meal.uiStyle().labelRes)
                         showMessage(context.getString(R.string.quick_add_added_to_meal, mealName))
                     },
