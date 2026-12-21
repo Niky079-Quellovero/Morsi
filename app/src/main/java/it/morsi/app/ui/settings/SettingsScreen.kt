@@ -259,6 +259,23 @@ fun ImpostazioniScreen(
                     }
                 }
             }
+            item(key = "settings_ai_privacy") {
+                SettingsSectionCard(title = "Riconoscimento e dati") {
+                    Text("Analisi alimentare", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "Le foto vengono inviate al server Morsi configurato e al servizio Gemini per il riconoscimento. Morsi non conserva le immagini. Le informazioni nutrizionali generate dall'IA sono stime da controllare, soprattutto per prodotti confezionati.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Account Morsi", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text(
+                        "L'account è destinato alla futura sincronizzazione tra dispositivi. Il riconoscimento fotografico resta disponibile anche senza accesso.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             item(key = "settings_info") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_info)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
