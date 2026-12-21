@@ -62,8 +62,6 @@ import it.morsi.app.ui.components.MorsiIcons
 import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.UnitChipSelector
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.error
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.errorContainer
 import it.morsi.app.ui.theme.MorsiOnSage
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
