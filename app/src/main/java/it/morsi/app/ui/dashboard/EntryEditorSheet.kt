@@ -68,9 +68,9 @@ import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.FoodVisionSuggestion
 import kotlinx.coroutines.launch
@@ -216,7 +216,7 @@ fun EntryEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MorsiTextPrimary
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -237,10 +237,10 @@ fun EntryEditorSheet(
                         if (isEditing) R.string.entry_edit_title else R.string.entry_add_title
                     ),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                    Text(text = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -258,13 +258,13 @@ fun EntryEditorSheet(
                 Text(
                     "La foto viene inviata al server Morsi e a Google Gemini per l'analisi. Con il piano gratuito Google può usare i contenuti per migliorare i propri prodotti. Morsi non conserva la foto.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
                 if (photoDishName != null) {
-                    Text("Pietanza possibile: $photoDishName", style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
+                    Text("Pietanza possibile: $photoDishName", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
                 if (photoStatus.isNotBlank()) {
-                    Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 photoSuggestions.forEach { suggestion ->
                     OutlinedButton(
@@ -293,13 +293,13 @@ fun EntryEditorSheet(
                         Column(horizontalAlignment = Alignment.Start) {
                             Text(
                                 "${suggestion.name} · ${(suggestion.confidence * 100).toInt()}%",
-                                color = MorsiTextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (suggestion.description.isNotBlank()) {
-                                Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                                Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             suggestion.brand?.let { brand ->
-                                Text("Marca riconosciuta: " + brand, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                                Text("Marca riconosciuta: " + brand, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (suggestion.caloriesPer100 != null) {
                                 Text(
@@ -311,13 +311,13 @@ fun EntryEditorSheet(
                                     color = MaterialTheme.colorScheme.primary
                                 )
                             } else {
-                                Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MorsiTextTertiary)
+                                Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                             }
                             if (suggestion.ingredients.isNotEmpty()) {
                                 Text(
                                     "Ingredienti riconosciuti: ${suggestion.ingredients.joinToString(", ")}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MorsiTextSecondary
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
@@ -345,7 +345,7 @@ fun EntryEditorSheet(
             Text(
                 text = stringResource(R.string.entry_meal_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = MorsiTextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             MealTypeSelectorRow(
                 selectedMeal = mealType,
@@ -363,7 +363,7 @@ fun EntryEditorSheet(
                     Text(
                         text = stringResource(R.string.foods_no_results),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 } else {
@@ -408,7 +408,7 @@ fun EntryEditorSheet(
                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                     fontWeight = FontWeight.Medium
                                                 ),
-                                                color = MorsiTextPrimary,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false)
@@ -418,7 +418,7 @@ fun EntryEditorSheet(
                                         Text(
                                             text = "${NutritionCalculator.formatCalories(food.caloriesPer100)} kcal / 100 ${food.measurementUnit.symbol}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MorsiTextTertiary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                                         )
                                     }
                                 }
@@ -439,7 +439,7 @@ fun EntryEditorSheet(
                 Text(
                     text = stringResource(R.string.entry_values_per_100_hint, baseUnit.symbol),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MorsiTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UnitChipSelector(
                     units = NutritionCalculator.baseUnits(),
@@ -551,13 +551,13 @@ fun EntryEditorSheet(
                             colors = CheckboxDefaults.colors(
                                 checkedColor = MaterialTheme.colorScheme.primary,
                                 checkmarkColor = MaterialTheme.colorScheme.onPrimary,
-                                uncheckedColor = MorsiTextTertiary
+                                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                             )
                         )
                         Text(
                             text = "Aggiungi ai preferiti",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MorsiTextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
