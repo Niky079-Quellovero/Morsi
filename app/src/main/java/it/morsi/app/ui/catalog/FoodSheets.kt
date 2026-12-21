@@ -54,9 +54,9 @@ import it.morsi.app.ui.components.labelRes
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +89,7 @@ fun FoodDetailSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MorsiTextPrimary
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -113,7 +113,7 @@ fun FoodDetailSheet(
                         Text(
                             text = food.name,
                             style = MaterialTheme.typography.headlineSmall,
-                            color = MorsiTextPrimary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.weight(1f, fill = false)
                         )
                         if (food.isSample) SampleTag()
@@ -126,13 +126,13 @@ fun FoodDetailSheet(
                     Text(
                         text = metaParts.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (!food.barcode.isNullOrBlank()) {
                         Text(
                             text = "EAN: ${food.barcode}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MorsiTextTertiary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                         )
                     }
                 }
@@ -143,7 +143,7 @@ fun FoodDetailSheet(
                         contentDescription = stringResource(
                             if (food.isFavorite) R.string.foods_favorite_remove else R.string.foods_favorite_add
                         ),
-                        tint = if (food.isFavorite) MorsiFavorite else MorsiTextTertiary
+                        tint = if (food.isFavorite) MorsiFavorite else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
                 }
             }
@@ -156,7 +156,7 @@ fun FoodDetailSheet(
             Text(
                 text = stringResource(R.string.action_add_to_diary),
                 style = MaterialTheme.typography.titleSmall,
-                color = MorsiTextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             MealTypeSelectorRow(
@@ -239,7 +239,7 @@ fun FoodDetailSheet(
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
-                Text(text = stringResource(R.string.action_save_shortcut), color = MorsiTextPrimary)
+                Text(text = stringResource(R.string.action_save_shortcut), color = MaterialTheme.colorScheme.onSurface)
             }
 
             Row(
@@ -255,11 +255,11 @@ fun FoodDetailSheet(
                     Icon(
                         imageVector = MorsiIcons.Edit,
                         contentDescription = null,
-                        tint = MorsiTextSecondary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.size(6.dp))
-                    Text(text = stringResource(R.string.action_edit), color = MorsiTextPrimary)
+                    Text(text = stringResource(R.string.action_edit), color = MaterialTheme.colorScheme.onSurface)
                 }
 
                 OutlinedButton(
@@ -288,8 +288,8 @@ fun FoodDetailSheet(
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text(stringResource(R.string.foods_delete_confirm_title), color = MorsiTextPrimary) },
-            text = { Text(stringResource(R.string.foods_delete_confirm_body), color = MorsiTextSecondary) },
+            title = { Text(stringResource(R.string.foods_delete_confirm_title), color = MaterialTheme.colorScheme.onSurface) },
+            text = { Text(stringResource(R.string.foods_delete_confirm_body), color = MaterialTheme.colorScheme.onSurfaceVariant) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
@@ -300,7 +300,7 @@ fun FoodDetailSheet(
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                    Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         )
@@ -346,7 +346,7 @@ fun FoodEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MorsiTextPrimary
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -367,10 +367,10 @@ fun FoodEditorSheet(
                         if (isEditing) R.string.foods_edit_food else R.string.foods_new_food
                     ),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                    Text(text = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -409,7 +409,7 @@ fun FoodEditorSheet(
             Text(
                 text = stringResource(R.string.entry_values_per_100_hint, baseUnit.symbol),
                 style = MaterialTheme.typography.labelMedium,
-                color = MorsiTextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             UnitChipSelector(
                 units = NutritionCalculator.baseUnits(),
