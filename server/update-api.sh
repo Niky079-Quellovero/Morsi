@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
-EXPECTED_VERSION="0.6.0-alpha.2"
+EXPECTED_VERSION="0.6.2-alpha.1"
 HEALTH_URL="http://127.0.0.1:8085/api/v1/health"
 
 echo "Validating Docker Compose configuration..."
