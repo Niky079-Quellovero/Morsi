@@ -41,19 +41,19 @@ private data class AccentColors(
 
 private fun accentColors(palette: AccentPalette): AccentColors = when (palette) {
     AccentPalette.SAGE -> AccentColors(
-        Color(0xFF6FB08B), Color(0xFF1C2C23), Color(0xFFA7D4BA), Color(0xFF56906F)
+        Color(0xFF49B879), Color(0xFF1B3427), Color(0xFFAEEBC7), Color(0xFF2C8F5A)
     )
     AccentPalette.OCEAN -> AccentColors(
-        Color(0xFF72B8D8), Color(0xFF192B36), Color(0xFFB4E2F5), Color(0xFF4C91B5)
+        Color(0xFF31A9E0), Color(0xFF172D3A), Color(0xFFB8E8FF), Color(0xFF237BAA)
     )
     AccentPalette.AMBER -> AccentColors(
-        Color(0xFFE0B66C), Color(0xFF342A1B), Color(0xFFF3D7A5), Color(0xFFB68A42)
+        Color(0xFFF0AE32), Color(0xFF3B2C16), Color(0xFFFFE1A8), Color(0xFFB77A1D)
     )
     AccentPalette.ROSE -> AccentColors(
-        Color(0xFFE49AAE), Color(0xFF35212A), Color(0xFFF4C2D0), Color(0xFFB96F86)
+        Color(0xFFED668B), Color(0xFF3A202A), Color(0xFFFFC1D2), Color(0xFFB74769)
     )
     AccentPalette.VIOLET -> AccentColors(
-        Color(0xFFB3A0E8), Color(0xFF2A233A), Color(0xFFD8CCFA), Color(0xFF8A78BE)
+        Color(0xFF9B7CF2), Color(0xFF2B2240), Color(0xFFD7C8FF), Color(0xFF7553C4)
     )
 }
 
