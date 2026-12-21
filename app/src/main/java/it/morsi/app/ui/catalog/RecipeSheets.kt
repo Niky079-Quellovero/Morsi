@@ -663,4 +663,69 @@ fun RecipeEditorSheet(
             }
         }
     }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecipeIngredientsSheet(
+    recipe: Recipe,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MorsiTextPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(recipe.name, style = MaterialTheme.typography.headlineSmall, color = MorsiTextPrimary)
+                TextButton(onClick = onDismiss) {
+                    Text("Chiudi", color = MorsiTextSecondary)
+                }
+            }
+
+            NutritionSummaryPreviewCard(
+                title = "Valori nutrizionali totali",
+                values = recipe.totalNutrition
+            )
+
+            Text("Ingredienti e quantità", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+            recipe.ingredients.forEach { ingredient ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(ingredient.foodName, style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
+                        Text(
+                            NutritionCalculator.formatQuantity(ingredient.quantity, ingredient.measurementUnit),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MorsiTextSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 }
