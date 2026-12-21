@@ -293,7 +293,7 @@ def test_missing_nutrition_gets_a_second_estimation_pass(monkeypatch):
     from app import vision
 
     def fake_call(request_body, api_key):
-        return {"candidates": [{"content": [{"text": ""}]}]} if False else {
+        return {
             "candidates": [{"content": {"parts": [{"text": json.dumps({
                 "foods": [{
                     "index": 0,
@@ -311,3 +311,23 @@ def test_missing_nutrition_gets_a_second_estimation_pass(monkeypatch):
 
     assert result["foods"][0]["nutrition_per_100g"]["kcal"] == 165
     assert result["foods"][0]["nutrition_confidence"] == 0.42
+
+
+
+def test_packaged_catalog_enrichment_rejects_unrelated_generic_matches(monkeypatch):
+    from app import vision
+
+    monkeypatch.setattr(vision, "search_open_food_facts", lambda query, limit: [
+        {"id": "off:nutella", "name": "Nutella Biscuits", "brand": "Nutella"},
+        {"id": "off:generic", "name": "Biscotti al cacao", "brand": "Marca generica"},
+    ])
+    result = {"foods": [{
+        "name": "Nutella Biscuits",
+        "brand": "Nutella",
+        "search_query": "Nutella Biscuits",
+        "identity_type": "packaged",
+    }]}
+
+    vision._enrich_packaged_foods(result)
+
+    assert [item["id"] for item in result["foods"][0]["catalog_matches"]] == ["off:nutella"]
