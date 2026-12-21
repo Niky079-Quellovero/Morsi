@@ -325,6 +325,70 @@ fun EntryEditorSheet(
                     Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 photoSuggestions.forEach { suggestion ->
+                    if (suggestion.localMatches.isNotEmpty()) {
+                        Text(
+                            "Confronto con il tuo catalogo",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        suggestion.localMatches.forEach { match ->
+                            OutlinedButton(
+                                onClick = {
+                                    val matchedUnit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
+                                    val source = runCatching { FoodDataSource.valueOf(match.dataSource) }
+                                        .getOrDefault(if (match.isUserCreated) FoodDataSource.USER else FoodDataSource.SERVER)
+                                    val now = System.currentTimeMillis()
+                                    selectedFood = Food(
+                                        id = match.id,
+                                        name = match.name,
+                                        brand = match.brand,
+                                        category = match.category.ifBlank { "Catalogo locale" },
+                                        barcode = match.barcode,
+                                        externalId = match.sourceId,
+                                        caloriesPer100 = match.caloriesPer100,
+                                        proteinPer100 = match.proteinPer100,
+                                        carbohydratesPer100 = match.carbsPer100,
+                                        fatPer100 = match.fatPer100,
+                                        measurementUnit = matchedUnit,
+                                        dataSource = source,
+                                        isUserCreated = match.isUserCreated,
+                                        isFavorite = false,
+                                        createdAt = now,
+                                        updatedAt = now,
+                                        syncStatus = if (match.isUserCreated) SyncStatus.LOCAL_ONLY else SyncStatus.SYNCED
+                                    )
+                                    name = match.name
+                                    modeIndex = 0
+                                    quantityText = "100"
+                                    selectedUnit = matchedUnit
+                                    baseUnit = matchedUnit.baseUnit
+                                    catalogSearch = match.name
+                                    saveAsFavorite = false
+                                    errorMessage = null
+                                    photoStatus = "Alimento già presente nel catalogo locale. Inserisci la quantità e conferma per aggiungerlo al diario."
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.Start) {
+                                    Text(
+                                        if (match.isUserCreated) "È questo il tuo alimento? ${match.name}" else "Corrispondenza nel catalogo: ${match.name}",
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        "${match.caloriesPer100.toInt()} kcal · P ${match.proteinPer100.toInt()} g · C ${match.carbsPer100.toInt()} g · G ${match.fatPer100.toInt()} g per 100 ${match.measurementUnit.lowercase()}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        "Corrispondenza ${(match.matchConfidence * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
                     OutlinedButton(
                         onClick = {
                             name = suggestion.name
