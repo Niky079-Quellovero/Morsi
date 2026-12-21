@@ -64,6 +64,7 @@ data class DiaryUiState(
     val entries: List<MealEntry> = emptyList(),
     val catalogFoods: List<Food> = emptyList(),
     val frequentFoods: List<FrequentFood> = emptyList(),
+    val frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
     val templates: List<MealTemplate> = emptyList(),
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
     val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
@@ -189,6 +190,7 @@ fun DiarioScreen(
                 item(key = "quick_add") {
                     QuickAddSection(
                         frequentFoods = state.frequentFoods,
+                        frequentFoodsByMeal = state.frequentFoodsByMeal,
                         templates = state.templates,
                         onFrequentClick = { quickFrequentTarget = it },
                         onTemplateClick = { quickTemplateTarget = it },
