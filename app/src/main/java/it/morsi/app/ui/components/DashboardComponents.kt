@@ -1,5 +1,8 @@
 package it.morsi.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -23,7 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,8 +61,6 @@ import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -104,16 +108,16 @@ fun DashboardHeader(
                     modifier = Modifier
                         .size(7.dp)
                         .clip(CircleShape)
-                        .background(MorsiSage)
+                        .background(MaterialTheme.colorScheme.primary)
                 )
             }
 
             if (!isToday) {
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = MorsiSageContainer,
-                    border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.35f)),
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onReturnToday)
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onReturnToday)
                 ) {
                     Text(
                         text = stringResource(R.string.action_today),
@@ -141,7 +145,7 @@ fun DashboardHeader(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onPreviousDay),
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onPreviousDay),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -156,7 +160,7 @@ fun DashboardHeader(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Button, onClick = onPickDate)
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onPickDate)
                         .padding(horizontal = 8.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
@@ -164,7 +168,7 @@ fun DashboardHeader(
                     Icon(
                         imageVector = MorsiIcons.Calendar,
                         contentDescription = stringResource(R.string.diary_pick_date_desc),
-                        tint = MorsiSage,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -181,7 +185,7 @@ fun DashboardHeader(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClick = onNextDay),
+                        .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onNextDay),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -534,7 +538,7 @@ fun MealSectionCard(
     val kcalLabel = stringResource(R.string.unit_kcal)
 
     Surface(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -607,6 +611,8 @@ fun MealSectionCard(
                         .size(48.dp)
                         .clip(CircleShape)
                         .clickable(
+                            interactionSource = null,
+                            indication = null,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.diary_add_to_meal_desc, mealTitle),
                             onClick = { onAddClick(mealType) }
@@ -681,7 +687,7 @@ private fun MealEntryRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -732,8 +738,8 @@ fun SampleTag(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(6.dp),
-        color = MorsiSageContainer,
-        border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.28f))
+        color = MaterialTheme.colorScheme.primaryContainer,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
     ) {
         Text(
             text = stringResource(R.string.badge_sample),
@@ -746,16 +752,23 @@ fun SampleTag(modifier: Modifier = Modifier) {
 
 @Composable
 fun QuickAddSection(
-    frequentFoods: List<FrequentFood>,
+    frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
     templates: List<MealTemplate>,
-    onFrequentClick: (FrequentFood) -> Unit,
+    onFrequentClick: (FrequentFood, MealType) -> Unit,
     onTemplateClick: (MealTemplate) -> Unit,
     onRemoveTemplate: (MealTemplate) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expandedMeal by remember { mutableStateOf<MealType?>(null) }
+    val meals = listOf(
+        MealType.COLAZIONE to "☀️",
+        MealType.PRANZO to "🍽️",
+        MealType.CENA to "🌙"
+    )
+
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
@@ -763,7 +776,7 @@ fun QuickAddSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -771,68 +784,152 @@ fun QuickAddSection(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(MorsiSageContainer),
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = MorsiIcons.Bolt,
                         contentDescription = null,
-                        tint = MorsiSage,
-                        modifier = Modifier.size(16.dp)
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Text(
-                    text = stringResource(R.string.quick_add_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MorsiTextPrimary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = stringResource(R.string.quick_add_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MorsiTextPrimary
+                    )
+                    Text(
+                        text = "I tuoi alimenti più usati, divisi per pasto",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextTertiary
+                    )
+                }
             }
 
-            if (frequentFoods.isEmpty() && templates.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.quick_add_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary
-                )
-            } else {
-                if (templates.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.quick_add_templates),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MorsiTextSecondary
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                meals.forEach { (meal, emoji) ->
+                    val selected = expandedMeal == meal
+                    val accent = meal.uiStyle().accent
+                    val tileColor by animateColorAsState(
+                        targetValue = accent.copy(alpha = if (selected) 0.24f else 0.09f),
+                        label = "quick-add-tile-color"
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        templates.forEach { template ->
-                            QuickTemplateRow(
-                                template = template,
-                                onAdd = { onTemplateClick(template) },
-                                onRemove = { onRemoveTemplate(template) }
+                    val tileBorder by animateColorAsState(
+                        targetValue = accent.copy(alpha = if (selected) 0.95f else 0.32f),
+                        label = "quick-add-tile-border"
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateContentSize()
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                                role = Role.Button
+                            ) {
+                                expandedMeal = if (selected) null else meal
+                            },
+                        shape = RoundedCornerShape(18.dp),
+                        color = tileColor,
+                        border = BorderStroke(
+                            width = if (selected) 1.6.dp else 1.dp,
+                            color = tileBorder
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 14.dp, horizontal = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(text = emoji, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = when (meal) {
+                                    MealType.COLAZIONE -> "Colazione"
+                                    MealType.PRANZO -> "Pranzo"
+                                    MealType.CENA -> "Cena"
+                                    else -> meal.name
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = accent,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = frequentFoodsByMeal[meal].orEmpty().size.let { "$it" } +
+                                    if (frequentFoodsByMeal[meal].orEmpty().size == 1) " alimento" else " alimenti",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MorsiTextTertiary,
+                                maxLines = 1
                             )
                         }
                     }
                 }
+            }
 
-                if (frequentFoods.isNotEmpty()) {
-                    if (templates.isNotEmpty()) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
-                    }
-                    Text(
-                        text = stringResource(R.string.quick_add_frequent),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MorsiTextSecondary
+            if (expandedMeal != null) {
+                val meal = expandedMeal
+                val foods = meal?.let { frequentFoodsByMeal[it].orEmpty() }.orEmpty()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        frequentFoods.forEach { item ->
+                    Text(
+                        text = when (meal) {
+                            MealType.COLAZIONE -> "I più frequenti a colazione"
+                            MealType.PRANZO -> "I più frequenti a pranzo"
+                            MealType.CENA -> "I più frequenti a cena"
+                            else -> "I tuoi alimenti"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = meal?.uiStyle()?.accent ?: MorsiTextSecondary
+                    )
+                    if (foods.isEmpty()) {
+                        Text(
+                            text = "Non ci sono ancora alimenti frequenti per questo pasto. Quando li registrerai, li troverai qui.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MorsiTextTertiary,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    } else {
+                        foods.forEach { item ->
                             QuickFrequentRow(
                                 item = item,
-                                onAdd = { onFrequentClick(item) }
+                                onAdd = { meal?.let { onFrequentClick(item, it) } }
                             )
                         }
+                    }
+                }
+            }
+
+            if (templates.isNotEmpty()) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Text(
+                    text = "Pasti salvati",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MorsiTextSecondary
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    templates.forEach { template ->
+                        QuickTemplateRow(
+                            template = template,
+                            onAdd = { onTemplateClick(template) },
+                            onRemove = { onRemoveTemplate(template) }
+                        )
                     }
                 }
             }
@@ -855,10 +952,11 @@ private fun QuickTemplateRow(
 
     Row(
         modifier = Modifier
-            .fillMaxWidth()
+             .fillMaxWidth()
+            .animateContentSize()
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onAdd)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onAdd)
             .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -881,7 +979,7 @@ private fun QuickTemplateRow(
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onRemove),
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onRemove),
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -910,7 +1008,7 @@ private fun QuickFrequentRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onAdd)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onAdd)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -932,7 +1030,7 @@ private fun QuickFrequentRow(
         Text(
             text = "${NutritionCalculator.formatCalories(values.calories)} ${stringResource(R.string.unit_kcal)}",
             style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
-            color = MorsiSage
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }

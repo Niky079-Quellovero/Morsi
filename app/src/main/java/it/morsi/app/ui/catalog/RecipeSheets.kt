@@ -312,11 +312,13 @@ fun RecipeEditorSheet(
     defaultSolidUnit: it.morsi.app.domain.model.MeasurementUnit,
     defaultLiquidUnit: it.morsi.app.domain.model.MeasurementUnit,
     measurementSystem: MeasurementSystem,
+    initialName: String? = null,
+    initialIngredientNames: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (existingId: String?, name: String, description: String?, ingredients: List<IngredientInput>) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by remember(existingRecipe) { mutableStateOf(existingRecipe?.name ?: "") }
+    var name by remember(existingRecipe, initialName) { mutableStateOf(existingRecipe?.name ?: initialName.orEmpty()) }
     var description by remember(existingRecipe) { mutableStateOf(existingRecipe?.description ?: "") }
     val foodsById = remember(availableFoods) { availableFoods.associateBy { it.id } }
 
@@ -335,6 +337,17 @@ fun RecipeEditorSheet(
                         unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                     )
                 )
+            }
+            if (existingRecipe == null) {
+                initialIngredientNames.forEach { ingredientName ->
+                    val normalized = ingredientName.trim()
+                    val match = availableFoods.firstOrNull { it.name.equals(normalized, ignoreCase = true) }
+                        ?: availableFoods.firstOrNull { it.name.startsWith(normalized, ignoreCase = true) }
+                    if (match != null && none { it.food.id == match.id }) {
+                        val unit = if (match.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
+                        add(DraftIngredient(UUID.randomUUID().toString(), match, "", unit))
+                    }
+                }
             }
         }
     }
@@ -408,6 +421,14 @@ fun RecipeEditorSheet(
                 onValueChange = { description = it },
                 label = stringResource(R.string.recipes_description_label)
             )
+
+            if (initialIngredientNames.isNotEmpty()) {
+                Text(
+                    text = "Ingredienti suggeriti dall'AI: ${initialIngredientNames.joinToString(", ")}. Verifica gli alimenti e inserisci la quantità di ciascuno.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MorsiTextSecondary
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -642,4 +663,70 @@ fun RecipeEditorSheet(
             }
         }
     }
+
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecipeIngredientsSheet(
+    recipe: Recipe,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentColor = MorsiTextPrimary
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(recipe.name, style = MaterialTheme.typography.headlineSmall, color = MorsiTextPrimary)
+                TextButton(onClick = onDismiss) {
+                    Text("Chiudi", color = MorsiTextSecondary)
+                }
+            }
+
+            NutritionSummaryPreviewCard(
+                title = "Valori nutrizionali totali",
+                values = recipe.totalNutrition
+            )
+
+            Text("Ingredienti e quantità", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+            recipe.ingredients.forEach { ingredient ->
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(ingredient.foodName, style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary, modifier = Modifier.weight(1f))
+                        Text(
+                            NutritionCalculator.formatQuantity(ingredient.quantity, ingredient.measurementUnit),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MorsiTextSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+

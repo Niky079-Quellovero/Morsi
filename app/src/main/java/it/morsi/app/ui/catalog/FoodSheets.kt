@@ -54,8 +54,6 @@ import it.morsi.app.ui.components.labelRes
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MorsiOnSage
-import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -210,7 +208,7 @@ fun FoodDetailSheet(
                     onAddToDiary(food, selectedMeal, qty, selectedUnit)
                 },
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MorsiSage, contentColor = MorsiOnSage),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
@@ -237,7 +235,7 @@ fun FoodDetailSheet(
                 Icon(
                     imageVector = MorsiIcons.Bolt,
                     contentDescription = null,
-                    tint = MorsiSage,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.size(8.dp))
@@ -521,7 +519,7 @@ fun FoodEditorSheet(
                     )
                 },
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MorsiSage, contentColor = MorsiOnSage),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)

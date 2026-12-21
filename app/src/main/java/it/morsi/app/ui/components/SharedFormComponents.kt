@@ -33,8 +33,6 @@ import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
 import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -62,12 +60,12 @@ fun MorsiTextField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = MorsiSage,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
             errorBorderColor = MorsiDanger,
-            focusedLabelColor = MorsiSage,
+            focusedLabelColor = MaterialTheme.colorScheme.primary,
             unfocusedLabelColor = MorsiTextSecondary,
-            cursorColor = MorsiSage,
+            cursorColor = MaterialTheme.colorScheme.primary,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -128,17 +126,17 @@ fun UnitChipSelector(
             val selected = unit == selectedUnit
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (selected) MorsiSageContainer else MaterialTheme.colorScheme.surfaceVariant,
+                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 border = BorderStroke(
                     width = 1.dp,
-                    color = if (selected) MorsiSage else MaterialTheme.colorScheme.outline
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 ),
                 modifier = Modifier.clickable(role = Role.RadioButton) { onSelect(unit) }
             ) {
                 Text(
                     text = unit.symbol,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) MorsiSage else MorsiTextSecondary,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MorsiTextSecondary,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
@@ -247,8 +245,8 @@ fun SegmentedToggleRow(
                         .weight(1f)
                         .clickable(role = Role.Tab) { onSelect(index) },
                     shape = RoundedCornerShape(10.dp),
-                    color = if (selected) MorsiSageContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    border = if (selected) BorderStroke(1.dp, MorsiSage.copy(alpha = 0.35f)) else null
+                    color = if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null
                 ) {
                     Text(
                         text = label,

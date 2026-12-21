@@ -24,6 +24,14 @@ enum class MeasurementSystem {
     US_CUSTOMARY
 }
 
+enum class AccentPalette {
+    SAGE,
+    OCEAN,
+    AMBER,
+    ROSE,
+    VIOLET
+}
+
 /**
  * Display units can be metric or US customary. Nutrition values remain stored
  * per 100 g or 100 ml; factorToBase converts the selected display unit to that base.
@@ -290,7 +298,8 @@ data class FrequentFood(
 data class AppSettings(
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
     val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
-    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC
+    val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
+    val accentPalette: AccentPalette = AccentPalette.SAGE
 )
 
 @Immutable

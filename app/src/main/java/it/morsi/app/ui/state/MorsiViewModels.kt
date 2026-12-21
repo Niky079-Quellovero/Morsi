@@ -17,6 +17,7 @@ import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
@@ -51,6 +52,7 @@ class DiaryViewModel(
     private val diaryRepository: DiaryRepository,
     private val foodRepository: FoodRepository,
     private val templateRepository: MealTemplateRepository,
+    private val recipeRepository: RecipeRepository,
     settingsRepository: SettingsRepository,
     private val remoteFoodCatalogRepository: ServerFoodCatalogRepository,
     private val serverConnectionRepository: ServerConnectionRepository,
@@ -71,7 +73,7 @@ class DiaryViewModel(
         remoteSearchJob?.cancel()
         if (query.trim().length < 2) return
         remoteSearchJob = viewModelScope.launch {
-            delay(350)
+            delay(650)
             val remoteFoods = remoteFoodCatalogRepository.search(
                 baseUrl = serverConnectionRepository.state.value.baseUrl,
                 query = query
@@ -92,18 +94,38 @@ class DiaryViewModel(
         foodRepository.observeFoods(),
         diaryRepository.observeFrequentFoods(limit = 6),
         templateRepository.observeTemplates(),
-        settingsRepository.settings
+        settingsRepository.settings,
+        diaryRepository.observeAllEntries(),
+        recipeRepository.observeRecipes()
     ) { values ->
         @Suppress("UNCHECKED_CAST")
+        val foods = values[2] as List<Food>
+        val history = values[6] as List<MealEntry>
+        val foodsById = foods.associateBy { it.id }
+        val frequentByMeal = MealType.entries.associateWith { meal ->
+            history.asSequence()
+                .filter { it.mealType == meal && it.foodId != null }
+                .groupBy { it.foodId!! }
+                .mapNotNull { (foodId, entries) ->
+                    val food = foodsById[foodId] ?: return@mapNotNull null
+                    val latest = entries.maxByOrNull { it.createdAt } ?: return@mapNotNull null
+                    FrequentFood(food, entries.size, latest.quantity, latest.measurementUnit, latest.createdAt)
+                }
+                .sortedWith(compareByDescending<FrequentFood> { it.usageCount }.thenByDescending { it.lastUsedAt })
+                .take(3)
+                .toList()
+        }
         DiaryUiState(
             selectedDate = values[0] as LocalDate,
             entries = values[1] as List<MealEntry>,
-            catalogFoods = values[2] as List<Food>,
+            catalogFoods = foods,
             frequentFoods = values[3] as List<FrequentFood>,
+            frequentFoodsByMeal = frequentByMeal,
             templates = values[4] as List<MealTemplate>,
             defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
             defaultLiquidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
-            measurementSystem = (values[5] as it.morsi.app.domain.model.AppSettings).measurementSystem
+            measurementSystem = (values[5] as it.morsi.app.domain.model.AppSettings).measurementSystem,
+            recipes = values[7] as List<Recipe>
         )
     }.stateIn(
         scope = viewModelScope,
@@ -145,6 +167,20 @@ class DiaryViewModel(
             if (saveShortcut) {
                 templateRepository.saveFoodShortcut(food = food, quantity = quantity, unit = unit)
             }
+        }
+    }
+
+    fun saveAiDishAsRecipe(name: String, ingredients: List<IngredientInput>, mealType: MealType) {
+        viewModelScope.launch {
+            if (ingredients.isEmpty()) return@launch
+            val recipe = recipeRepository.saveRecipe(
+                existingId = null,
+                name = name,
+                description = "Ricetta creata dal riconoscimento AI",
+                ingredients = ingredients
+            )
+            val portion = recipe.totalWeightGrams ?: 100.0
+            diaryRepository.addRecipeToMeal(recipe, mealType, selectedDate.value, portion)
         }
     }
 
@@ -267,6 +303,7 @@ class DiaryViewModel(
 @OptIn(ExperimentalCoroutinesApi::class)
 class CatalogViewModel(
     private val foodRepository: FoodRepository,
+    private val diaryRepository: DiaryRepository,
     private val recipeRepository: RecipeRepository,
     private val templateRepository: MealTemplateRepository,
     settingsRepository: SettingsRepository,
@@ -289,6 +326,7 @@ class CatalogViewModel(
         onlyFavorites,
         filteredFoods,
         foodRepository.observeFoods(),
+        diaryRepository.observeAllEntries(),
         recipeRepository.observeRecipes(),
         foodRepository.observeSampleFoodCount(),
         settingsRepository.settings
@@ -299,11 +337,12 @@ class CatalogViewModel(
             onlyFavorites = values[1] as Boolean,
             foods = values[2] as List<Food>,
             allFoodsForRecipes = values[3] as List<Food>,
-            recipes = values[4] as List<Recipe>,
-            sampleFoodCount = values[5] as Int,
-            defaultSolidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
-            defaultLiquidUnit = (values[6] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
-            measurementSystem = (values[6] as it.morsi.app.domain.model.AppSettings).measurementSystem
+            favoriteFoods = (values[3] as List<Food>).filter { it.isFavorite }.take(8),
+            recipes = values[5] as List<Recipe>,
+            sampleFoodCount = values[6] as Int,
+            defaultSolidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
+            defaultLiquidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
+            measurementSystem = (values[7] as it.morsi.app.domain.model.AppSettings).measurementSystem
         )
     }.stateIn(
         scope = viewModelScope,
@@ -316,7 +355,7 @@ class CatalogViewModel(
         remoteSearchJob?.cancel()
         if (query.trim().length < 2) return
         remoteSearchJob = viewModelScope.launch {
-            delay(450)
+            delay(650)
             val remoteFoods = remoteFoodCatalogRepository.search(
                 baseUrl = serverConnectionRepository.state.value.baseUrl,
                 query = query
@@ -530,6 +569,10 @@ class SettingsStatsViewModel(
         viewModelScope.launch { settingsRepository.setMeasurementSystem(system) }
     }
 
+    fun setAccentPalette(palette: AccentPalette) {
+        viewModelScope.launch { settingsRepository.setAccentPalette(palette) }
+    }
+
     fun loadSampleCatalog() {
         viewModelScope.launch { foodRepository.loadSampleCatalog() }
     }
@@ -548,6 +591,7 @@ class MorsiViewModelFactory(
             diaryRepository = container.diaryRepository,
             foodRepository = container.foodRepository,
             templateRepository = container.mealTemplateRepository,
+            recipeRepository = container.recipeRepository,
             settingsRepository = container.settingsRepository,
             remoteFoodCatalogRepository = container.serverFoodCatalogRepository,
             serverConnectionRepository = container.serverConnectionRepository,
@@ -557,6 +601,7 @@ class MorsiViewModelFactory(
 
         modelClass.isAssignableFrom(CatalogViewModel::class.java) -> CatalogViewModel(
             foodRepository = container.foodRepository,
+            diaryRepository = container.diaryRepository,
             recipeRepository = container.recipeRepository,
             templateRepository = container.mealTemplateRepository,
             settingsRepository = container.settingsRepository,

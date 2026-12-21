@@ -1,6 +1,7 @@
 package it.morsi.app.data.repository
 
 import it.morsi.app.domain.model.AppSettings
+import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.Food
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
@@ -86,6 +87,7 @@ interface SettingsRepository {
     suspend fun setDefaultSolidUnit(unit: MeasurementUnit)
     suspend fun setDefaultLiquidUnit(unit: MeasurementUnit)
     suspend fun setMeasurementSystem(system: MeasurementSystem)
+    suspend fun setAccentPalette(palette: AccentPalette)
 }
 
 data class IngredientInput(

@@ -1,5 +1,7 @@
 package it.morsi.app.ui.catalog
 
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,9 +57,6 @@ import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MorsiOnSage
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -67,6 +66,7 @@ data class CatalogUiState(
     val onlyFavorites: Boolean = false,
     val foods: List<Food> = emptyList(),
     val allFoodsForRecipes: List<Food> = emptyList(),
+    val favoriteFoods: List<Food> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
     val sampleFoodCount: Int = 0,
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
@@ -179,7 +179,16 @@ fun AlimentiScreen(
                         }
                     }
 
-                    if (state.foods.isEmpty()) {
+                    if (state.searchQuery.isBlank() && state.favoriteFoods.isNotEmpty()) {
+                        item(key = "favorite_foods_title") {
+                            Text("Preferiti", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+                        }
+                        items(state.favoriteFoods, key = { "favorite-${it.id}" }) { food ->
+                            FoodListCard(food = food, onClick = { detailFood = food }, onToggleFavorite = { onToggleFavorite(food) })
+                        }
+                    }
+
+                    if (state.foods.isEmpty() && state.favoriteFoods.isEmpty()) {
                         item(key = "foods_empty") {
                             EmptyCatalogCard(
                                 title = stringResource(
@@ -208,7 +217,7 @@ fun AlimentiScreen(
                             )
                         }
                     } else {
-                        items(state.foods, key = { it.id }) { food ->
+                        items(state.foods.filterNot { state.searchQuery.isBlank() && it.id in state.favoriteFoods.map(Food::id) }, key = { it.id }) { food ->
                             FoodListCard(
                                 food = food,
                                 onClick = { detailFood = food },
@@ -388,12 +397,12 @@ private fun FilterPill(
 ) {
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = if (selected) MorsiSageContainer else MaterialTheme.colorScheme.surface,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (selected) MorsiSage else MaterialTheme.colorScheme.outline
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         ),
-        modifier = Modifier.clickable(role = Role.RadioButton, onClick = onClick)
+        modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
     ) {
         Text(
             text = label,
@@ -417,7 +426,8 @@ private fun FoodListCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick),
+            .animateContentSize()
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -487,7 +497,7 @@ private fun FoodListCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onToggleFavorite),
+                    .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -535,13 +545,13 @@ private fun RecipeListCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MorsiSageContainer),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = MorsiIcons.Recipe,
                     contentDescription = null,
-                    tint = MorsiSage,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -631,8 +641,8 @@ private fun EmptyCatalogCard(
                             onClick = onPrimaryAction,
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MorsiSage,
-                                contentColor = MorsiOnSage
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Text(text = primaryActionLabel, style = MaterialTheme.typography.labelMedium)

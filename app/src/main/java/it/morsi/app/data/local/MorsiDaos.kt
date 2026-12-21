@@ -71,6 +71,7 @@ interface FoodDao {
         SELECT * FROM foods
         WHERE is_deleted = 0
           AND (:onlyFavorites = 0 OR is_favorite = 1)
+          AND data_source != 'USDA'
           AND (:query = '' OR name LIKE '%' || :query || '%' OR COALESCE(brand, '') LIKE '%' || :query || '%')
         ORDER BY is_favorite DESC, name COLLATE NOCASE ASC
         """

@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.Food
+import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
@@ -43,15 +44,15 @@ import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.domain.model.NutritionValues
+import it.morsi.app.domain.model.Recipe
 import it.morsi.app.data.remote.FoodVisionResult
+import it.morsi.app.ui.catalog.RecipeIngredientsSheet
 import it.morsi.app.ui.components.DailySummaryCard
 import it.morsi.app.ui.components.DashboardHeader
 import it.morsi.app.ui.components.MealSectionCard
 import it.morsi.app.ui.components.MealsSectionHeader
 import it.morsi.app.ui.components.QuickAddSection
 import it.morsi.app.ui.components.MorsiIcons
-import it.morsi.app.ui.theme.MorsiOnSage
-import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTheme
@@ -64,6 +65,8 @@ data class DiaryUiState(
     val entries: List<MealEntry> = emptyList(),
     val catalogFoods: List<Food> = emptyList(),
     val frequentFoods: List<FrequentFood> = emptyList(),
+    val frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
+    val recipes: List<Recipe> = emptyList(),
     val templates: List<MealTemplate> = emptyList(),
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
     val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
@@ -110,13 +113,14 @@ fun DiarioScreen(
     onRemoveTemplate: (MealTemplate) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult = { throw IllegalStateException("Riconoscimento AI non configurato.") },
     onSearchCatalog: (String) -> Unit = {},
+    onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
     var editorMealType by remember { mutableStateOf<MealType?>(null) }
     var editingEntry by remember { mutableStateOf<MealEntry?>(null) }
-    var quickFrequentTarget by remember { mutableStateOf<FrequentFood?>(null) }
     var quickTemplateTarget by remember { mutableStateOf<MealTemplate?>(null) }
+    var detailRecipe by remember { mutableStateOf<Recipe?>(null) }
 
     val isToday = state.selectedDate == LocalDate.now()
     val entriesByMeal = remember(state.entries) { state.entriesByMeal }
@@ -180,17 +184,22 @@ fun DiarioScreen(
                             editorMealType = selectedMeal
                         },
                         onEntryClick = { entry ->
-                            editingEntry = entry
-                            editorMealType = entry.mealType
+                            val linkedRecipe = entry.recipeId?.let { id -> state.recipes.firstOrNull { it.id == id } }
+                            if (linkedRecipe != null) {
+                                detailRecipe = linkedRecipe
+                            } else {
+                                editingEntry = entry
+                                editorMealType = entry.mealType
+                            }
                         }
                     )
                 }
 
                 item(key = "quick_add") {
                     QuickAddSection(
-                        frequentFoods = state.frequentFoods,
+                        frequentFoodsByMeal = state.frequentFoodsByMeal,
                         templates = state.templates,
-                        onFrequentClick = { quickFrequentTarget = it },
+                        onFrequentClick = { food, meal -> onQuickAddFrequent(food, meal) },
                         onTemplateClick = { quickTemplateTarget = it },
                         onRemoveTemplate = onRemoveTemplate,
                         modifier = Modifier.padding(top = 8.dp)
@@ -250,7 +259,7 @@ fun DiarioScreen(
                         showDatePicker = false
                     }
                 ) {
-                    Text(text = stringResource(R.string.action_confirm), color = MorsiSage)
+                    Text(text = stringResource(R.string.action_confirm), color = MaterialTheme.colorScheme.primary)
                 }
             },
             dismissButton = {
@@ -265,10 +274,10 @@ fun DiarioScreen(
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MorsiTextPrimary,
                     headlineContentColor = MorsiTextPrimary,
-                    selectedDayContainerColor = MorsiSage,
-                    selectedDayContentColor = MorsiOnSage,
-                    todayContentColor = MorsiSage,
-                    todayDateBorderColor = MorsiSage
+                    selectedDayContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
+                    todayContentColor = MaterialTheme.colorScheme.primary,
+                    todayDateBorderColor = MaterialTheme.colorScheme.primary
                 )
             )
         }
@@ -304,19 +313,15 @@ fun DiarioScreen(
                 editingEntry = null
             },
             onAnalyzePhoto = onAnalyzePhoto,
-            onSearchCatalog = onSearchCatalog
+            onSearchCatalog = onSearchCatalog,
+            onSaveAiRecipe = onSaveAiRecipe
         )
     }
 
-    quickFrequentTarget?.let { item ->
-        MealPickerDialog(
-            title = item.food.name,
-            subtitle = stringResource(R.string.entry_meal_label),
-            onSelectMeal = { meal ->
-                onQuickAddFrequent(item, meal)
-                quickFrequentTarget = null
-            },
-            onDismiss = { quickFrequentTarget = null }
+    detailRecipe?.let { recipe ->
+        RecipeIngredientsSheet(
+            recipe = recipe,
+            onDismiss = { detailRecipe = null }
         )
     }
 

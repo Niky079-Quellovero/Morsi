@@ -26,8 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -77,7 +75,7 @@ fun StatisticheScreen(
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (state.selectedPeriod == period) MorsiSage else MaterialTheme.colorScheme.surfaceVariant,
+                            containerColor = if (state.selectedPeriod == period) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = if (state.selectedPeriod == period) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
                         ),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
@@ -104,7 +102,7 @@ fun StatisticheScreen(
                     Text(
                         "${state.totalCalories.roundToInt()} kcal",
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MorsiSage
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text("Somma del periodo selezionato, senza obiettivi o giudizi.", style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                     Text(
@@ -143,7 +141,7 @@ fun StatisticheScreen(
                                         .fillMaxWidth()
                                         .height((if (bucket.calories > 0) (bucket.calories / maxCalories * 105.0).coerceAtLeast(4.0) else 2.0).dp)
                                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                        .background(if (bucket.calories > 0) MorsiSage else MorsiSageContainer)
+                                        .background(if (bucket.calories > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer)
                                 )
                                 Text(bucket.label, style = MaterialTheme.typography.labelSmall, color = MorsiTextSecondary, maxLines = 1)
                             }
@@ -186,6 +184,6 @@ private fun MacroSummary(label: String, grams: Double) {
 private fun CountRow(label: String, count: Int) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MorsiTextSecondary)
-        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = MorsiSage)
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
 }

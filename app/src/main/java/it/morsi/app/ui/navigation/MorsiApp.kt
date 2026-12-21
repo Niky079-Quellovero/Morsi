@@ -49,6 +49,8 @@ import it.morsi.app.ui.state.SettingsStatsViewModel
 import it.morsi.app.ui.statistics.StatisticheScreen
 import it.morsi.app.ui.statistics.StatisticsPeriod
 import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.AccentPalette
+import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiSurface
@@ -139,11 +141,11 @@ fun MorsiApp(container: AppContainer) {
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MorsiSage,
-                                selectedTextColor = MorsiSage,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
                                 unselectedIconColor = MorsiTextTertiary,
                                 unselectedTextColor = MorsiTextTertiary,
-                                indicatorColor = MorsiSageContainer
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
                             )
                         )
                     }
@@ -161,6 +163,10 @@ fun MorsiApp(container: AppContainer) {
                     state = diaryState,
                     onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
                     onSearchCatalog = diaryViewModel::searchCatalogFoods,
+                    onSaveAiRecipe = { name, ingredients, meal ->
+                        diaryViewModel.saveAiDishAsRecipe(name, ingredients, meal)
+                        showMessage("Ricetta salvata nel diario")
+                    },
                     onPreviousDay = diaryViewModel::previousDay,
                     onNextDay = diaryViewModel::nextDay,
                     onSelectDate = diaryViewModel::selectDate,
@@ -248,6 +254,7 @@ fun MorsiApp(container: AppContainer) {
                     onSelectSolidUnit = settingsStatsViewModel::setDefaultSolidUnit,
                     onSelectLiquidUnit = settingsStatsViewModel::setDefaultLiquidUnit,
                     onSelectMeasurementSystem = settingsStatsViewModel::setMeasurementSystem,
+                    onSelectAccentPalette = settingsStatsViewModel::setAccentPalette,
                     onLoadSampleCatalog = {
                         settingsStatsViewModel.loadSampleCatalog()
                         showMessage(context.getString(R.string.foods_sample_loaded))
