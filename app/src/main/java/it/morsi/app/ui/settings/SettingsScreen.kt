@@ -33,12 +33,13 @@ import it.morsi.app.domain.model.AppSettings
 import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.ThemeMode
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 
 data class SettingsUiState(
     val settings: AppSettings = AppSettings(),
@@ -61,6 +62,7 @@ fun ImpostazioniScreen(
     onSelectLiquidUnit: (MeasurementUnit) -> Unit,
     onSelectMeasurementSystem: (MeasurementSystem) -> Unit,
     onSelectAccentPalette: (AccentPalette) -> Unit,
+    onSelectThemeMode: (ThemeMode) -> Unit,
     onLoadSampleCatalog: () -> Unit,
     onRemoveSampleCatalog: () -> Unit,
     onServerUrlChange: (String) -> Unit,
@@ -79,18 +81,18 @@ fun ImpostazioniScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item(key = "settings_header") {
-                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = MorsiTextPrimary)
+                Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
             }
             item(key = "settings_units") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_units)) {
-                    Text(stringResource(R.string.settings_measurement_system), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
+                    Text(stringResource(R.string.settings_measurement_system), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { onSelectMeasurementSystem(MeasurementSystem.METRIC) },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
+                                contentColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         ) { Text(stringResource(R.string.settings_metric)) }
                         Button(
@@ -98,13 +100,13 @@ fun ImpostazioniScreen(
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                contentColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
+                                contentColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         ) { Text(stringResource(R.string.settings_us_customary)) }
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.settings_solid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
+                        Text(stringResource(R.string.settings_solid_unit), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         UnitChipSelector(
                             units = if (state.settings.measurementSystem == MeasurementSystem.METRIC) listOf(MeasurementUnit.G, MeasurementUnit.KG) else listOf(MeasurementUnit.OZ, MeasurementUnit.LB),
                             selectedUnit = state.settings.defaultSolidUnit,
@@ -113,7 +115,7 @@ fun ImpostazioniScreen(
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
+                        Text(stringResource(R.string.settings_liquid_unit), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         UnitChipSelector(
                             units = if (state.settings.measurementSystem == MeasurementSystem.METRIC) listOf(MeasurementUnit.ML, MeasurementUnit.L) else listOf(MeasurementUnit.CUP, MeasurementUnit.FL_OZ, MeasurementUnit.TBSP, MeasurementUnit.TSP),
                             selectedUnit = state.settings.defaultLiquidUnit,
@@ -124,11 +126,11 @@ fun ImpostazioniScreen(
             }
             item(key = "settings_appearance") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_appearance)) {
-                    Text("Colore principale", style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                    Text("Colore principale", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         "Scegli il colore che identifica pulsanti, selezioni e dettagli dell'interfaccia. La scelta viene salvata sul dispositivo.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -144,7 +146,7 @@ fun ImpostazioniScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (selected) accent else MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = if (selected) Color(0xFF101714) else MorsiTextSecondary
+                                    contentColor = if (selected) Color(0xFF101714) else MaterialTheme.colorScheme.onSurfaceVariant
                                 ),
                                 border = if (selected) BorderStroke(2.dp, accent.copy(alpha = 0.9f)) else null
                             ) {
@@ -163,17 +165,31 @@ fun ImpostazioniScreen(
                         }
                     }
                     HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    Text("Tema scuro", style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
-                    Text(
-                        "Morsi mantiene il suo sfondo scuro; puoi personalizzare il colore d'accento senza cambiare la leggibilità dei contenuti.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
-                    )
+                    Text("Aspetto", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Scegli come Morsi deve adattarsi alla luce ambientale.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            ThemeMode.SYSTEM to "Sistema",
+                            ThemeMode.LIGHT to "Chiaro",
+                            ThemeMode.DARK to "Scuro"
+                        ).forEach { (mode, label) ->
+                            val selected = state.settings.themeMode == mode
+                            Button(
+                                onClick = { onSelectThemeMode(mode) },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 4.dp, vertical = 10.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            ) { Text(label, style = MaterialTheme.typography.labelMedium) }
+                        }
+                    }
                 }
             }
             item(key = "settings_server") {
                 SettingsSectionCard(title = stringResource(R.string.settings_server_section)) {
-                    Text(stringResource(R.string.settings_server_description), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text(stringResource(R.string.settings_server_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     OutlinedTextField(
                         value = state.serverUrl,
                         onValueChange = onServerUrlChange,
@@ -194,11 +210,11 @@ fun ImpostazioniScreen(
                         Text(
                             state.serverStatus,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (state.serverConnected) MaterialTheme.colorScheme.primary else MorsiTextTertiary,
+                            color = if (state.serverConnected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MorsiTextTertiary)
+                    Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                 }
             }
             item(key = "settings_account") {
@@ -206,10 +222,10 @@ fun ImpostazioniScreen(
                     Text(
                         stringResource(R.string.settings_account_description),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (state.accountLoggedIn) {
-                        Text(state.accountEmail, style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+                        Text(state.accountEmail, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                         Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         OutlinedButton(onClick = onLogoutAccount, enabled = !state.accountBusy) {
                             Text(stringResource(R.string.settings_account_logout))
@@ -230,7 +246,7 @@ fun ImpostazioniScreen(
                             visualTransformation = PasswordVisualTransformation(),
                             label = { Text(stringResource(R.string.settings_account_password)) }
                         )
-                        Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MorsiTextTertiary)
+                        Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Button(
                                 onClick = onLoginAccount,
@@ -245,42 +261,13 @@ fun ImpostazioniScreen(
                     }
                 }
             }
-            item(key = "settings_data") {
-                SettingsSectionCard(title = stringResource(R.string.settings_section_data)) {
-                    Text(stringResource(R.string.settings_local_storage_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
-                    Text(stringResource(R.string.settings_local_storage_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(stringResource(R.string.settings_sample_data_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
-                    Text(
-                        if (state.sampleFoodCount > 0) stringResource(R.string.settings_sample_data_count, state.sampleFoodCount)
-                        else stringResource(R.string.settings_sample_data_none),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = onLoadSampleCatalog, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))) {
-                            Text(stringResource(R.string.foods_load_sample), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                        }
-                        if (state.sampleFoodCount > 0) {
-                            OutlinedButton(
-                                onClick = onRemoveSampleCatalog,
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.45f)),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = MorsiDangerContainer, contentColor = MorsiDanger)
-                            ) {
-                                Text(stringResource(R.string.foods_remove_sample), style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                    }
-                }
-            }
             item(key = "settings_info") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_info)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.settings_app_info_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                        Text(stringResource(R.string.settings_app_info_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text(stringResource(R.string.app_version_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
-                    Text(stringResource(R.string.settings_app_info_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text(stringResource(R.string.settings_app_info_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -299,7 +286,7 @@ private fun SettingsSectionCard(title: String, content: @Composable () -> Unit) 
             modifier = Modifier.fillMaxWidth().padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MorsiTextTertiary)
+            Text(title.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
             content()
         }
     }
