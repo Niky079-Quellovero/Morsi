@@ -296,7 +296,9 @@ def test_grounded_product_lookup_uses_google_search(monkeypatch):
 def test_missing_nutrition_gets_a_second_estimation_pass(monkeypatch):
     from app import vision
 
+    captured = {}
     def fake_call(request_body, api_key):
+        captured.update(request_body)
         return {
             "candidates": [{"content": {"parts": [{"text": json.dumps({
                 "foods": [{
@@ -311,7 +313,9 @@ def test_missing_nutrition_gets_a_second_estimation_pass(monkeypatch):
     monkeypatch.setattr(vision, "_call_gemini", fake_call)
     result = {"foods": [{"name": "Pasta al pomodoro", "nutrition_per_100g": None}]}
 
-    vision._estimate_missing_nutrition(result, "test-key")
+    vision._estimate_missing_nutrition(result, "test-key", image=b"fake-image")
+
+    assert "inline_data" in captured["contents"][0]["parts"][0]
 
     assert result["foods"][0]["nutrition_per_100g"]["kcal"] == 165
     assert result["foods"][0]["nutrition_confidence"] == 0.42
