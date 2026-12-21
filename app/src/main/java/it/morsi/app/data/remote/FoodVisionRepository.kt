@@ -12,7 +12,8 @@ import javax.net.ssl.HttpsURLConnection
 data class FoodVisionSuggestion(
     val name: String,
     val confidence: Float,
-    val description: String
+    val description: String,
+    val ingredients: List<String> = emptyList()
 )
 
 data class FoodVisionResult(
@@ -85,7 +86,17 @@ class FoodVisionRepository {
                             FoodVisionSuggestion(
                                 name = name,
                                 confidence = item.optDouble("confidence", 0.5).toFloat().coerceIn(0f, 1f),
-                                description = item.optString("description")
+                                description = item.optString("description"),
+                                ingredients = buildList {
+                                    val ingredientArray = item.optJSONArray("ingredients")
+                                    if (ingredientArray != null) {
+                                        for (ingredientIndex in 0 until ingredientArray.length()) {
+                                            val ingredient = ingredientArray.optJSONObject(ingredientIndex) ?: continue
+                                            val ingredientName = ingredient.optString("name").trim()
+                                            if (ingredientName.isNotBlank()) add(ingredientName)
+                                        }
+                                    }
+                                }
                             )
                         )
                     }
