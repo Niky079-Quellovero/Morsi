@@ -355,8 +355,13 @@ fun EntryEditorSheet(
                         val match = (suggestion.localMatches.firstOrNull() ?: suggestion.catalogMatches.firstOrNull())
                         val existing = match?.let { candidate -> catalogFoods.firstOrNull { it.id == candidate.id } }
                         val candidateFood = remember(suggestion, match, existing) {
-                            if (existing != null) existing
-                            else if (match != null) {
+                            if (existing != null) {
+                                existing.copy(
+                                    gramsPerPiece = existing.gramsPerPiece
+                                        ?: match?.gramsPerPiece
+                                        ?: suggestion.gramsPerPiece
+                                )
+                            } else if (match != null) {
                                 val unit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
                                 val source = runCatching { FoodDataSource.valueOf(match.dataSource) }
                                     .getOrDefault(if (match.isUserCreated) FoodDataSource.USER else FoodDataSource.SERVER)
@@ -377,7 +382,8 @@ fun EntryEditorSheet(
                                     isUserCreated = match.isUserCreated,
                                     createdAt = now,
                                     updatedAt = now,
-                                    syncStatus = if (match.isUserCreated) SyncStatus.LOCAL_ONLY else SyncStatus.SYNCED
+                                    syncStatus = if (match.isUserCreated) SyncStatus.LOCAL_ONLY else SyncStatus.SYNCED,
+                                    gramsPerPiece = match.gramsPerPiece ?: suggestion.gramsPerPiece
                                 )
                             } else {
                                 val now = System.currentTimeMillis()

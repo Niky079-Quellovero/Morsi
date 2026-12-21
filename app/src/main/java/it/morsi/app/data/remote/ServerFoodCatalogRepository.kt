@@ -51,7 +51,9 @@ class ServerFoodCatalogRepository {
                             isFavorite = false,
                             createdAt = now,
                             updatedAt = now,
-                            syncStatus = SyncStatus.LOCAL_ONLY
+                            syncStatus = SyncStatus.LOCAL_ONLY,
+                            gramsPerPiece = item.optDouble("grams_per_piece", Double.NaN)
+                                .takeIf { it.isFinite() && it in 0.1..500.0 }
                         )
                     )
                 }

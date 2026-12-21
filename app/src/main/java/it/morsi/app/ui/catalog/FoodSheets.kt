@@ -511,7 +511,8 @@ fun FoodEditorSheet(
                             isUserCreated = true,
                             isFavorite = existingFood?.isFavorite ?: false,
                             createdAt = existingFood?.createdAt ?: now,
-                            updatedAt = now
+                            updatedAt = now,
+                            gramsPerPiece = existingFood?.gramsPerPiece
                         )
                     )
                 },

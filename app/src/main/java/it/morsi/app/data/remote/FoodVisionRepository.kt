@@ -25,7 +25,8 @@ data class FoodVisionCatalogMatch(
     val category: String = "",
     val dataSource: String = "OPEN_FOOD_FACTS",
     val isUserCreated: Boolean = false,
-    val matchConfidence: Float = 0f
+    val matchConfidence: Float = 0f,
+    val gramsPerPiece: Double? = null
 )
 
 data class FoodVisionWebSource(val title: String, val url: String)
@@ -92,7 +93,8 @@ class FoodVisionRepository {
                         .put("fat_per_100", food.fatPer100)
                         .put("measurement_unit", food.measurementUnit.name)
                         .put("data_source", food.dataSource.name)
-                        .put("is_user_created", food.isUserCreated))
+                        .put("is_user_created", food.isUserCreated)
+                        .put("grams_per_piece", food.gramsPerPiece))
                 }
             })
         var connection: HttpsURLConnection? = null
@@ -195,7 +197,8 @@ class FoodVisionRepository {
                                                     category = match.optString("category"),
                                                     dataSource = match.optString("data_source", "USER"),
                                                     isUserCreated = match.optBoolean("is_user_created", false),
-                                                    matchConfidence = match.optDouble("match_confidence", 0.0).toFloat().coerceIn(0f, 1f)
+                                                    matchConfidence = match.optDouble("match_confidence", 0.0).toFloat().coerceIn(0f, 1f),
+                                                    gramsPerPiece = match.optDouble("grams_per_piece", Double.NaN).takeIf { it.isFinite() && it in 0.1..500.0 }
                                                 ))
                                             }
                                         }
@@ -222,7 +225,8 @@ class FoodVisionRepository {
                                                         proteinPer100 = protein,
                                                         carbsPer100 = carbs,
                                                         fatPer100 = fat,
-                                                        measurementUnit = match.optString("measurement_unit", "G")
+                                                        measurementUnit = match.optString("measurement_unit", "G"),
+                                                        gramsPerPiece = match.optDouble("grams_per_piece", Double.NaN).takeIf { it.isFinite() && it in 0.1..500.0 }
                                                     ))
                                                 }
                                             }
