@@ -15,7 +15,7 @@ Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language prefe
 - Initial SQLAlchemy tables are created automatically when the API starts with a working database.
 - Local statistics for the last 7 days, 12 months, or 5 years. These are computed from Room data and do not yet sync to the server.
 - Mutually exclusive metric or US customary display units. Nutrition values remain normalized per 100 g/ml, with unit conversions handled locally.
-- Gemini-powered food photo analysis through the self-hosted API. The app sends a photo to the Morsi server, which forwards it to Google Gemini; Morsi does not persist the image. Results are suggestions only and must be checked against the food catalog. The model does not estimate grams or nutritional values.
+- Gemini-powered food photo analysis through the self-hosted API, available without creating or signing into a Morsi account. The app sends a photo to the Morsi server, which forwards it to Google Gemini; Morsi does not persist the image. Results are suggestions only and must be checked against the food catalog. The model does not estimate grams or nutritional values.
 - Search endpoint `GET /api/v1/foods/search?q=...` queries Open Food Facts Search-a-licious, preferring Italian-language product names and products tagged as available in Italy. The API returns normalized barcode, brand, and per-100 g / per-100 ml nutrition data; Android caches selected search results in Room.
 - Legacy USDA catalog records are hidden from the selectable food catalog; existing diary and recipe data are preserved. Open Food Facts data are attributed and remain subject to the ODbL.
 
@@ -76,3 +76,15 @@ Open Food Facts is distributed under the Open Database License (ODbL). Morsi att
 - `docker compose down` preserves it.
 - Never use `docker compose down -v` unless you deliberately want to delete the database.
 - This version uses SQLAlchemy `create_all` for the first schema. A formal Alembic migration workflow is still needed before future schema changes.
+
+## Recover an existing Morsi account
+
+If the login rejects a password you believe is correct, do not delete the PostgreSQL volume or recreate the account database. First confirm that you are using the same email address used at registration. If the password still fails, reset only that account's password interactively:
+
+```bash
+cd server
+docker compose up -d --build api
+docker compose exec api python scripts/reset_account_password.py account@example.com
+```
+
+The script asks for the new password twice without displaying it, updates only the matching user's password hash, and leaves diary data and the PostgreSQL volume untouched. Replace the example email with the exact email used for the Morsi account. Never share the password or commit it to the repository.
