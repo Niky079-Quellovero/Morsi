@@ -334,11 +334,13 @@ fun EntryEditorSheet(
                         suggestion.localMatches.forEach { match ->
                             OutlinedButton(
                                 onClick = {
-                                    val matchedUnit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
+                                    val existingLocalFood = catalogFoods.firstOrNull { it.id == match.id }
+                                    val matchedUnit = existingLocalFood?.measurementUnit
+                                        ?: if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
                                     val source = runCatching { FoodDataSource.valueOf(match.dataSource) }
                                         .getOrDefault(if (match.isUserCreated) FoodDataSource.USER else FoodDataSource.SERVER)
                                     val now = System.currentTimeMillis()
-                                    selectedFood = Food(
+                                    selectedFood = existingLocalFood ?: Food(
                                         id = match.id,
                                         name = match.name,
                                         brand = match.brand,
