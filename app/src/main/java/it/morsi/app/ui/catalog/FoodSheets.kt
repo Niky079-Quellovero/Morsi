@@ -51,8 +51,6 @@ import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.components.labelRes
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.error
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.errorContainer
 import it.morsi.app.ui.theme.MorsiFavorite
 
 @OptIn(ExperimentalMaterial3Api::class)
