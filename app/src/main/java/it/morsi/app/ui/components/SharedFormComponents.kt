@@ -33,8 +33,6 @@ import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
 import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primaryContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
