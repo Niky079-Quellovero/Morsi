@@ -26,9 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import kotlin.math.roundToInt
 
 enum class StatisticsPeriod { DAY, MONTH, YEAR }
@@ -67,7 +67,7 @@ fun StatisticheScreen(
             modifier = Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Statistiche", style = MaterialTheme.typography.headlineLarge, color = MorsiTextPrimary)
+            Text("Statistiche", style = MaterialTheme.typography.headlineLarge, color = MaterialTheme.colorScheme.onSurface)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsPeriod.entries.forEach { period ->
                     Button(
@@ -76,7 +76,7 @@ fun StatisticheScreen(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (state.selectedPeriod == period) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                            contentColor = if (state.selectedPeriod == period) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
+                            contentColor = if (state.selectedPeriod == period) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         ),
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                     ) {
@@ -98,23 +98,23 @@ fun StatisticheScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
             ) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Valori registrati", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+                    Text("Valori registrati", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         "${state.totalCalories.roundToInt()} kcal",
                         style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text("Somma del periodo selezionato, senza obiettivi o giudizi.", style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text("Somma del periodo selezionato, senza obiettivi o giudizi.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         "${state.buckets.sumOf { it.recordedDays }} giorni con registrazioni nel periodo selezionato",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MorsiTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (state.totalCalories <= 0.0) {
                         Text(
                             "Nessuna registrazione in questo intervallo. Quando aggiungi pasti, qui compariranno i valori.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MorsiTextTertiary
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                         )
                     }
                     Row(
@@ -132,7 +132,7 @@ fun StatisticheScreen(
                                     Text(
                                         bucket.calories.roundToInt().toString(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = MorsiTextSecondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1
                                     )
                                 }
@@ -143,7 +143,7 @@ fun StatisticheScreen(
                                         .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
                                         .background(if (bucket.calories > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer)
                                 )
-                                Text(bucket.label, style = MaterialTheme.typography.labelSmall, color = MorsiTextSecondary, maxLines = 1)
+                                Text(bucket.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                             }
                         }
                     }
@@ -175,15 +175,15 @@ fun StatisticheScreen(
 @Composable
 private fun MacroSummary(label: String, grams: Double) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("${grams.roundToInt()} g", style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MorsiTextSecondary)
+        Text("${grams.roundToInt()} g", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
 private fun CountRow(label: String, count: Int) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MorsiTextSecondary)
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(count.toString(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
 }
