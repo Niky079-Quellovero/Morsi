@@ -342,6 +342,7 @@ fun RecipeEditorSheet(
                 initialIngredientNames.forEach { ingredientName ->
                     val normalized = ingredientName.trim()
                     val match = availableFoods.firstOrNull { it.name.equals(normalized, ignoreCase = true) }
+                        ?: availableFoods.firstOrNull { it.name.startsWith(normalized, ignoreCase = true) }
                     if (match != null && none { it.food.id == match.id }) {
                         val unit = if (match.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                         add(DraftIngredient(UUID.randomUUID().toString(), match, "", unit))
@@ -420,6 +421,14 @@ fun RecipeEditorSheet(
                 onValueChange = { description = it },
                 label = stringResource(R.string.recipes_description_label)
             )
+
+            if (initialIngredientNames.isNotEmpty()) {
+                Text(
+                    text = "Ingredienti suggeriti dall'AI: ${initialIngredientNames.joinToString(", ")}. Verifica gli alimenti e inserisci la quantità di ciascuno.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MorsiTextSecondary
+                )
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
