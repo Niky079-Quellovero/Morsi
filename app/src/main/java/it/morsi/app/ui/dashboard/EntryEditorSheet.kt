@@ -252,7 +252,8 @@ fun EntryEditorSheet(
             confirmButton = {
                 TextButton(onClick = {
                     val name = selectedRecipeName.trim()
-                    val ingredients = selectedAiFoods.values.mapNotNull { draft ->
+                    val selectedDrafts = if (selectedCatalogFoods.isNotEmpty()) selectedCatalogFoods.values else selectedAiFoods.values
+                    val ingredients = selectedDrafts.mapNotNull { draft ->
                         val quantity = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
                         val unit = if (draft.unit == MeasurementUnit.PIECE) MeasurementUnit.G else draft.unit
                         val normalizedQuantity = if (draft.unit == MeasurementUnit.PIECE) {
@@ -261,7 +262,7 @@ fun EntryEditorSheet(
                         } else quantity
                         IngredientInput(draft.food.id, normalizedQuantity, unit)
                     }
-                    if (name.isNotBlank() && ingredients.size == selectedAiFoods.size && ingredients.isNotEmpty()) {
+                    if (name.isNotBlank() && ingredients.size == selectedDrafts.size && ingredients.isNotEmpty()) {
                         onSaveAiRecipe(name, ingredients, mealType)
                         showSaveSelectedRecipe = false
                         onDismiss()
@@ -821,6 +822,14 @@ fun EntryEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Aggiungi selezionati") }
+                    OutlinedButton(
+                        onClick = {
+                            selectedRecipeName = "Nuova ricetta"
+                            showSaveSelectedRecipe = true
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Salva selezione come ricetta") }
                 }
             } else {
                 MorsiTextField(
