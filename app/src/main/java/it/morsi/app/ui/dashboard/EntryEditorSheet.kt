@@ -94,8 +94,7 @@ fun EntryEditorSheet(
         carbsPer100: Double,
         fatPer100: Double,
         baseUnit: MeasurementUnit,
-        saveToCatalog: Boolean,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult,
@@ -142,7 +141,7 @@ fun EntryEditorSheet(
     var fatText by remember(existingEntry) {
         mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.fatPer100) } ?: "0")
     }
-    var saveShortcut by remember { mutableStateOf(false) }
+    var saveAsFavorite by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var photoStatus by remember { mutableStateOf("") }
     var photoDishName by remember { mutableStateOf<String?>(null) }
@@ -276,7 +275,7 @@ fun EntryEditorSheet(
                             proteinText = suggestion.proteinPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
                             carbsText = suggestion.carbsPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
                             fatText = suggestion.fatPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            saveShortcut = false
+                            saveAsFavorite = false
                             errorMessage = null
                             photoStatus = if (suggestion.caloriesPer100 != null) {
                                 "Stima AI caricata: controlla i valori nutrizionali prima di aggiungere."
@@ -543,11 +542,11 @@ fun EntryEditorSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { saveShortcut = !saveShortcut }
+                            .clickable { saveAsFavorite = !saveAsFavorite }
                     ) {
                         Checkbox(
-                            checked = saveShortcut,
-                            onCheckedChange = { saveShortcut = it },
+                            checked = saveAsFavorite,
+                            onCheckedChange = { saveAsFavorite = it },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = MaterialTheme.colorScheme.primary,
                                 checkmarkColor = MaterialTheme.colorScheme.onPrimary,
@@ -606,7 +605,7 @@ fun EntryEditorSheet(
                                 errorMessage = errFood
                                 return@Button
                             }
-                            onSaveCatalogEntry(food, mealType, qty, selectedUnit, saveShortcut)
+                            onSaveCatalogEntry(food, mealType, qty, selectedUnit, saveAsFavorite)
                         } else {
                             val trimmedName = name.trim()
                             if (trimmedName.isEmpty()) {
@@ -632,8 +631,7 @@ fun EntryEditorSheet(
                                 carbs,
                                 fat,
                                 baseUnit,
-                                true,
-                                saveShortcut
+                                saveAsFavorite
                             )
                         }
                     },
