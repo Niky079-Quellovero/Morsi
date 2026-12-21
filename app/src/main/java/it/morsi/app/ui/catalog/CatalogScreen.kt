@@ -1,5 +1,7 @@
 package it.morsi.app.ui.catalog
 
+import androidx.compose.animation.animateContentSize
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -437,6 +439,7 @@ private fun FoodListCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .animateContentSize()
             .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
