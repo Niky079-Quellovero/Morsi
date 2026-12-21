@@ -117,6 +117,7 @@ def _parse_food_result(text: str) -> dict:
 def _enrich_packaged_foods(result: dict) -> dict:
     """Attach verified Open Food Facts matches to likely packaged products only."""
     for food in result.get("foods", []):
+        food.setdefault("catalog_matches", [])
         if food.get("identity_type") != "packaged":
             continue
         query = " ".join(part for part in (food.get("brand"), food.get("search_query"), food.get("name")) if part)
