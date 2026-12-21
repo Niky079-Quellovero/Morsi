@@ -606,7 +606,7 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
         '"description": string, "identity_type": "packaged"|"dish"|"ingredient", '
         '"brand": string|null, "search_query": string, '
         '"nutrition_per_100g": {"kcal": number, "protein_g": number, "carbs_g": number, "fat_g": number}|null, '
-        '"nutrition_confidence": number, "nutrition_note": string, '
+        '"nutrition_confidence": number, "nutrition_note": string, "grams_per_piece": number|null, '
         '"ingredients": [{"name": string, "confidence": number, "description": string}]}], '
         '"message": string}. Massimo 8 elementi e 20 ingredienti ciascuno.'
     )
