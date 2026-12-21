@@ -32,6 +32,12 @@ enum class AccentPalette {
     VIOLET
 }
 
+enum class ThemeMode {
+    SYSTEM,
+    DARK,
+    LIGHT
+}
+
 /**
  * Display units can be metric or US customary. Nutrition values remain stored
  * per 100 g or 100 ml; factorToBase converts the selected display unit to that base.
@@ -299,7 +305,8 @@ data class AppSettings(
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
     val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
     val measurementSystem: MeasurementSystem = MeasurementSystem.METRIC,
-    val accentPalette: AccentPalette = AccentPalette.SAGE
+    val accentPalette: AccentPalette = AccentPalette.SAGE,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM
 )
 
 @Immutable
