@@ -162,7 +162,8 @@ class DiaryViewModel(
     ) {
         viewModelScope.launch {
             // AI-discovered catalog matches must exist locally before the diary entry references them.
-            if (foodRepository.getFoodById(food.id) == null) {
+            val savedFood = foodRepository.getFoodById(food.id)
+            if (savedFood == null || savedFood.gramsPerPiece != food.gramsPerPiece) {
                 foodRepository.saveFood(food)
             }
             diaryRepository.addFoodToMeal(
