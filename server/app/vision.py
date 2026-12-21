@@ -83,6 +83,8 @@ def _parse_food_result(text: str) -> dict:
         cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
     result = json.loads(cleaned)
     raw_foods = result.get("foods", []) if isinstance(result, dict) else []
+    if not isinstance(raw_foods, list):
+        raw_foods = []
     foods = []
     for item in raw_foods[:8]:
         if not isinstance(item, dict):
@@ -95,7 +97,10 @@ def _parse_food_result(text: str) -> dict:
         except (TypeError, ValueError):
             confidence = 0.5
         ingredients = []
-        for ingredient in item.get("ingredients", [])[:20]:
+        raw_ingredients = item.get("ingredients", [])
+        if not isinstance(raw_ingredients, list):
+            raw_ingredients = []
+        for ingredient in raw_ingredients[:20]:
             if not isinstance(ingredient, dict):
                 continue
             ingredient_name = str(ingredient.get("name", "")).strip()[:100]
