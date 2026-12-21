@@ -27,7 +27,7 @@ def _decode_image(payload: FoodVisionRequest) -> bytes:
         raise HTTPException(status_code=422, detail="Immagine non valida.")
     if not image or len(image) > _MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="L'immagine supera il limite di 6 MB.")
-    signatures = {"image/jpeg": image.startswith(b"\\xff\\xd8\\xff"), "image/png": image.startswith(b"\\x89PNG\\r\\n\\x1a\\n"), "image/webp": image.startswith(b"RIFF") and image[8:12] == b"WEBP"}
+    signatures = {"image/jpeg": image.startswith(b"\xff\xd8\xff"), "image/png": image.startswith(b"\x89PNG\r\n\x1a\n"), "image/webp": image.startswith(b"RIFF") and image[8:12] == b"WEBP"}
     if not signatures[payload.mime_type]:
         raise HTTPException(status_code=415, detail="Il contenuto non corrisponde al formato dichiarato.")
     return image
