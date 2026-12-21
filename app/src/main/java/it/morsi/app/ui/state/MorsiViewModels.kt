@@ -17,6 +17,7 @@ import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
@@ -577,6 +578,10 @@ class SettingsStatsViewModel(
 
     fun setMeasurementSystem(system: it.morsi.app.domain.model.MeasurementSystem) {
         viewModelScope.launch { settingsRepository.setMeasurementSystem(system) }
+    }
+
+    fun setAccentPalette(palette: AccentPalette) {
+        viewModelScope.launch { settingsRepository.setAccentPalette(palette) }
     }
 
     fun loadSampleCatalog() {
