@@ -51,8 +51,8 @@ import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.components.labelRes
-import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MorsiDangerContainer
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.error
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.errorContainer
 import it.morsi.app.ui.theme.MorsiFavorite
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -192,7 +192,7 @@ fun FoodDetailSheet(
             )
 
             if (errorMessage != null) {
-                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MorsiDanger)
+                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
 
             Button(
@@ -262,10 +262,10 @@ fun FoodDetailSheet(
                 OutlinedButton(
                     onClick = { showDeleteConfirm = true },
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.45f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MorsiDangerContainer,
-                        contentColor = MorsiDanger
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.error
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
@@ -292,7 +292,7 @@ fun FoodDetailSheet(
                     showDeleteConfirm = false
                     onDelete(food)
                 }) {
-                    Text(stringResource(R.string.action_delete), color = MorsiDanger)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -471,7 +471,7 @@ fun FoodEditorSheet(
             }
 
             if (errorMessage != null) {
-                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MorsiDanger)
+                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
 
             Button(
