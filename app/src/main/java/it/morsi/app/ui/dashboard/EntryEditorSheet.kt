@@ -66,8 +66,8 @@ import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
-import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MorsiDangerContainer
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.error
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.errorContainer
 import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.FoodVisionSuggestion
 import kotlinx.coroutines.launch
@@ -569,7 +569,7 @@ fun EntryEditorSheet(
                 Text(
                     text = errorMessage!!,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiDanger
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -581,10 +581,10 @@ fun EntryEditorSheet(
                     OutlinedButton(
                         onClick = { onDeleteEntry(existingEntry.id) },
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MorsiDangerContainer,
-                            contentColor = MorsiDanger
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
                         Icon(
