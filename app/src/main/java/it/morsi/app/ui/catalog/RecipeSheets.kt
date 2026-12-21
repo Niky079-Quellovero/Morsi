@@ -312,11 +312,13 @@ fun RecipeEditorSheet(
     defaultSolidUnit: it.morsi.app.domain.model.MeasurementUnit,
     defaultLiquidUnit: it.morsi.app.domain.model.MeasurementUnit,
     measurementSystem: MeasurementSystem,
+    initialName: String? = null,
+    initialIngredientNames: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (existingId: String?, name: String, description: String?, ingredients: List<IngredientInput>) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var name by remember(existingRecipe) { mutableStateOf(existingRecipe?.name ?: "") }
+    var name by remember(existingRecipe, initialName) { mutableStateOf(existingRecipe?.name ?: initialName.orEmpty()) }
     var description by remember(existingRecipe) { mutableStateOf(existingRecipe?.description ?: "") }
     val foodsById = remember(availableFoods) { availableFoods.associateBy { it.id } }
 
@@ -335,6 +337,16 @@ fun RecipeEditorSheet(
                         unit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
                     )
                 )
+            }
+            if (existingRecipe == null) {
+                initialIngredientNames.forEach { ingredientName ->
+                    val normalized = ingredientName.trim()
+                    val match = availableFoods.firstOrNull { it.name.equals(normalized, ignoreCase = true) }
+                    if (match != null && none { it.food.id == match.id }) {
+                        val unit = if (match.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
+                        add(DraftIngredient(UUID.randomUUID().toString(), match, "", unit))
+                    }
+                }
             }
         }
     }
