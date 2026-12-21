@@ -309,6 +309,9 @@ fun EntryEditorSheet(
                             } else {
                                 Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                             }
+                            if (suggestion.nutritionConfidence > 0f) {
+                                Text("Attendibilità stimata: " + (suggestion.nutritionConfidence * 100).toInt() + "%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             if (suggestion.nutritionNote.isNotBlank()) {
                                 Text(suggestion.nutritionNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
