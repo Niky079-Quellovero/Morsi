@@ -69,7 +69,6 @@ data class CatalogUiState(
     val onlyFavorites: Boolean = false,
     val foods: List<Food> = emptyList(),
     val allFoodsForRecipes: List<Food> = emptyList(),
-    val recentFoods: List<Food> = emptyList(),
     val favoriteFoods: List<Food> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
     val sampleFoodCount: Int = 0,
@@ -183,15 +182,6 @@ fun AlimentiScreen(
                         }
                     }
 
-                    if (state.searchQuery.isBlank() && state.recentFoods.isNotEmpty()) {
-                        item(key = "recent_foods_title") {
-                            Text("Inseriti di recente", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
-                        }
-                        items(state.recentFoods, key = { "recent-${it.id}" }) { food ->
-                            FoodListCard(food = food, onClick = { detailFood = food }, onToggleFavorite = { onToggleFavorite(food) })
-                        }
-                    }
-
                     if (state.searchQuery.isBlank() && state.favoriteFoods.isNotEmpty()) {
                         item(key = "favorite_foods_title") {
                             Text("Preferiti", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
@@ -201,7 +191,7 @@ fun AlimentiScreen(
                         }
                     }
 
-                    if (state.foods.isEmpty() && state.recentFoods.isEmpty() && state.favoriteFoods.isEmpty()) {
+                    if (state.foods.isEmpty() && state.favoriteFoods.isEmpty()) {
                         item(key = "foods_empty") {
                             EmptyCatalogCard(
                                 title = stringResource(
@@ -230,7 +220,7 @@ fun AlimentiScreen(
                             )
                         }
                     } else {
-                        items(state.foods.filterNot { state.searchQuery.isBlank() && (it.id in state.recentFoods.map(Food::id) || it.id in state.favoriteFoods.map(Food::id)) }, key = { it.id }) { food ->
+                        items(state.foods.filterNot { state.searchQuery.isBlank() && it.id in state.favoriteFoods.map(Food::id) }, key = { it.id }) { food ->
                             FoodListCard(
                                 food = food,
                                 onClick = { detailFood = food },
