@@ -462,8 +462,8 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         logger.warning("Gemini response could not be parsed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Gemini ha restituito una risposta non leggibile. Riprova con un'altra foto.") from None
-    _estimate_missing_nutrition(parsed, api_key)
     parsed = _match_local_catalog(parsed, payload.local_catalog)
+    _estimate_missing_nutrition(parsed, api_key)
     for food in parsed.get("foods", []):
         if food.get("identity_type") == "packaged":
             _search_packaged_product(food, api_key)
