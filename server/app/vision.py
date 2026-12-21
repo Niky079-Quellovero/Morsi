@@ -163,8 +163,11 @@ def _estimate_missing_nutrition(result: dict, api_key: str) -> None:
         for estimate in estimates.get("foods", []) if isinstance(estimates, dict) else []:
             if not isinstance(estimate, dict):
                 continue
-            index = estimate.get("index")
-            if not isinstance(index, int) or index < 0 or index >= len(result.get("foods", [])):
+            raw_index = estimate.get("index")
+            if not isinstance(raw_index, (int, float)) or int(raw_index) != raw_index:
+                continue
+            index = int(raw_index)
+            if index < 0 or index >= len(result.get("foods", [])):
                 continue
             nutrition = estimate.get("nutrition_per_100g")
             if not isinstance(nutrition, dict):
@@ -433,6 +436,19 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
         '"ingredients": [{"name": string, "confidence": number, "description": string}]}], '
         '"message": string}. Massimo 8 elementi e 20 ingredienti ciascuno.'
     )
+    if payload.local_catalog:
+        catalog_lines = [
+            f"- {item.name}" + (f" | marca: {item.brand}" if item.brand else "")
+            + (" | alimento creato da te" if item.is_user_created else " | voce gia salvata")
+            for item in payload.local_catalog[:250]
+        ]
+        prompt += (
+            "\\n\\nCATALOGO LOCALE DA CONFRONTARE PRIMA DI QUALSIASI RICERCA ESTERNA:\\n"
+            + "\\n".join(catalog_lines)
+            + "\\nSe riconosci con buona sicurezza uno degli alimenti elencati, usa il suo nome esatto. "
+              "Dai priorita alle voci create dall'utente. Non scegliere una voce solo per somiglianza vaga: "
+              "se non corrisponde davvero a cio che si vede, mantieni una nuova identificazione."
+        )
     request_body = {
         "contents": [{"parts": [
             {"text": prompt},
