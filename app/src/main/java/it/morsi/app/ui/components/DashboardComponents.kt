@@ -50,6 +50,7 @@ import it.morsi.app.domain.model.MacroEnergyShare
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
+import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
@@ -747,6 +748,7 @@ fun SampleTag(modifier: Modifier = Modifier) {
 @Composable
 fun QuickAddSection(
     frequentFoods: List<FrequentFood>,
+    frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
     templates: List<MealTemplate>,
     onFrequentClick: (FrequentFood) -> Unit,
     onTemplateClick: (MealTemplate) -> Unit,
@@ -790,7 +792,7 @@ fun QuickAddSection(
                 )
             }
 
-            if (frequentFoods.isEmpty() && templates.isEmpty()) {
+            if (frequentFoods.isEmpty() && frequentFoodsByMeal.values.all { it.isEmpty() } && templates.isEmpty()) {
                 Text(
                     text = stringResource(R.string.quick_add_empty),
                     style = MaterialTheme.typography.bodySmall,
@@ -814,13 +816,30 @@ fun QuickAddSection(
                     }
                 }
 
-                if (frequentFoods.isNotEmpty()) {
+                val mealSections = listOf(
+                    MealType.COLAZIONE to "Colazione",
+                    MealType.PRANZO to "Pranzo",
+                    MealType.CENA to "Cena"
+                ).filter { frequentFoodsByMeal[it.first].orEmpty().isNotEmpty() }
+
+                if (mealSections.isNotEmpty()) {
                     if (templates.isNotEmpty()) {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant
-                        )
+                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
                     }
+                    Text(
+                        text = "Più aggiunti per pasto",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MorsiTextSecondary
+                    )
+                    mealSections.forEach { (meal, title) ->
+                        Text(title, style = MaterialTheme.typography.labelLarge, color = MorsiTextPrimary)
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            frequentFoodsByMeal[meal].orEmpty().forEach { item ->
+                                QuickFrequentRow(item = item, onAdd = { onFrequentClick(item) })
+                            }
+                        }
+                    }
+                } else if (frequentFoods.isNotEmpty()) {
                     Text(
                         text = stringResource(R.string.quick_add_frequent),
                         style = MaterialTheme.typography.labelMedium,
@@ -828,10 +847,7 @@ fun QuickAddSection(
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         frequentFoods.forEach { item ->
-                            QuickFrequentRow(
-                                item = item,
-                                onAdd = { onFrequentClick(item) }
-                            )
+                            QuickFrequentRow(item = item, onAdd = { onFrequentClick(item) })
                         }
                     }
                 }
