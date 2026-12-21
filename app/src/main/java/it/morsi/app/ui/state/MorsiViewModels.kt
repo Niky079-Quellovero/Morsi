@@ -216,7 +216,7 @@ class DiaryViewModel(
             val now = System.currentTimeMillis()
             var linkedFoodId = existingEntry?.foodId
 
-            if (existingEntry == null && (saveToCatalog || saveShortcut)) {
+            if (existingEntry == null) {
                 val createdFood = foodRepository.saveFood(
                     Food(
                         id = UUID.randomUUID().toString(),
@@ -229,16 +229,15 @@ class DiaryViewModel(
                         measurementUnit = baseUnit,
                         dataSource = FoodDataSource.USER,
                         isUserCreated = true,
-                        isFavorite = false,
+                        isFavorite = saveShortcut,
                         createdAt = now,
                         updatedAt = now,
                         syncStatus = SyncStatus.LOCAL_ONLY
                     )
                 )
                 linkedFoodId = createdFood.id
-                if (saveShortcut) {
-                    templateRepository.saveFoodShortcut(createdFood, quantity, unit)
-                }
+                // Every manual food is saved to the local catalog. The optional star marks it as a favorite.
+
             }
 
             val entry = MealEntry(
