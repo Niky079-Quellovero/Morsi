@@ -177,6 +177,7 @@ fun EntryEditorSheet(
         if (bitmap == null) {
             photoStatus = "Foto non acquisita."
             photoSuggestions = emptyList()
+            selectedAiFoods = emptyMap()
             photoDishName = null
             return
         }
@@ -184,6 +185,7 @@ fun EntryEditorSheet(
             photoBusy = true
             photoStatus = "Analisi AI in corso…"
             photoSuggestions = emptyList()
+            selectedAiFoods = emptyMap()
             photoDishName = null
             try {
                 val result = onAnalyzePhoto(bitmap, catalogFoods)
@@ -464,6 +466,11 @@ fun EntryEditorSheet(
                                         )
                                     }
                                     if (candidateFood.measurementUnit.baseDimension == UnitDimension.MASS) {
+                                        Text(
+                                            if (draft.gramsPerPieceText.isBlank()) "Peso unitario non disponibile: puoi inserirlo se lo conosci o usare una stima." else "Peso di un pezzo modificabile (g).",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                         MorsiTextField(
                                             value = draft.gramsPerPieceText,
                                             onValueChange = { value ->
@@ -505,6 +512,21 @@ fun EntryEditorSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                        if (suggestion.caloriesPer100 == null || suggestion.proteinPer100 == null || suggestion.carbsPer100 == null || suggestion.fatPer100 == null) {
+                            TextButton(onClick = {
+                                name = suggestion.name
+                                modeIndex = 1
+                                selectedFood = null
+                                quantityText = "100"
+                                selectedUnit = MeasurementUnit.G
+                                baseUnit = MeasurementUnit.G
+                                caloriesText = suggestion.caloriesPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                proteinText = suggestion.proteinPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                carbsText = suggestion.carbsPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                fatText = suggestion.fatPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                photoStatus = "Inserimento manuale: completa i valori nutrizionali prima di salvare."
+                            }) { Text("Completa manualmente") }
+                        }
                         TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
                             Text("Crea ricetta con quantità per ingrediente")
                         }
@@ -512,17 +534,18 @@ fun EntryEditorSheet(
                     if (selectedAiFoods.isNotEmpty()) {
                         Button(
                             onClick = {
-                                val validDrafts = selectedAiFoods.values.mapNotNull { draft ->
-                                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
-                                    val gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
-                                    if (draft.unit == MeasurementUnit.PIECE && gramsPerPiece == null) return@mapNotNull null
-                                    Triple(draft.food.copy(gramsPerPiece = gramsPerPiece), qty, draft.unit)
+                                val valid = selectedAiFoods.values.all { draft ->
+                                    NutritionCalculator.parsePositiveQuantity(draft.quantityText) != null &&
+                                        (draft.unit != MeasurementUnit.PIECE ||
+                                            (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
                                 }
-                                if (validDrafts.isEmpty()) {
-                                    errorMessage = errQty
+                                if (!valid) {
+                                    errorMessage = "Controlla tutte le quantità e il peso per pezzo."
                                 } else {
-                                    validDrafts.forEach { (food, qty, unit) ->
-                                        onSaveCatalogEntry(food, mealType, qty, unit, false)
+                                    selectedAiFoods.values.forEach { draft ->
+                                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!
+                                        val gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                                        onSaveCatalogEntry(draft.food.copy(gramsPerPiece = gramsPerPiece), mealType, qty, draft.unit, false)
                                     }
                                 }
                             },
