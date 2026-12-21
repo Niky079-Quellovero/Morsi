@@ -374,6 +374,9 @@ fun FoodEditorSheet(
     var fatText by remember(existingFood) {
         mutableStateOf(existingFood?.let { NutritionCalculator.formatEditableNumber(it.fatPer100) } ?: "0")
     }
+    var gramsPerPieceText by remember(existingFood) {
+        mutableStateOf(existingFood?.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty())
+    }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val errName = stringResource(R.string.error_name_required)
@@ -511,6 +514,17 @@ fun FoodEditorSheet(
                 )
             }
 
+            MorsiTextField(
+                value = gramsPerPieceText,
+                onValueChange = {
+                    gramsPerPieceText = it
+                    errorMessage = null
+                },
+                label = "Peso per pezzo (opzionale)",
+                suffix = "g",
+                keyboardType = KeyboardType.Decimal
+            )
+
             if (errorMessage != null) {
                 Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
@@ -528,6 +542,12 @@ fun FoodEditorSheet(
                     val f = NutritionCalculator.parseNonNegativeDecimal(fatText)
                     if (kcal == null || p == null || c == null || f == null) {
                         errorMessage = errNum
+                        return@Button
+                    }
+                    val gramsPerPiece = if (gramsPerPieceText.isBlank()) null
+                        else NutritionCalculator.parsePositiveQuantity(gramsPerPieceText)?.takeIf { it <= 100000.0 }
+                    if (gramsPerPieceText.isNotBlank() && gramsPerPiece == null) {
+                        errorMessage = "Inserisci un peso per pezzo valido in grammi."
                         return@Button
                     }
                     val now = System.currentTimeMillis()
@@ -553,7 +573,7 @@ fun FoodEditorSheet(
                             isFavorite = existingFood?.isFavorite ?: false,
                             createdAt = existingFood?.createdAt ?: now,
                             updatedAt = now,
-                            gramsPerPiece = existingFood?.gramsPerPiece
+                            gramsPerPiece = gramsPerPiece
                         )
                     )
                 },
