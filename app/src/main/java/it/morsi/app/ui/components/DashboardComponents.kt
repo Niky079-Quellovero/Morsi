@@ -543,6 +543,7 @@ fun MealSectionCard(
     var expanded by remember(mealType) { mutableStateOf(false) }
     val totalCalories = entries.sumOf { it.nutrition.calories }
     val kcalLabel = stringResource(R.string.unit_kcal)
+    val haptic = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier.fillMaxWidth().animateContentSize(),
