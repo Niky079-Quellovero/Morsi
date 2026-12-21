@@ -176,9 +176,9 @@ fun MorsiApp(container: AppContainer) {
                         diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveShortcut)
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
-                    onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut ->
+                    onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite ->
                         diaryViewModel.saveManualEntry(
-                            existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut
+                            existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite
                         )
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
