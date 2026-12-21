@@ -75,3 +75,36 @@ def test_open_food_facts_rejects_non_italian_and_incomplete_products():
 
     assert normalize_product(foreign) is None
     assert normalize_product(incomplete) is None
+
+
+
+def test_open_food_facts_keeps_italian_name_even_without_italy_country_tag():
+    from app.open_food_facts import normalize_product
+
+    product = normalize_product({
+        "code": "fresh-banana",
+        "product_name": "Banana",
+        "product_name_it": "Banana",
+        "countries_tags": ["en:ecuador"],
+        "nutriments": {
+            "energy-kcal_100g": 89,
+            "proteins_100g": 1.1,
+            "carbohydrates_100g": 22.8,
+            "fat_100g": 0.3,
+        },
+    })
+
+    assert product is not None
+    assert product["name"] == "Banana"
+    assert product["id"] == "off:fresh-banana"
+
+
+def test_food_search_endpoint_uses_open_food_facts(monkeypatch):
+    from app import main
+
+    expected = [{"id": "off:1", "name": "Banana"}]
+    monkeypatch.setattr(main, "search_open_food_facts", lambda query, limit: expected)
+
+    result = main.search_foods(q="banana", limit=10)
+
+    assert result == expected
