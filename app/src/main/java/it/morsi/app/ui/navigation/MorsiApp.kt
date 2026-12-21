@@ -141,11 +141,11 @@ fun MorsiApp(container: AppContainer) {
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MorsiSage,
-                                selectedTextColor = MorsiSage,
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
                                 unselectedIconColor = MorsiTextTertiary,
                                 unselectedTextColor = MorsiTextTertiary,
-                                indicatorColor = MorsiSageContainer
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer
                             )
                         )
                     }
