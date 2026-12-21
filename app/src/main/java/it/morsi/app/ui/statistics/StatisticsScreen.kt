@@ -466,7 +466,8 @@ private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Mo
                     maxLines = 1
                 )
             }
-        }    }
+        }
+    }
 }
 
 @Composable
