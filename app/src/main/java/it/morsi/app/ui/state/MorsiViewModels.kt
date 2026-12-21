@@ -31,6 +31,7 @@ import it.morsi.app.ui.catalog.CatalogUiState
 import it.morsi.app.ui.dashboard.DiaryUiState
 import it.morsi.app.ui.settings.SettingsUiState
 import it.morsi.app.ui.statistics.StatisticsPeriod
+import it.morsi.app.ui.statistics.FoodStatistic
 import it.morsi.app.ui.statistics.StatisticsUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -496,12 +497,29 @@ class SettingsStatsViewModel(
                 recordedDays = matching.map { entry -> entry.date }.distinct().size
             )
         }
+        val selectedEntries = entries.filter { entry ->
+            when (period) {
+                StatisticsPeriod.DAY -> entry.date.toString() in keys
+                StatisticsPeriod.MONTH -> YearMonth.from(entry.date).toString() in keys
+                StatisticsPeriod.YEAR -> entry.date.year.toString() in keys
+            }
+        }
+        val topFoods = selectedEntries
+            .groupBy { it.displayName.trim().ifBlank { "Alimento senza nome" } }
+            .map { (name, foodEntries) ->
+                FoodStatistic(name, foodEntries.sumOf { it.nutrition.calories })
+            }
+            .filter { it.calories > 0.0 }
+            .sortedByDescending { it.calories }
+            .take(5)
+
         return StatisticsUiState(
             recordedDaysCount = days,
             savedFoodsCount = foods,
             savedRecipesCount = recipes,
             selectedPeriod = period,
-            buckets = buckets
+            buckets = buckets,
+            topFoods = topFoods
         )
     }
 
