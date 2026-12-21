@@ -319,6 +319,7 @@ def test_packaged_catalog_enrichment_rejects_unrelated_generic_matches(monkeypat
 
     monkeypatch.setattr(vision, "search_open_food_facts", lambda query, limit: [
         {"id": "off:nutella", "name": "Nutella Biscuits", "brand": "Nutella"},
+        {"id": "off:spread", "name": "Nutella crema spalmabile", "brand": "Nutella"},
         {"id": "off:generic", "name": "Biscotti al cacao", "brand": "Marca generica"},
     ])
     result = {"foods": [{
