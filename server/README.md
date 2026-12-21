@@ -1,6 +1,6 @@
 # Morsi 0.5.0
 
-Morsi 0.5 adds an Open Food Facts-backed Italian-market catalog search, composite-dish photo recognition, and Android appearance customization. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
+Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language preference, composite-dish photo recognition, and a user-selectable accent palette. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
 
 ## Included
 
@@ -33,7 +33,7 @@ nano .env
 Add the generated value as:
 
 ```dotenv
-MORSI_JWT_SECRET=paste-the-generated-random-value-here\nGEMINI_API_KEY=paste-your-Google-AI-Studio-key-here\nGEMINI_MODEL=gemini-2.5-flash-lite
+MORSI_JWT_SECRET=paste-the-generated-random-value-here\nGEMINI_API_KEY=paste-your-Google-AI-Studio-key-here\nGEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
 Never commit `.env`, the generated secret, or database credentials.
@@ -51,7 +51,7 @@ The Compose host binding is `127.0.0.1:8085` to container port `8000`, matching 
 
 ## Food catalog
 
-The public catalog endpoint searches Open Food Facts in real time. It does not bulk-download or mirror the full database. Search results are filtered to products tagged for Italy and prefer Italian-language names. The Android client caches results selected from search locally in Room.
+The public catalog endpoint searches Open Food Facts in real time. It does not bulk-download or mirror the full database. Search prefers Italian-language product names and keeps products tagged for Italy as well as common foods with an explicit Italian name, even when their country tag reflects their origin. The Android client caches results selected from search locally in Room.
 
 Open Food Facts is distributed under the Open Database License (ODbL). Morsi attributes the source and does not redistribute a bulk copy of the database. See [Open Food Facts](https://world.openfoodfacts.org/) for database and attribution details.
 
@@ -62,7 +62,7 @@ Open Food Facts is distributed under the Open Database License (ODbL). Morsi att
 - Access tokens expire after one hour. Refresh-token rotation, email verification, password reset, and account deletion are not implemented yet.
 - The account API should be treated as an initial self-hosted implementation, not a fully audited production identity service.
 - Photo analysis requires `GEMINI_API_KEY` in the server's private `.env`. It uses the Gemini Developer API free tier when the Google project is eligible and within quota; free-tier availability and limits are controlled by Google and are not guaranteed. On the free tier, Google may use submitted content to improve its products. Do not send photos containing faces, private documents, or other sensitive material. Morsi forwards the image transiently and does not save it.\n- Photo analysis identifies visible foods only. It never invents grams, portions, calories, or macros. The user must confirm the food and choose the matching catalog entry; quantity remains a manual input.
-- Open Food Facts is not bulk-merged into this catalog yet: its ODbL share-alike conditions require a separate licensing and database-distribution decision. CREA tables are accessible online, but their reuse terms and a reliable bulk export need verification before importing them.
+- Open Food Facts is queried live through its public API. Morsi attributes the source and does not redistribute a bulk copy of the database. CREA is not currently integrated.
 - No nutritional value is inferred by the photo feature or invented by the app. Imported values retain their source identifiers.
 
 ## Data sources and attribution
