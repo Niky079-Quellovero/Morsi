@@ -288,6 +288,7 @@ fun DiarioScreen(
             initialMealType = targetMeal,
             existingEntry = editingEntry,
             catalogFoods = state.catalogFoods,
+            recentFoods = state.frequentFoods.sortedByDescending { it.lastUsedAt }.map { it.food }.distinctBy { it.id }.take(6),
             defaultSolidUnit = state.defaultSolidUnit,
             defaultLiquidUnit = state.defaultLiquidUnit,
             measurementSystem = state.measurementSystem,
