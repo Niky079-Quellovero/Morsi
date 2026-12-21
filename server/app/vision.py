@@ -443,9 +443,9 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
             for item in payload.local_catalog[:250]
         ]
         prompt += (
-            "\\n\\nCATALOGO LOCALE DA CONFRONTARE PRIMA DI QUALSIASI RICERCA ESTERNA:\\n"
-            + "\\n".join(catalog_lines)
-            + "\\nSe riconosci con buona sicurezza uno degli alimenti elencati, usa il suo nome esatto. "
+            "\n\nCATALOGO LOCALE DA CONFRONTARE PRIMA DI QUALSIASI RICERCA ESTERNA:\n"
+            + "\n".join(catalog_lines)
+            + "\nSe riconosci con buona sicurezza uno degli alimenti elencati, usa il suo nome esatto. "
               "Dai priorita alle voci create dall'utente. Non scegliere una voce solo per somiglianza vaga: "
               "se non corrisponde davvero a cio che si vede, mantieni una nuova identificazione."
         )
