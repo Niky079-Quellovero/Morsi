@@ -211,8 +211,7 @@ class DiaryViewModel(
         carbsPer100: Double,
         fatPer100: Double,
         baseUnit: MeasurementUnit,
-        saveToCatalog: Boolean,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
@@ -231,7 +230,7 @@ class DiaryViewModel(
                         measurementUnit = baseUnit,
                         dataSource = FoodDataSource.USER,
                         isUserCreated = true,
-                        isFavorite = saveShortcut,
+                        isFavorite = saveAsFavorite,
                         createdAt = now,
                         updatedAt = now,
                         syncStatus = SyncStatus.LOCAL_ONLY
