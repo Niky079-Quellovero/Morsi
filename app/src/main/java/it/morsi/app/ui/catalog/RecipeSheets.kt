@@ -62,8 +62,8 @@ import it.morsi.app.ui.components.MorsiIcons
 import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.UnitChipSelector
-import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MorsiDangerContainer
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.error
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.errorContainer
 import it.morsi.app.ui.theme.MorsiOnSage
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
@@ -210,7 +210,7 @@ fun RecipeDetailSheet(
             )
 
             if (errorMessage != null) {
-                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MorsiDanger)
+                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
 
             Button(
@@ -265,10 +265,10 @@ fun RecipeDetailSheet(
                 OutlinedButton(
                     onClick = { showDeleteConfirm = true },
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.45f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f)),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MorsiDangerContainer,
-                        contentColor = MorsiDanger
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.error
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
@@ -289,7 +289,7 @@ fun RecipeDetailSheet(
                     showDeleteConfirm = false
                     onDelete(recipe)
                 }) {
-                    Text(stringResource(R.string.action_delete), color = MorsiDanger)
+                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -616,7 +616,7 @@ fun RecipeEditorSheet(
             }
 
             if (errorMessage != null) {
-                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MorsiDanger)
+                Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
 
             Button(
