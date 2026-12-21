@@ -33,7 +33,7 @@ def readiness_check() -> dict[str, str]:
     return {"status": "ready", "database": "connected"}
 
 
-_HIDDEN_CATALOG_TERMS = ("baby food", "babyfood", "infant", "toddler", "pediatric", "baby formula", "infant formula", "junior", "stage 1", "stage 2")
+_HIDDEN_CATALOG_TERMS = ("baby", "baby food", "babyfood", "infant", "toddler", "pediatric", "baby formula", "infant formula", "junior", "stage 1", "stage 2")
 
 
 @app.get("/api/v1/foods/search", tags=["foods"])
