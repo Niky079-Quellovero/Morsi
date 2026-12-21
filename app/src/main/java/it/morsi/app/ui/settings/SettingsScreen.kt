@@ -36,7 +36,7 @@ import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
-import it.morsi.app.ui.theme.MorsiSage
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -90,7 +90,7 @@ fun ImpostazioniScreen(
                             onClick = { onSelectMeasurementSystem(MeasurementSystem.METRIC) },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MorsiSage else MaterialTheme.colorScheme.surfaceVariant,
+                                containerColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                 contentColor = if (state.settings.measurementSystem == MeasurementSystem.METRIC) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
                             )
                         ) { Text(stringResource(R.string.settings_metric)) }
@@ -98,7 +98,7 @@ fun ImpostazioniScreen(
                             onClick = { onSelectMeasurementSystem(MeasurementSystem.US_CUSTOMARY) },
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MorsiSage else MaterialTheme.colorScheme.surfaceVariant,
+                                containerColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
                                 contentColor = if (state.settings.measurementSystem == MeasurementSystem.US_CUSTOMARY) MaterialTheme.colorScheme.onPrimary else MorsiTextSecondary
                             )
                         ) { Text(stringResource(R.string.settings_us_customary)) }
@@ -187,7 +187,7 @@ fun ImpostazioniScreen(
                         Button(
                             onClick = onTestServerConnection,
                             enabled = !state.serverChecking && state.serverUrl.isNotBlank(),
-                            colors = ButtonDefaults.buttonColors(containerColor = MorsiSage)
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             if (state.serverChecking) CircularProgressIndicator()
                             else Text(stringResource(R.string.settings_server_test))
@@ -195,7 +195,7 @@ fun ImpostazioniScreen(
                         Text(
                             state.serverStatus,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (state.serverConnected) MorsiSage else MorsiTextTertiary,
+                            color = if (state.serverConnected) MaterialTheme.colorScheme.primary else MorsiTextTertiary,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -211,7 +211,7 @@ fun ImpostazioniScreen(
                     )
                     if (state.accountLoggedIn) {
                         Text(state.accountEmail, style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
-                        Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MorsiSage)
+                        Text(state.accountStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         OutlinedButton(onClick = onLogoutAccount, enabled = !state.accountBusy) {
                             Text(stringResource(R.string.settings_account_logout))
                         }
@@ -236,7 +236,7 @@ fun ImpostazioniScreen(
                             Button(
                                 onClick = onLoginAccount,
                                 enabled = !state.accountBusy && state.accountEmail.isNotBlank() && state.accountPassword.length >= 10,
-                                colors = ButtonDefaults.buttonColors(containerColor = MorsiSage)
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                             ) { Text(stringResource(R.string.settings_account_login)) }
                             OutlinedButton(
                                 onClick = onRegisterAccount,
@@ -259,8 +259,8 @@ fun ImpostazioniScreen(
                         color = MorsiTextTertiary
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(onClick = onLoadSampleCatalog, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.45f))) {
-                            Text(stringResource(R.string.foods_load_sample), style = MaterialTheme.typography.labelMedium, color = MorsiSage)
+                        OutlinedButton(onClick = onLoadSampleCatalog, shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f))) {
+                            Text(stringResource(R.string.foods_load_sample), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                         }
                         if (state.sampleFoodCount > 0) {
                             OutlinedButton(
@@ -279,7 +279,7 @@ fun ImpostazioniScreen(
                 SettingsSectionCard(title = stringResource(R.string.settings_section_info)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.settings_app_info_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
-                        Text(stringResource(R.string.app_version_label), style = MaterialTheme.typography.bodySmall, color = MorsiSage)
+                        Text(stringResource(R.string.app_version_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                     Text(stringResource(R.string.settings_app_info_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
                 }
