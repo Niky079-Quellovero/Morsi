@@ -751,7 +751,8 @@ fun EntryEditorSheet(
                     modifier = Modifier.weight(1f)
                 )
                 UnitChipSelector(
-                    units = NutritionCalculator.compatibleUnits(baseUnit, measurementSystem),
+                    units = NutritionCalculator.compatibleUnits(baseUnit, measurementSystem) +
+                        if ((selectedFood?.gramsPerPiece ?: existingEntry?.gramsPerPiece ?: 0.0) > 0.0) listOf(MeasurementUnit.PIECE) else emptyList(),
                     selectedUnit = selectedUnit,
                     onSelect = { selectedUnit = it }
                 )
