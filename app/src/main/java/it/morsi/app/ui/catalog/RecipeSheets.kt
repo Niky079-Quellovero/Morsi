@@ -664,6 +664,8 @@ fun RecipeEditorSheet(
         }
     }
 
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeIngredientsSheet(
@@ -728,4 +730,3 @@ fun RecipeIngredientsSheet(
     }
 }
 
-}
