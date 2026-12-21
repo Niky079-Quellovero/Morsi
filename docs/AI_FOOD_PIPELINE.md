@@ -1,15 +1,15 @@
 # Morsi food recognition pipeline
 
-## 0.5.8 Alfa: staged recognition, catalog matching and nutrition estimates
+## 0.5.8 Alpha: staged recognition, catalog matching and nutrition estimates
 
 The photo workflow follows this order:
 
-1. Analyze the image and identify the complete food, its visible brand/variant where possible, and whether it is a packaged commercial product, a prepared dish, or a single ingredient.
-2. Compare the identified food with the device's local catalog first. User-created foods are ranked ahead of other locally cached catalog entries. A likely match is presented for confirmation; a match is never silently substituted.
-3. For packaged products only, use Gemini with Google Search grounding to verify the exact commercial identity and variant. Generic prepared dishes such as pasta with tomato or a homemade chicken burger do not trigger commercial web searches.
+1. Analyze the image and identify the complete food, visible brand/variant, and whether it is a packaged commercial product, a prepared dish, or a single ingredient.
+2. Run a second multimodal pass over the same photo and the local catalog snapshot. Gemini must return the exact candidate ID only when the photo supports that match. User-created foods have priority. A confirmed match reuses its local nutrition values and skips external lookup.
+3. For foods without a local match, packaged products only proceed to Google Search grounding. The search call uses the dedicated `GEMINI_SEARCH_MODEL` (default `gemini-3.8-flash`); the visual/nutrition model remains `GEMINI_MODEL` (default `gemini-3.5-flash`). A result is not called web-verified unless Google grounding metadata and sources are returned. Generic prepared dishes do not trigger commercial web searches.
 4. Search Open Food Facts using the verified commercial name and brand. Accept a catalog result only when the identity is consistent; a similar generic product is not proof of an exact match.
-5. If no trustworthy catalog match exists, keep the recognized food name and provide an indicative per-100 g estimate for calories, protein, carbohydrate and fat. Estimates must include confidence and a note describing assumptions.
-6. When the user saves the new manual food/diary entry, the food is stored in the local catalog so later photos can match it before external lookup.
+5. If no trustworthy catalog match exists, request an indicative per-100 g estimate for calories, protein, carbohydrate and fat. A dedicated second estimate pass runs if the visual response omitted any macro.
+6. When the user confirms and saves a new manual food/diary entry, the food is stored in the local catalog so later photos can match it before external lookup.
 
 The API receives only a compact snapshot of the local food catalog (up to 250 entries) for matching. It does not upload diary history or account credentials.
 
@@ -32,3 +32,8 @@ The API receives only a compact snapshot of the local food catalog (up to 250 en
 - Keep source and confidence visible so users can distinguish catalog values from estimates.
 - Do not persist the original image as part of this pipeline.
 - Web grounding is used only for likely packaged products. Google Search availability and model support remain dependent on the configured Gemini model and API project.
+
+
+## Deployment requirement
+
+The Android app sends its local catalog snapshot to the API. This staged pipeline only runs when the connected Morsi API is also updated to `0.5.8-alpha.1`. If Settings reports an older server version (for example `0.4.2`), that running backend does not contain this pipeline and cannot perform the new catalog comparison or Google Search pass. Updating the GitHub branch alone does not update the running Docker service.
