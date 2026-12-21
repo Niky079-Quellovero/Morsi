@@ -108,7 +108,7 @@ fun DiarioScreen(
     onQuickAddFrequent: (FrequentFood, MealType) -> Unit,
     onApplyTemplate: (MealTemplate, MealType) -> Unit,
     onRemoveTemplate: (MealTemplate) -> Unit,
-    onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult = { throw IllegalStateException("Riconoscimento AI non configurato.") },
+    onAnalyzePhoto: suspend (Bitmap, List<Food>) -> FoodVisionResult = { _, _ -> throw IllegalStateException("Riconoscimento AI non configurato.") },
     onSearchCatalog: (String) -> Unit = {},
     onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
