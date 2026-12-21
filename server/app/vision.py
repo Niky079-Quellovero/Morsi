@@ -150,8 +150,10 @@ def _parse_food_result(text: str) -> dict:
 
 
 
-def _estimate_missing_nutrition(result: dict, api_key: str) -> None:
-    """Make a second, non-grounded estimation pass when the vision response omitted macros."""
+def _estimate_missing_nutrition(
+    result: dict, api_key: str, image: bytes | None = None, mime_type: str = "image/jpeg"
+) -> None:
+    """Make a second, image-aware estimation pass when the vision response omitted macros."""
     missing = [
         {"index": index, "name": food.get("name", ""), "description": food.get("description", ""),
          "ingredients": [item.get("name", "") for item in food.get("ingredients", [])]}
@@ -172,7 +174,10 @@ def _estimate_missing_nutrition(result: dict, api_key: str) -> None:
     )
     try:
         response = _call_gemini({
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"parts": (
+                ([{"inline_data": {"mime_type": mime_type, "data": base64.b64encode(image).decode("ascii")}}] if image else [])
+                + [{"text": prompt}]
+            )}],
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700, "responseMimeType": "application/json"},
         }, api_key)
         estimates = _parse_json_text(_extract_model_text(response))
@@ -321,8 +326,8 @@ def _refine_identity_and_match_catalog(
     try:
         response = _call_gemini({
             "contents": [{"parts": [
-                {"text": prompt},
                 {"inline_data": {"mime_type": payload.mime_type, "data": base64.b64encode(image).decode("ascii")}},
+                {"text": prompt},
             ]}],
             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1200, "responseMimeType": "application/json"},
         }, api_key)
@@ -609,8 +614,8 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
         )
     request_body = {
         "contents": [{"parts": [
-            {"text": prompt},
             {"inline_data": {"mime_type": payload.mime_type, "data": base64.b64encode(image).decode("ascii")}},
+            {"text": prompt},
         ]}],
         "generationConfig": {"temperature": 0.15, "maxOutputTokens": 1600, "responseMimeType": "application/json"},
     }
@@ -621,7 +626,7 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
         logger.warning("Gemini response could not be parsed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Gemini ha restituito una risposta non leggibile. Riprova con un'altra foto.") from None
     parsed = _refine_identity_and_match_catalog(parsed, image, payload, api_key)
-    _estimate_missing_nutrition(parsed, api_key)
+    _estimate_missing_nutrition(parsed, api_key, image=image, mime_type=payload.mime_type)
     for food in parsed.get("foods", []):
         if food.get("identity_type") == "packaged" and not food.get("local_catalog_match"):
             _search_packaged_product(food, api_key)
