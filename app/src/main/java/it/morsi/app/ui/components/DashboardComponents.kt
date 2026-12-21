@@ -793,8 +793,12 @@ private fun MealEntryRow(
                 maxLines = 1
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                val step = if (entry.measurementUnit == MeasurementUnit.PIECE) 0.25 else 10.0
-                val minimum = if (entry.measurementUnit == it.morsi.app.domain.model.MeasurementUnit.PIECE) 0.25 else 1.0
+                val step = when (entry.measurementUnit) {
+                    MeasurementUnit.PIECE -> 0.25
+                    MeasurementUnit.G, MeasurementUnit.ML -> 10.0
+                    else -> 0.1
+                }
+                val minimum = if (entry.measurementUnit == MeasurementUnit.PIECE) 0.25 else 0.01
                 Box(
                     modifier = Modifier.size(26.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
