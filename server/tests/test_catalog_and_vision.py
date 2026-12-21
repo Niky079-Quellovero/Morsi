@@ -268,8 +268,9 @@ def test_grounded_product_lookup_uses_google_search(monkeypatch):
     from app import vision
 
     captured = {}
-    def fake_call(request_body, api_key):
+    def fake_call(request_body, api_key, preferred_model=None):
         captured.update(request_body)
+        captured["preferred_model"] = preferred_model
         return {"candidates": [{"content": {"parts": [{"text": json.dumps({
             "matched_product": True,
             "name": "Nutella Biscuits",
@@ -285,6 +286,7 @@ def test_grounded_product_lookup_uses_google_search(monkeypatch):
     vision._search_packaged_product(food, "test-key")
 
     assert captured["tools"] == [{"google_search": {}}]
+    assert captured["preferred_model"] == "gemini-3.8-flash"
     assert food["name"] == "Nutella Biscuits"
     assert food["web_lookup"] == "verified_product"
     assert food["web_search_entry_point"] == "<div>Google Search</div>"
@@ -379,7 +381,7 @@ def test_visual_catalog_resolution_uses_selected_user_food_and_local_nutrition(m
 def test_grounded_product_lookup_requires_real_grounding_metadata(monkeypatch):
     from app import vision
 
-    monkeypatch.setattr(vision, "_call_gemini", lambda request, key: {
+    monkeypatch.setattr(vision, "_call_gemini", lambda request, key, preferred_model=None: {
         "candidates": [{"content": {"parts": [{"text": json.dumps({
             "matched_product": True, "name": "Nutella Biscuits", "brand": "Nutella"
         })}]}}]
