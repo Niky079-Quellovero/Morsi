@@ -415,7 +415,7 @@ private fun FilterPill(
             1.dp,
             if (selected) MorsiSage else MaterialTheme.colorScheme.outline
         ),
-        modifier = Modifier.clickable(role = Role.RadioButton, onClick = onClick)
+        modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
     ) {
         Text(
             text = label,
@@ -440,7 +440,7 @@ private fun FoodListCard(
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -510,7 +510,7 @@ private fun FoodListCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onToggleFavorite),
+                    .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onToggleFavorite),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
