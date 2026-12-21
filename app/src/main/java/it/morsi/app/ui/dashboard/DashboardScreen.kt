@@ -121,7 +121,6 @@ fun DiarioScreen(
     var showDatePicker by remember { mutableStateOf(false) }
     var editorMealType by remember { mutableStateOf<MealType?>(null) }
     var editingEntry by remember { mutableStateOf<MealEntry?>(null) }
-    var quickFrequentTarget by remember { mutableStateOf<FrequentFood?>(null) }
     var quickTemplateTarget by remember { mutableStateOf<MealTemplate?>(null) }
     var detailRecipe by remember { mutableStateOf<Recipe?>(null) }
 
@@ -200,10 +199,9 @@ fun DiarioScreen(
 
                 item(key = "quick_add") {
                     QuickAddSection(
-                        frequentFoods = state.frequentFoods,
                         frequentFoodsByMeal = state.frequentFoodsByMeal,
                         templates = state.templates,
-                        onFrequentClick = { quickFrequentTarget = it },
+                        onFrequentClick = { food, meal -> onQuickAddFrequent(food, meal) },
                         onTemplateClick = { quickTemplateTarget = it },
                         onRemoveTemplate = onRemoveTemplate,
                         modifier = Modifier.padding(top = 8.dp)
@@ -319,18 +317,6 @@ fun DiarioScreen(
             onAnalyzePhoto = onAnalyzePhoto,
             onSearchCatalog = onSearchCatalog,
             onSaveAiRecipe = onSaveAiRecipe
-        )
-    }
-
-    quickFrequentTarget?.let { item ->
-        MealPickerDialog(
-            title = item.food.name,
-            subtitle = stringResource(R.string.entry_meal_label),
-            onSelectMeal = { meal ->
-                onQuickAddFrequent(item, meal)
-                quickFrequentTarget = null
-            },
-            onDismiss = { quickFrequentTarget = null }
         )
     }
 
