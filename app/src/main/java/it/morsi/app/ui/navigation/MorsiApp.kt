@@ -1,6 +1,7 @@
 package it.morsi.app.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -157,7 +158,8 @@ fun MorsiApp(container: AppContainer) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentDestination) {
+            AnimatedContent(targetState = currentDestination, label = "Morsi destination transition") { destination ->
+            when (destination) {
                 AppDestination.DIARIO -> DiarioScreen(
                     state = diaryState,
                     onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
@@ -271,6 +273,7 @@ fun MorsiApp(container: AppContainer) {
                     onLoginAccount = settingsStatsViewModel::loginAccount,
                     onLogoutAccount = settingsStatsViewModel::logoutAccount
                 )
+            }
             }
         }
     }
