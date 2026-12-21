@@ -53,7 +53,9 @@ data class FoodEntity(
     @ColumnInfo(name = "sync_status")
     val syncStatus: SyncStatus,
     @ColumnInfo(name = "is_deleted")
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    @ColumnInfo(name = "grams_per_piece")
+    val gramsPerPiece: Double? = null
 )
 
 /**
