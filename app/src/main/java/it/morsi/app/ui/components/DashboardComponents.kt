@@ -61,9 +61,9 @@ import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -102,7 +102,7 @@ fun DashboardHeader(
                 Text(
                     text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineLarge,
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Box(
                     modifier = Modifier
@@ -151,7 +151,7 @@ fun DashboardHeader(
                     Icon(
                         imageVector = MorsiIcons.ChevronLeft,
                         contentDescription = stringResource(R.string.diary_prev_day_desc),
-                        tint = MorsiTextSecondary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -175,7 +175,7 @@ fun DashboardHeader(
                     Text(
                         text = formattedDate,
                         style = MaterialTheme.typography.titleSmall,
-                        color = MorsiTextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -191,7 +191,7 @@ fun DashboardHeader(
                     Icon(
                         imageVector = MorsiIcons.ChevronRight,
                         contentDescription = stringResource(R.string.diary_next_day_desc),
-                        tint = MorsiTextSecondary,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -236,14 +236,14 @@ fun DailySummaryCard(
                     Text(
                         text = stringResource(R.string.diary_daily_calories),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MorsiTextTertiary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
 
                     Text(
                         text = buildAnnotatedString {
                             withStyle(
                                 SpanStyle(
-                                    color = MorsiTextPrimary,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     fontSize = 36.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     letterSpacing = (-0.8).sp
@@ -254,7 +254,7 @@ fun DailySummaryCard(
                             append(" ")
                             withStyle(
                                 SpanStyle(
-                                    color = MorsiTextSecondary,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -275,7 +275,7 @@ fun DailySummaryCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -365,9 +365,9 @@ fun MacroShareRing(
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MacroDot(color = if (hasData) MacroProteinColor else MorsiTextTertiary)
-                MacroDot(color = if (hasData) MacroCarbsColor else MorsiTextTertiary)
-                MacroDot(color = if (hasData) MacroFatColor else MorsiTextTertiary)
+                MacroDot(color = if (hasData) MacroProteinColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
+                MacroDot(color = if (hasData) MacroCarbsColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
+                MacroDot(color = if (hasData) MacroFatColor else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
             }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -377,7 +377,7 @@ fun MacroShareRing(
                     letterSpacing = 0.2.sp,
                     fontWeight = FontWeight.Medium
                 ),
-                color = MorsiTextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
@@ -456,7 +456,7 @@ private fun MacroProgressColumn(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                color = MorsiTextSecondary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -467,7 +467,7 @@ private fun MacroProgressColumn(
             style = MaterialTheme.typography.titleMedium.copy(
                 fontFeatureSettings = "tnum"
             ),
-            color = MorsiTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
 
@@ -492,7 +492,7 @@ private fun MacroProgressColumn(
         Text(
             text = if (grams > 0.0) "$percent% kcal" else "—",
             style = MaterialTheme.typography.bodySmall,
-            color = MorsiTextTertiary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -513,12 +513,12 @@ fun MealsSectionHeader(
         Text(
             text = stringResource(R.string.diary_meals_header),
             style = MaterialTheme.typography.headlineSmall,
-            color = MorsiTextPrimary
+            color = MaterialTheme.colorScheme.onSurface
         )
         Text(
             text = stringResource(R.string.diary_logged_count, loggedCount, totalCount),
             style = MaterialTheme.typography.bodySmall,
-            color = MorsiTextTertiary
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
         )
     }
 }
@@ -575,7 +575,7 @@ fun MealSectionCard(
                     Text(
                         text = mealTitle,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MorsiTextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -586,7 +586,7 @@ fun MealSectionCard(
                             else -> stringResource(R.string.diary_entry_count_many, entries.size)
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -602,7 +602,7 @@ fun MealSectionCard(
                         fontWeight = if (hasEntries) FontWeight.SemiBold else FontWeight.Medium,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = if (hasEntries) MorsiTextPrimary else MorsiTextTertiary,
+                    color = if (hasEntries) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     maxLines = 1
                 )
 
@@ -703,7 +703,7 @@ private fun MealEntryRow(
                 Text(
                     text = entry.displayName,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MorsiTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
@@ -715,7 +715,7 @@ private fun MealEntryRow(
             Text(
                 text = "$qtyText · $pShort ${NutritionCalculator.formatGrams(values.proteinGrams)}g · $cShort ${NutritionCalculator.formatGrams(values.carbsGrams)}g · $gShort ${NutritionCalculator.formatGrams(values.fatGrams)}g",
                 style = MaterialTheme.typography.bodySmall,
-                color = MorsiTextTertiary,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -727,7 +727,7 @@ private fun MealEntryRow(
                 fontWeight = FontWeight.SemiBold,
                 fontFeatureSettings = "tnum"
             ),
-            color = MorsiTextPrimary,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1
         )
     }
@@ -796,12 +796,12 @@ fun QuickAddSection(
                     Text(
                         text = stringResource(R.string.quick_add_title),
                         style = MaterialTheme.typography.titleMedium,
-                        color = MorsiTextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "I tuoi alimenti più usati, divisi per pasto",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
                 }
             }
@@ -870,7 +870,7 @@ fun QuickAddSection(
                                 text = frequentFoodsByMeal[meal].orEmpty().size.let { "$it" } +
                                     if (frequentFoodsByMeal[meal].orEmpty().size == 1) " alimento" else " alimenti",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MorsiTextTertiary,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 maxLines = 1
                             )
                         }
@@ -899,13 +899,13 @@ fun QuickAddSection(
                             else -> "I tuoi alimenti"
                         },
                         style = MaterialTheme.typography.labelLarge,
-                        color = meal?.uiStyle()?.accent ?: MorsiTextSecondary
+                        color = meal?.uiStyle()?.accent ?: MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (foods.isEmpty()) {
                         Text(
                             text = "Non ci sono ancora alimenti frequenti per questo pasto. Quando li registrerai, li troverai qui.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MorsiTextTertiary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
                     } else {
@@ -927,7 +927,7 @@ fun QuickAddSection(
                 Text(
                     text = "Pasti salvati",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MorsiTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     templates.forEach { template ->
@@ -971,14 +971,14 @@ private fun QuickTemplateRow(
             Text(
                 text = template.name,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = MorsiTextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "$itemCountLabel · ${NutritionCalculator.formatCalories(total.calories)} ${stringResource(R.string.unit_kcal)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MorsiTextTertiary
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
             )
         }
         Box(
@@ -991,7 +991,7 @@ private fun QuickTemplateRow(
             Icon(
                 imageVector = MorsiIcons.Trash,
                 contentDescription = stringResource(R.string.action_remove),
-                tint = MorsiTextTertiary,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                 modifier = Modifier.size(16.dp)
             )
         }
@@ -1023,14 +1023,14 @@ private fun QuickFrequentRow(
             Text(
                 text = item.food.name,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = MorsiTextPrimary,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = "${NutritionCalculator.formatQuantity(item.lastQuantity, item.lastUnit)} · ${stringResource(R.string.quick_add_used_count, item.usageCount)}",
                 style = MaterialTheme.typography.bodySmall,
-                color = MorsiTextTertiary
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
             )
         }
         Text(
