@@ -209,6 +209,8 @@ def _match_local_catalog(result: dict, candidates: list[LocalFoodCandidate]) -> 
         if not identity:
             continue
         identity_tokens = set(identity.split())
+        explicitly_matched = list(food.get("local_matches") or [])
+        explicitly_matched_ids = {str(item.get("id")) for item in explicitly_matched if isinstance(item, dict)}
         scored = []
         for candidate in candidates:
             candidate_name = _normalize_match_text(" ".join(filter(None, [
@@ -222,10 +224,10 @@ def _match_local_catalog(result: dict, candidates: list[LocalFoodCandidate]) -> 
             score = max(similarity, overlap)
             if candidate_name in identity or identity in candidate_name:
                 score = max(score, 0.82)
-            if score >= 0.56:
+            if score >= 0.56 and candidate.id not in explicitly_matched_ids:
                 scored.append((candidate.is_user_created, score, candidate))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
-        food["local_matches"] = [
+        food["local_matches"] = explicitly_matched + [
             {
                 "id": item.id,
                 "name": item.name,
