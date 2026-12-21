@@ -45,3 +45,54 @@ def test_vision_parser_keeps_composite_dish_and_nested_ingredients():
     assert len(parsed["foods"]) == 1
     assert parsed["foods"][0]["name"] == "Biscotto ripieno alla crema di cacao"
     assert [item["name"] for item in parsed["foods"][0]["ingredients"]] == ["biscotto", "crema di cacao"]
+
+
+
+def test_open_food_facts_normalizes_italian_product_and_nutrients():
+    from app.open_food_facts import normalize_product
+
+    product = normalize_product({
+        "code": "8000500037560",
+        "product_name": "Crema spalmabile",
+        "product_name_it": "Crema spalmabile italiana",
+        "brands": "Marca",
+        "countries_tags": ["en:italy"],
+        "nutriments": {
+            "energy-kcal_100g": 540,
+            "proteins_100g": 6.5,
+            "carbohydrates_100g": 57.5,
+            "fat_100g": 30.9,
+        },
+    })
+
+    assert product is not None
+    assert product["id"] == "off:8000500037560"
+    assert product["name"] == "Crema spalmabile italiana"
+    assert product["source"] == "OPEN_FOOD_FACTS"
+    assert product["measurement_unit"] == "G"
+    assert product["calories_per_100"] == 540
+
+
+def test_open_food_facts_rejects_non_italian_and_incomplete_products():
+    from app.open_food_facts import normalize_product
+
+    foreign = {
+        "code": "1",
+        "product_name": "Food",
+        "countries_tags": ["en:france"],
+        "nutriments": {
+            "energy-kcal_100g": 100,
+            "proteins_100g": 2,
+            "carbohydrates_100g": 3,
+            "fat_100g": 4,
+        },
+    }
+    incomplete = {
+        "code": "2",
+        "product_name": "Food",
+        "countries_tags": ["en:italy"],
+        "nutriments": {"energy-kcal_100g": 100},
+    }
+
+    assert normalize_product(foreign) is None
+    assert normalize_product(incomplete) is None
