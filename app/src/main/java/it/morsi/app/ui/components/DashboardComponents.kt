@@ -50,7 +50,6 @@ import it.morsi.app.domain.model.MacroEnergyShare
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
-import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
