@@ -531,6 +531,7 @@ fun MealSectionCard(
     val style = mealType.uiStyle()
     val mealTitle = stringResource(style.labelRes)
     val hasEntries = entries.isNotEmpty()
+    var expanded by remember(mealType) { mutableStateOf(false) }
     val totalCalories = entries.sumOf { it.nutrition.calories }
     val kcalLabel = stringResource(R.string.unit_kcal)
 
@@ -566,7 +567,13 @@ fun MealSectionCard(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                            expanded = !expanded
+                        }
+                        .padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -638,7 +645,7 @@ fun MealSectionCard(
                 }
             }
 
-            if (hasEntries) {
+            if (hasEntries && expanded) {
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
