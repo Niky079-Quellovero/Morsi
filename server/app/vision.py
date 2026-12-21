@@ -245,6 +245,124 @@ def _match_local_catalog(result: dict, candidates: list[LocalFoodCandidate]) -> 
     return result
 
 
+
+def _candidate_payload(candidate: LocalFoodCandidate) -> dict:
+    return {
+        "id": candidate.id,
+        "name": candidate.name,
+        "brand": candidate.brand,
+        "category": candidate.category,
+        "calories_per_100": candidate.calories_per_100,
+        "protein_per_100": candidate.protein_per_100,
+        "carbohydrates_per_100": candidate.carbohydrates_per_100,
+        "fat_per_100": candidate.fat_per_100,
+        "measurement_unit": candidate.measurement_unit,
+        "data_source": candidate.data_source,
+        "is_user_created": candidate.is_user_created,
+    }
+
+
+def _refine_identity_and_match_catalog(
+    result: dict, image: bytes, payload: FoodVisionRequest, api_key: str
+) -> dict:
+    """Second visual pass: explicitly classify each item and compare it with saved foods."""
+    foods = result.get("foods", [])
+    if not foods:
+        return result
+
+    candidates = sorted(
+        payload.local_catalog,
+        key=lambda item: (item.is_user_created, item.name.casefold()),
+        reverse=True,
+    )
+    candidate_by_id = {item.id: item for item in candidates}
+    prompt = (
+        "Sei il secondo passaggio di riconoscimento di Morsi. Guarda attentamente la STESSA FOTO "
+        "e confrontala esplicitamente con il catalogo locale fornito. Per ogni alimento identificato "
+        "decidi: (A) è un prodotto confezionato/commerciale identificabile, (B) è un piatto preparato, "
+        "oppure (C) è un ingrediente generico. Non chiamare 'biscotto al cacao' un prodotto commerciale "
+        "specifico se confezione, forma, logo o altri indizi consentono di riconoscere marca e variante. "
+        "Se un alimento della foto corrisponde chiaramente a una voce del catalogo, restituisci il suo ID "
+        "esatto. Dai priorità assoluta alle voci create dall'utente, ma non forzare corrispondenze vaghe. "
+        "Se non sei sicuro, candidate_id deve essere null. Per i prodotti confezionati, restituisci il "
+        "nome commerciale e la marca solo se supportati dagli indizi visivi; la ricerca web verrà fatta "
+        "in un passaggio successivo. Per piatti come pasta al pomodoro o hamburger preparato, non inventare "
+        "un prodotto commerciale. Mantieni un piatto composto come un solo alimento. Rispondi solo JSON "
+        "con questa forma: {\"foods\":[{\"index\":0,\"identity_type\":\"packaged\"|\"dish\"|\"ingredient\","
+        "\"product_name\":string|null,\"brand\":string|null,\"search_query\":string|null,"
+        "\"candidate_id\":string|null,\"match_confidence\":number,\"reason\":string}]}. "
+        "Alimenti già riconosciuti: "
+        + json.dumps([
+            {"index": index, "name": item.get("name"), "description": item.get("description"),
+             "brand": item.get("brand"), "identity_type": item.get("identity_type")}
+            for index, item in enumerate(foods)
+        ], ensure_ascii=False)
+        + "\nCatalogo locale (le voci 'create da te' hanno priorità): "
+        + json.dumps([_candidate_payload(item) for item in candidates], ensure_ascii=False)
+    )
+    try:
+        response = _call_gemini({
+            "contents": [{"parts": [
+                {"text": prompt},
+                {"inline_data": {"mime_type": payload.mime_type, "data": base64.b64encode(image).decode("ascii")}},
+            ]}],
+            "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1200, "responseMimeType": "application/json"},
+        }, api_key)
+        refined = json.loads(_extract_model_text(response))
+        refined_foods = refined.get("foods", []) if isinstance(refined, dict) else []
+        for item in refined_foods:
+            if not isinstance(item, dict):
+                continue
+            raw_index = item.get("index")
+            if not isinstance(raw_index, (int, float)) or int(raw_index) != raw_index:
+                continue
+            index = int(raw_index)
+            if index < 0 or index >= len(foods):
+                continue
+            food = foods[index]
+            identity_type = str(item.get("identity_type") or "").lower()
+            if identity_type in {"packaged", "dish", "ingredient"}:
+                food["identity_type"] = identity_type
+            product_name = str(item.get("product_name") or "").strip()
+            brand = str(item.get("brand") or "").strip()
+            search_query = str(item.get("search_query") or "").strip()
+            if product_name and food["identity_type"] == "packaged":
+                food["name"] = product_name[:100]
+                food["search_query"] = (search_query or product_name)[:120]
+                if brand:
+                    food["brand"] = brand[:80]
+            candidate_id = item.get("candidate_id")
+            try:
+                confidence = max(0.0, min(1.0, float(item.get("match_confidence", 0.0))))
+            except (TypeError, ValueError):
+                confidence = 0.0
+            candidate = candidate_by_id.get(str(candidate_id)) if candidate_id else None
+            if candidate and confidence >= 0.70:
+                match = _candidate_payload(candidate)
+                match["match_confidence"] = round(confidence, 2)
+                food["local_matches"] = [match]
+                food["name"] = candidate.name
+                food["brand"] = candidate.brand
+                food["nutrition_per_100g"] = {
+                    "kcal": round(candidate.calories_per_100, 1),
+                    "protein_g": round(candidate.protein_per_100, 1),
+                    "carbs_g": round(candidate.carbohydrates_per_100, 1),
+                    "fat_g": round(candidate.fat_per_100, 1),
+                }
+                food["nutrition_confidence"] = confidence
+                food["nutrition_note"] = "Valori recuperati dal tuo catalogo locale."
+                food["nutrition_source"] = "local_catalog"
+                food["local_catalog_match"] = True
+                food["identity_type"] = "ingredient" if candidate.category.lower() == "ingredienti" else food["identity_type"]
+            food["identity_reason"] = str(item.get("reason") or "")[:180]
+    except (HTTPException, ValueError, json.JSONDecodeError, TypeError) as exc:
+        logger.warning("Visual catalog comparison unavailable (%s); using deterministic matching", type(exc).__name__)
+
+    # Always retain deterministic near-matches as a fallback, without replacing an explicit visual match.
+    _match_local_catalog(result, candidates)
+    return result
+
+
 def _search_packaged_product(food: dict, api_key: str) -> None:
     """Use Google Search grounding only for likely commercial packaged products."""
     query = " ".join(filter(None, [
@@ -267,11 +385,16 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
     )
     request_body = {
         "contents": [{"parts": [{"text": prompt}]}],
-        "tools": [{"googleSearch": {}}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 700, "responseMimeType": "application/json"},
+        "tools": [{"google_search": {}}],
+        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900},
     }
     try:
         response = _call_gemini(request_body, api_key)
+        candidate = (response.get("candidates") or [{}])[0]
+        grounding = candidate.get("groundingMetadata") or candidate.get("grounding_metadata")
+        if not isinstance(grounding, dict) or not grounding.get("groundingChunks"):
+            food["web_lookup"] = "search_not_performed"
+            return
         verified = json.loads(_extract_model_text(response))
         if not isinstance(verified, dict) or verified.get("matched_product") is not True:
             food["web_lookup"] = "no_reliable_match"
@@ -302,6 +425,13 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
                 food["nutrition_confidence"] = max(food.get("nutrition_confidence", 0.0), 0.95)
                 food["nutrition_note"] = str(verified.get("nutrition_note") or "Valori trovati per la variante identificata; controlla la confezione.")[:180]
                 food["nutrition_source"] = "web_verified"
+        food["web_sources"] = [
+            {"title": str((chunk.get("web") or {}).get("title") or "")[:120],
+             "url": str((chunk.get("web") or {}).get("uri") or "")[:500]}
+            for chunk in grounding.get("groundingChunks", [])
+            if isinstance(chunk, dict) and isinstance(chunk.get("web"), dict)
+            and str((chunk.get("web") or {}).get("uri") or "").startswith("https://")
+        ][:5]
         food["web_lookup"] = "verified_product"
     except (HTTPException, ValueError, json.JSONDecodeError) as exc:
         logger.warning("Grounded product lookup unavailable (%s)", type(exc).__name__)
@@ -465,7 +595,7 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         logger.warning("Gemini response could not be parsed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Gemini ha restituito una risposta non leggibile. Riprova con un'altra foto.") from None
-    parsed = _match_local_catalog(parsed, payload.local_catalog)
+    parsed = _refine_identity_and_match_catalog(parsed, image, payload, api_key)
     _estimate_missing_nutrition(parsed, api_key)
     for food in parsed.get("foods", []):
         if food.get("identity_type") == "packaged":
