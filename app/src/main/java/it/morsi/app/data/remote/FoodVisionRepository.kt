@@ -68,7 +68,7 @@ class FoodVisionRepository {
             if (code !in 200..299) {
                 val detail = runCatching { JSONObject(body).optString("detail") }.getOrDefault("")
                 val message = when (code) {
-                    401 -> "Sessione scaduta: accedi nuovamente al tuo account Morsi."
+                    401 -> "Il server ha rifiutato la richiesta di analisi. Controlla la configurazione del server."
                     413, 415, 422 -> detail.ifBlank { "Immagine non valida." }
                     503 -> detail.ifBlank { "Riconoscimento AI non configurato o temporaneamente non disponibile." }
                     504 -> detail.ifBlank { "Analisi troppo lenta. Riprova." }
