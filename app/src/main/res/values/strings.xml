@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Morsi</string>
-    <string name="app_version_label">Versione 0.4.2</string>
+    <string name="app_version_label">Versione 0.5.0</string>
 
     <!-- Bottom navigation -->
     <string name="nav_diary">Diario</string>
@@ -122,7 +122,7 @@
     <string name="foods_barcode_label">Codice a barre (opzionale)</string>
     <string name="foods_delete_confirm_title">Eliminare alimento?</string>
     <string name="foods_delete_confirm_body">L\'alimento verrà rimosso dal catalogo. Le voci già registrate nel diario manterranno i dati salvati o verranno scollegate in sicurezza.</string>
-    <string name="foods_external_notice">Pronto per future integrazioni Open Food Facts, CREA e USDA.</string>
+    <string name="foods_external_notice">Catalogo Open Food Facts con priorità ai prodotti disponibili in Italia.</string>
     <string name="foods_favorite_add">Aggiungi ai preferiti</string>
     <string name="foods_favorite_remove">Rimuovi dai preferiti</string>
 
