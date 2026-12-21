@@ -417,9 +417,9 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
         '"search_query": string, "nutrition_per_100g": {"kcal": number, "protein_g": number, '
         '"carbs_g": number, "fat_g": number}|null, "nutrition_note": string, '
         '"grams_per_piece": number|null}. '
-        "Se trovi peso netto e numero di pezzi sulla confezione o in una scheda ufficiale, calcola '
-        "il peso unitario dividendo il peso netto per il numero di pezzi. In alternativa usa un peso '
-        "unitario dichiarato da una fonte attendibile. Non dedurre il peso dalla sola foto e non inventarlo. '
+        "Se trovi peso netto e numero di pezzi sulla confezione o in una scheda ufficiale, calcola "
+        "il peso unitario dividendo il peso netto per il numero di pezzi. In alternativa usa un peso "
+        "unitario dichiarato da una fonte attendibile. Non dedurre il peso dalla sola foto e non inventarlo. "
         f"Prodotto da verificare: {query}. Descrizione visiva: {food.get('description', '')}."
     )
     request_body = {
