@@ -53,8 +53,8 @@ import it.morsi.app.ui.components.MealSectionCard
 import it.morsi.app.ui.components.MealsSectionHeader
 import it.morsi.app.ui.components.QuickAddSection
 import it.morsi.app.ui.components.MorsiIcons
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
 import it.morsi.app.ui.theme.MorsiTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -264,7 +264,7 @@ fun DiarioScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                    Text(text = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         ) {
@@ -272,8 +272,8 @@ fun DiarioScreen(
                 state = datePickerState,
                 colors = DatePickerDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MorsiTextPrimary,
-                    headlineContentColor = MorsiTextPrimary,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    headlineContentColor = MaterialTheme.colorScheme.onSurface,
                     selectedDayContainerColor = MaterialTheme.colorScheme.primary,
                     selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
                     todayContentColor = MaterialTheme.colorScheme.primary,
