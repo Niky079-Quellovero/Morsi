@@ -9,6 +9,7 @@ import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.ThemeMode
 import it.morsi.app.domain.model.Recipe
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
@@ -88,6 +89,7 @@ interface SettingsRepository {
     suspend fun setDefaultLiquidUnit(unit: MeasurementUnit)
     suspend fun setMeasurementSystem(system: MeasurementSystem)
     suspend fun setAccentPalette(palette: AccentPalette)
+    suspend fun setThemeMode(mode: ThemeMode)
 }
 
 data class IngredientInput(
