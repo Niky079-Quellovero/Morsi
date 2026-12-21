@@ -57,7 +57,10 @@ data class StatisticsBucket(
     val proteinGrams: Double,
     val carbsGrams: Double,
     val fatGrams: Double,
-    val recordedDays: Int
+    val recordedDays: Int,
+    val key: String = label,
+    val children: List<StatisticsBucket> = emptyList(),
+    val topFoods: List<FoodStatistic> = emptyList()
 )
 
 data class FoodStatistic(val name: String, val calories: Double)
