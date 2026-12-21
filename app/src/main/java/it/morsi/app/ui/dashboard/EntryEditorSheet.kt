@@ -667,8 +667,9 @@ fun EntryEditorSheet(
             initialIngredientNames = suggestion.ingredients,
             onDismiss = { aiRecipeSuggestion = null },
             onSave = { _, recipeName, description, ingredients ->
-                onSaveAiRecipe(recipeName, ingredients)
+                onSaveAiRecipe(recipeName, ingredients, mealType)
                 aiRecipeSuggestion = null
+                onDismiss()
             }
         )
     }
