@@ -145,7 +145,6 @@ fun EntryEditorSheet(
     var fatText by remember(existingEntry) {
         mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.fatPer100) } ?: "0")
     }
-    var saveToCatalog by remember { mutableStateOf(false) }
     var saveShortcut by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var photoStatus by remember { mutableStateOf("") }
@@ -270,10 +269,23 @@ fun EntryEditorSheet(
                 photoSuggestions.forEach { suggestion ->
                     OutlinedButton(
                         onClick = {
-                            catalogSearch = suggestion.name
-                            modeIndex = 0
+                            name = suggestion.name
+                            modeIndex = 1
                             selectedFood = null
-                            onSearchCatalog(suggestion.name)
+                            quantityText = "100"
+                            selectedUnit = MeasurementUnit.G
+                            baseUnit = MeasurementUnit.G
+                            caloriesText = suggestion.caloriesPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            proteinText = suggestion.proteinPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            carbsText = suggestion.carbsPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            fatText = suggestion.fatPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            saveShortcut = false
+                            errorMessage = null
+                            photoStatus = if (suggestion.caloriesPer100 != null) {
+                                "Stima AI caricata: controlla i valori nutrizionali prima di aggiungere."
+                            } else {
+                                "L'AI ha riconosciuto il cibo ma non ha una stima nutrizionale affidabile. Inserisci i valori manualmente."
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -285,6 +297,21 @@ fun EntryEditorSheet(
                             )
                             if (suggestion.description.isNotBlank()) {
                                 Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                            }
+                            suggestion.brand?.let { brand ->
+                                Text("Marca riconosciuta: " + brand, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                            }
+                            if (suggestion.caloriesPer100 != null) {
+                                Text(
+                                    "Stima per 100 g: " + suggestion.caloriesPer100.toInt() + " kcal · P " +
+                                        (suggestion.proteinPer100?.toInt()?.toString() ?: "—") + " g · C " +
+                                        (suggestion.carbsPer100?.toInt()?.toString() ?: "—") + " g · G " +
+                                        (suggestion.fatPer100?.toInt()?.toString() ?: "—") + " g",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MorsiTextTertiary)
                             }
                             if (suggestion.ingredients.isNotEmpty()) {
                                 Text(
@@ -512,29 +539,6 @@ fun EntryEditorSheet(
 
             if (!isEditing) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (modeIndex == 1) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { saveToCatalog = !saveToCatalog }
-                        ) {
-                            Checkbox(
-                                checked = saveToCatalog,
-                                onCheckedChange = { saveToCatalog = it },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary,
-                                    checkmarkColor = MaterialTheme.colorScheme.onPrimary,
-                                    uncheckedColor = MorsiTextTertiary
-                                )
-                            )
-                            Text(
-                                text = stringResource(R.string.entry_save_in_catalog),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MorsiTextPrimary
-                            )
-                        }
-                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -551,7 +555,7 @@ fun EntryEditorSheet(
                             )
                         )
                         Text(
-                            text = stringResource(R.string.entry_also_save_shortcut),
+                            text = "Aggiungi ai preferiti",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MorsiTextPrimary
                         )
@@ -628,7 +632,7 @@ fun EntryEditorSheet(
                                 carbs,
                                 fat,
                                 baseUnit,
-                                saveToCatalog,
+                                true,
                                 saveShortcut
                             )
                         }
