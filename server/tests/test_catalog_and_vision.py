@@ -238,3 +238,76 @@ def test_gemini_retries_temporary_503(monkeypatch):
 
     assert vision._call_gemini({}, "test-key") == {"ok": True}
     assert calls == ["primary-model", "primary-model"]
+
+
+
+def test_local_catalog_matching_prioritizes_user_created_foods():
+    from app.vision import LocalFoodCandidate, _match_local_catalog
+
+    user_food = LocalFoodCandidate(
+        id="user-1", name="Hamburger di pollo", category="Miei alimenti",
+        calories_per_100=180, protein_per_100=18, carbohydrates_per_100=8,
+        fat_per_100=8, is_user_created=True, data_source="USER"
+    )
+    cached_food = LocalFoodCandidate(
+        id="off-1", name="Hamburger di pollo", category="Open Food Facts",
+        calories_per_100=190, protein_per_100=17, carbohydrates_per_100=9,
+        fat_per_100=9, is_user_created=False, data_source="OPEN_FOOD_FACTS"
+    )
+
+    result = _match_local_catalog(
+        {"foods": [{"name": "Hamburger di pollo", "search_query": "hamburger di pollo"}]},
+        [cached_food, user_food],
+    )
+
+    matches = result["foods"][0]["local_matches"]
+    assert [match["id"] for match in matches[:2]] == ["user-1", "off-1"]
+
+
+def test_grounded_product_lookup_uses_google_search(monkeypatch):
+    from app import vision
+
+    captured = {}
+    def fake_call(request_body, api_key):
+        captured.update(request_body)
+        return {"candidates": [{"content": {"parts": [{"text": json.dumps({
+            "matched_product": True,
+            "name": "Nutella Biscuits",
+            "brand": "Nutella",
+            "search_query": "Nutella Biscuits",
+            "nutrition_per_100g": None,
+            "nutrition_note": "Valori non verificati."
+        })}]}}]}
+
+    monkeypatch.setattr(vision, "_call_gemini", fake_call)
+    food = {"name": "Biscotto ripieno", "brand": "Nutella", "search_query": "Nutella Biscuit", "description": "Biscotto rotondo ripieno."}
+
+    vision._search_packaged_product(food, "test-key")
+
+    assert captured["tools"] == [{"googleSearch": {}}]
+    assert food["name"] == "Nutella Biscuits"
+    assert food["web_lookup"] == "verified_product"
+
+
+def test_missing_nutrition_gets_a_second_estimation_pass(monkeypatch):
+    from app import vision
+
+    def fake_call(request_body, api_key):
+        return {"candidates": [{"content": [{"text": ""}]}]} if False else {
+            "candidates": [{"content": {"parts": [{"text": json.dumps({
+                "foods": [{
+                    "index": 0,
+                    "nutrition_per_100g": {"kcal": 165, "protein_g": 4, "carbs_g": 22, "fat_g": 7},
+                    "confidence": 0.42,
+                    "note": "Stima indicativa."
+                }]
+            })}]}}]
+        }
+
+    monkeypatch.setattr(vision, "_call_gemini", fake_call)
+    result = {"foods": [{"name": "Pasta al pomodoro", "nutrition_per_100g": None}]}
+
+    vision._estimate_missing_nutrition(result, "test-key")
+
+    assert result["foods"][0]["nutrition_per_100g"]["kcal"] == 165
+    assert result["foods"][0]["nutrition_confidence"] == 0.42
