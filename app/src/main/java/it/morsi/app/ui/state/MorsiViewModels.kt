@@ -160,6 +160,10 @@ class DiaryViewModel(
         saveAsFavorite: Boolean
     ) {
         viewModelScope.launch {
+            // AI-discovered catalog matches must exist locally before the diary entry references them.
+            if (foodRepository.getFoodById(food.id) == null) {
+                foodRepository.saveFood(food)
+            }
             diaryRepository.addFoodToMeal(
                 food = food,
                 mealType = mealType,
