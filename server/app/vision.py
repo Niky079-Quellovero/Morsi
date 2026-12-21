@@ -61,6 +61,22 @@ def _extract_model_text(response: dict) -> str:
     return text
 
 
+
+def _parse_json_text(text: str) -> dict:
+    cleaned = text.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.split("\\n", 1)[-1].rsplit("```", 1)[0].strip()
+    if not cleaned.startswith("{"):
+        start, end = cleaned.find("{"), cleaned.rfind("}")
+        if start < 0 or end <= start:
+            raise ValueError("La risposta non contiene un oggetto JSON.")
+        cleaned = cleaned[start:end + 1]
+    value = json.loads(cleaned)
+    if not isinstance(value, dict):
+        raise ValueError("La risposta JSON non è un oggetto.")
+    return value
+
+
 def _parse_food_result(text: str) -> dict:
     cleaned = text.strip()
     if cleaned.startswith("```"):
@@ -159,7 +175,7 @@ def _estimate_missing_nutrition(result: dict, api_key: str) -> None:
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700, "responseMimeType": "application/json"},
         }, api_key)
-        estimates = json.loads(_extract_model_text(response))
+        estimates = _parse_json_text(_extract_model_text(response))
         for estimate in estimates.get("foods", []) if isinstance(estimates, dict) else []:
             if not isinstance(estimate, dict):
                 continue
@@ -310,7 +326,7 @@ def _refine_identity_and_match_catalog(
             ]}],
             "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1200, "responseMimeType": "application/json"},
         }, api_key)
-        refined = json.loads(_extract_model_text(response))
+        refined = _parse_json_text(_extract_model_text(response))
         refined_foods = refined.get("foods", []) if isinstance(refined, dict) else []
         for item in refined_foods:
             if not isinstance(item, dict):
@@ -397,7 +413,7 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
         if not isinstance(grounding, dict) or not grounding.get("groundingChunks"):
             food["web_lookup"] = "search_not_performed"
             return
-        verified = json.loads(_extract_model_text(response))
+        verified = _parse_json_text(_extract_model_text(response))
         if not isinstance(verified, dict) or verified.get("matched_product") is not True:
             food["web_lookup"] = "no_reliable_match"
             return
