@@ -750,17 +750,23 @@ fun SampleTag(modifier: Modifier = Modifier) {
 
 @Composable
 fun QuickAddSection(
-    frequentFoods: List<FrequentFood>,
     frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
     templates: List<MealTemplate>,
-    onFrequentClick: (FrequentFood) -> Unit,
+    onFrequentClick: (FrequentFood, MealType) -> Unit,
     onTemplateClick: (MealTemplate) -> Unit,
     onRemoveTemplate: (MealTemplate) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expandedMeal by remember { mutableStateOf<MealType?>(null) }
+    val meals = listOf(
+        MealType.COLAZIONE to "☀️",
+        MealType.PRANZO to "🍽️",
+        MealType.CENA to "🌙"
+    )
+
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
@@ -768,7 +774,7 @@ fun QuickAddSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -776,8 +782,8 @@ fun QuickAddSection(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(32.dp)
-                        .clip(RoundedCornerShape(10.dp))
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
                         .background(MorsiSageContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -785,73 +791,139 @@ fun QuickAddSection(
                         imageVector = MorsiIcons.Bolt,
                         contentDescription = null,
                         tint = MorsiSage,
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 }
-                Text(
-                    text = stringResource(R.string.quick_add_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MorsiTextPrimary
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text(
+                        text = stringResource(R.string.quick_add_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MorsiTextPrimary
+                    )
+                    Text(
+                        text = "I tuoi alimenti più usati, divisi per pasto",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextTertiary
+                    )
+                }
             }
 
-            if (frequentFoods.isEmpty() && frequentFoodsByMeal.values.all { it.isEmpty() } && templates.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.quick_add_empty),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary
-                )
-            } else {
-                if (templates.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.quick_add_templates),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MorsiTextSecondary
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        templates.forEach { template ->
-                            QuickTemplateRow(
-                                template = template,
-                                onAdd = { onTemplateClick(template) },
-                                onRemove = { onRemoveTemplate(template) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                meals.forEach { (meal, emoji) ->
+                    val selected = expandedMeal == meal
+                    val accent = meal.uiStyle().accent
+                    Surface(
+                        modifier = Modifier
+                            .weight(1f)
+                            .animateContentSize()
+                            .clickable(
+                                interactionSource = null,
+                                indication = null,
+                                role = Role.Button
+                            ) {
+                                expandedMeal = if (selected) null else meal
+                            },
+                        shape = RoundedCornerShape(18.dp),
+                        color = accent.copy(alpha = if (selected) 0.22f else 0.10f),
+                        border = BorderStroke(
+                            width = if (selected) 1.5.dp else 1.dp,
+                            color = accent.copy(alpha = if (selected) 0.85f else 0.35f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(vertical = 14.dp, horizontal = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text(text = emoji, style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                text = when (meal) {
+                                    MealType.COLAZIONE -> "Colazione"
+                                    MealType.PRANZO -> "Pranzo"
+                                    MealType.CENA -> "Cena"
+                                    else -> meal.name
+                                },
+                                style = MaterialTheme.typography.labelLarge,
+                                color = accent,
+                                maxLines = 1
+                            )
+                            Text(
+                                text = frequentFoodsByMeal[meal].orEmpty().size.let { "$it" } +
+                                    if (frequentFoodsByMeal[meal].orEmpty().size == 1) " alimento" else " alimenti",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MorsiTextTertiary,
+                                maxLines = 1
                             )
                         }
                     }
                 }
+            }
 
-                val mealSections = listOf(
-                    MealType.COLAZIONE to "Colazione",
-                    MealType.PRANZO to "Pranzo",
-                    MealType.CENA to "Cena"
-                ).filter { frequentFoodsByMeal[it.first].orEmpty().isNotEmpty() }
-
-                if (mealSections.isNotEmpty()) {
-                    if (templates.isNotEmpty()) {
-                        HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    Text(
-                        text = "Più aggiunti per pasto",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MorsiTextSecondary
+            androidx.compose.animation.AnimatedVisibility(
+                visible = expandedMeal != null,
+                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
+            ) {
+                val meal = expandedMeal
+                val foods = meal?.let { frequentFoodsByMeal[it].orEmpty() }.orEmpty()
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateContentSize(),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
                     )
-                    mealSections.forEach { (meal, title) ->
-                        Text(title, style = MaterialTheme.typography.labelLarge, color = meal.uiStyle().accent)
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            frequentFoodsByMeal[meal].orEmpty().forEach { item ->
-                                QuickFrequentRow(item = item, onAdd = { onFrequentClick(item) })
-                            }
+                    Text(
+                        text = when (meal) {
+                            MealType.COLAZIONE -> "I più frequenti a colazione"
+                            MealType.PRANZO -> "I più frequenti a pranzo"
+                            MealType.CENA -> "I più frequenti a cena"
+                            else -> "I tuoi alimenti"
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = meal?.uiStyle()?.accent ?: MorsiTextSecondary
+                    )
+                    if (foods.isEmpty()) {
+                        Text(
+                            text = "Non ci sono ancora alimenti frequenti per questo pasto. Quando li registrerai, li troverai qui.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MorsiTextTertiary,
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
+                    } else {
+                        foods.forEach { item ->
+                            QuickFrequentRow(
+                                item = item,
+                                onAdd = { meal?.let { onFrequentClick(item, it) } }
+                            )
                         }
                     }
-                } else if (frequentFoods.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.quick_add_frequent),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MorsiTextSecondary
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        frequentFoods.forEach { item ->
-                            QuickFrequentRow(item = item, onAdd = { onFrequentClick(item) })
-                        }
+                }
+            }
+
+            if (templates.isNotEmpty()) {
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Text(
+                    text = "Pasti salvati",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MorsiTextSecondary
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    templates.forEach { template ->
+                        QuickTemplateRow(
+                            template = template,
+                            onAdd = { onTemplateClick(template) },
+                            onRemove = { onRemoveTemplate(template) }
+                        )
                     }
                 }
             }
@@ -930,7 +1002,7 @@ private fun QuickFrequentRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onAdd)
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onAdd)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
