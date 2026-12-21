@@ -54,7 +54,7 @@ import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
-import it.morsi.app.ui.theme.MorsiSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.surface
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -115,7 +115,7 @@ fun MorsiApp(container: AppContainer) {
                     color = MaterialTheme.colorScheme.outline
                 )
                 NavigationBar(
-                    containerColor = MorsiSurface,
+                    containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp
                 ) {
                     AppDestination.entries.forEach { destination ->
