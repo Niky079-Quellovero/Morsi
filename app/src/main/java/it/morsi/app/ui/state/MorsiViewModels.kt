@@ -67,9 +67,10 @@ class DiaryViewModel(
     private val selectedDate = MutableStateFlow(LocalDate.now())
     private var remoteSearchJob: Job? = null
 
-    suspend fun analyzeFoodPhoto(bitmap: Bitmap): FoodVisionResult = foodVisionRepository.analyze(
+    suspend fun analyzeFoodPhoto(bitmap: Bitmap, localFoods: List<Food>): FoodVisionResult = foodVisionRepository.analyze(
         baseUrl = serverConnectionRepository.state.value.baseUrl,
-        bitmap = bitmap
+        bitmap = bitmap,
+        localFoods = localFoods
     )
 
     fun searchCatalogFoods(query: String) {
