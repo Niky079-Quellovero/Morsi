@@ -57,9 +57,9 @@ import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MorsiOnSage
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onPrimary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primaryContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -400,10 +400,10 @@ private fun FilterPill(
 ) {
     Surface(
         shape = RoundedCornerShape(999.dp),
-        color = if (selected) MorsiSageContainer else MaterialTheme.colorScheme.surface,
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             1.dp,
-            if (selected) MorsiSage else MaterialTheme.colorScheme.outline
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
         ),
         modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.RadioButton, onClick = onClick)
     ) {
@@ -548,13 +548,13 @@ private fun RecipeListCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(MorsiSageContainer),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = MorsiIcons.Recipe,
                     contentDescription = null,
-                    tint = MorsiSage,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -644,8 +644,8 @@ private fun EmptyCatalogCard(
                             onClick = onPrimaryAction,
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = MorsiSage,
-                                contentColor = MorsiOnSage
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Text(text = primaryActionLabel, style = MaterialTheme.typography.labelMedium)
