@@ -54,7 +54,6 @@ import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
