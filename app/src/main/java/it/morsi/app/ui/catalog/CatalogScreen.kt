@@ -57,9 +57,9 @@ import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 
 data class CatalogUiState(
     val searchQuery: String = "",
@@ -122,7 +122,7 @@ fun AlimentiScreen(
                     Text(
                         text = stringResource(R.string.foods_title),
                         style = MaterialTheme.typography.headlineLarge,
-                        color = MorsiTextPrimary
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
 
@@ -168,7 +168,7 @@ fun AlimentiScreen(
                                     Text(
                                         text = stringResource(R.string.foods_remove_sample),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MorsiTextSecondary,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .clickable(onClick = onRemoveSampleCatalog)
@@ -181,7 +181,7 @@ fun AlimentiScreen(
 
                     if (state.searchQuery.isBlank() && state.favoriteFoods.isNotEmpty()) {
                         item(key = "favorite_foods_title") {
-                            Text("Preferiti", style = MaterialTheme.typography.titleMedium, color = MorsiTextPrimary)
+                            Text("Preferiti", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                         }
                         items(state.favoriteFoods, key = { "favorite-${it.id}" }) { food ->
                             FoodListCard(food = food, onClick = { detailFood = food }, onToggleFavorite = { onToggleFavorite(food) })
@@ -230,7 +230,7 @@ fun AlimentiScreen(
                         Text(
                             text = stringResource(R.string.foods_external_notice),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MorsiTextTertiary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                             modifier = Modifier.padding(top = 8.dp)
                         )
                     }
@@ -407,7 +407,7 @@ private fun FilterPill(
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,
-            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MorsiTextSecondary,
+            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
         )
     }
@@ -450,7 +450,7 @@ private fun FoodListCard(
                     Text(
                         text = food.name,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MorsiTextPrimary,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
@@ -471,7 +471,7 @@ private fun FoodListCard(
                 Text(
                     text = subtitleMeta,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -484,12 +484,12 @@ private fun FoodListCard(
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = stringResource(R.string.label_per_100, food.measurementUnit.symbol),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
             }
 
@@ -505,7 +505,7 @@ private fun FoodListCard(
                     contentDescription = stringResource(
                         if (food.isFavorite) R.string.foods_favorite_remove else R.string.foods_favorite_add
                     ),
-                    tint = if (food.isFavorite) MorsiFavorite else MorsiTextTertiary,
+                    tint = if (food.isFavorite) MorsiFavorite else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -563,7 +563,7 @@ private fun RecipeListCard(
                 Text(
                     text = recipe.name,
                     style = MaterialTheme.typography.titleMedium,
-                    color = MorsiTextPrimary,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -575,7 +575,7 @@ private fun RecipeListCard(
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
             }
 
@@ -586,13 +586,13 @@ private fun RecipeListCard(
                         fontWeight = FontWeight.SemiBold,
                         fontFeatureSettings = "tnum"
                     ),
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 if (per100 != null) {
                     Text(
                         text = "${NutritionCalculator.formatCalories(per100.calories)} / 100 g",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                     )
                 }
             }
@@ -624,13 +624,13 @@ private fun EmptyCatalogCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MorsiTextPrimary
+                color = MaterialTheme.colorScheme.onSurface
             )
             if (body != null) {
                 Text(
                     text = body,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (primaryActionLabel != null || secondaryActionLabel != null) {
@@ -657,7 +657,7 @@ private fun EmptyCatalogCard(
                             Text(
                                 text = secondaryActionLabel,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MorsiTextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
