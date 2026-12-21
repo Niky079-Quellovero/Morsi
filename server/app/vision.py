@@ -9,7 +9,7 @@ from app.open_food_facts import search_open_food_facts
 
 logger = logging.getLogger("morsi.vision")
 router = APIRouter(prefix="/api/v1/vision", tags=["vision"])
-_DEFAULT_MODEL = "gemini-3.5-flash-lite"
+_DEFAULT_MODEL = "gemini-3.5-flash"
 _DEFAULT_FALLBACK_MODEL = "gemini-3.8-flash"
 _MAX_IMAGE_BYTES = 6 * 1024 * 1024
 _ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
