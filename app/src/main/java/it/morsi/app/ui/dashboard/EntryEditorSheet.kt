@@ -68,9 +68,9 @@ import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
-import it.morsi.app.ui.theme.MorsiOnSage
-import it.morsi.app.ui.theme.MorsiSage
-import it.morsi.app.ui.theme.MorsiSageContainer
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onPrimary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primaryContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
@@ -254,10 +254,10 @@ fun EntryEditorSheet(
                     enabled = !photoBusy,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, MorsiSage.copy(alpha = 0.55f))
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
                 ) {
-                    Icon(imageVector = MorsiIcons.NavFoods, contentDescription = null, modifier = Modifier.size(18.dp), tint = MorsiSage)
-                    Text(if (photoBusy) "Analisi in corso…" else "Scatta una foto", modifier = Modifier.padding(start = 8.dp), color = MorsiSage)
+                    Icon(imageVector = MorsiIcons.NavFoods, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text(if (photoBusy) "Analisi in corso…" else "Scatta una foto", modifier = Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.primary)
                 }
                 Text(
                     "La foto viene inviata al server Morsi e a Google Gemini per l'analisi. Con il piano gratuito Google può usare i contenuti per migliorare i propri prodotti. Morsi non conserva la foto.",
@@ -353,10 +353,10 @@ fun EntryEditorSheet(
                             val isSelected = selectedFood?.id == food.id
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
-                                color = if (isSelected) MorsiSageContainer else MaterialTheme.colorScheme.surfaceVariant,
+                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isSelected) MorsiSage else MaterialTheme.colorScheme.outline
+                                    if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -526,8 +526,8 @@ fun EntryEditorSheet(
                                 checked = saveToCatalog,
                                 onCheckedChange = { saveToCatalog = it },
                                 colors = CheckboxDefaults.colors(
-                                    checkedColor = MorsiSage,
-                                    checkmarkColor = MorsiOnSage,
+                                    checkedColor = MaterialTheme.colorScheme.primary,
+                                    checkmarkColor = MaterialTheme.colorScheme.onPrimary,
                                     uncheckedColor = MorsiTextTertiary
                                 )
                             )
@@ -548,8 +548,8 @@ fun EntryEditorSheet(
                             checked = saveShortcut,
                             onCheckedChange = { saveShortcut = it },
                             colors = CheckboxDefaults.colors(
-                                checkedColor = MorsiSage,
-                                checkmarkColor = MorsiOnSage,
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                checkmarkColor = MaterialTheme.colorScheme.onPrimary,
                                 uncheckedColor = MorsiTextTertiary
                             )
                         )
@@ -638,8 +638,8 @@ fun EntryEditorSheet(
                     },
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MorsiSage,
-                        contentColor = MorsiOnSage
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier
                         .weight(1f)
