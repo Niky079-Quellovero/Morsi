@@ -206,7 +206,14 @@ fun StatisticheScreen(
                     selected = expandedWidget == "macros",
                     onClick = { expandedWidget = if (expandedWidget == "macros") null else "macros" }
                 ) {
-                    MacroDonut(state.totalProtein, state.totalCarbs, state.totalFat, Modifier.size(76.dp), compact = true)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MacroDonut(state.totalProtein, state.totalCarbs, state.totalFat, Modifier.size(62.dp), compact = true)
+                        Column {
+                            val macroEnergy = (state.totalProtein * 4 + state.totalCarbs * 4 + state.totalFat * 9).roundToInt()
+                            Text("$macroEnergy kcal", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                            Text("Energia dei macro", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
                 StatisticsWidgetTile(
                     modifier = Modifier.weight(1f),
@@ -414,7 +421,7 @@ private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Mo
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 22.dp.toPx()
+            val stroke = (if (compact) 12.dp else 22.dp).toPx()
             var start = -90f
             if (total <= 0.0) {
                 drawArc(emptyColor, -90f, 360f, false, style = Stroke(stroke))
@@ -428,27 +435,28 @@ private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Mo
                 }
             }
         }
-        Column(
-            modifier = Modifier.padding(if (compact) 5.dp else 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                "${total.roundToInt()}",
-                style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip
-            )
-            Text(
-                "kcal",
-                style = if (compact) MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp) else MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
-        }
-    }
+        if (!compact) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "${total.roundToInt()}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                )
+                Text(
+                    "kcal",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }    }
 }
 
 @Composable
