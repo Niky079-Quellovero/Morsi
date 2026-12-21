@@ -45,6 +45,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -215,6 +217,7 @@ fun DailySummaryCard(
 ) {
     val share = remember(totals) { NutritionCalculator.macroEnergyShare(totals) }
     val kcalLabel = stringResource(R.string.unit_kcal)
+    val haptic = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -577,6 +580,7 @@ fun MealSectionCard(
                         .weight(1f)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             expanded = !expanded
                         }
                         .padding(vertical = 4.dp),
@@ -625,7 +629,10 @@ fun MealSectionCard(
                             indication = null,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.diary_add_to_meal_desc, mealTitle),
-                            onClick = { onAddClick(mealType) }
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onAddClick(mealType)
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
