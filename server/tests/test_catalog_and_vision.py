@@ -284,7 +284,7 @@ def test_grounded_product_lookup_uses_google_search(monkeypatch):
 
     vision._search_packaged_product(food, "test-key")
 
-    assert captured["tools"] == [{"googleSearch": {}}]
+    assert captured["tools"] == [{"google_search": {}}]
     assert food["name"] == "Nutella Biscuits"
     assert food["web_lookup"] == "verified_product"
 
@@ -332,3 +332,59 @@ def test_packaged_catalog_enrichment_rejects_unrelated_generic_matches(monkeypat
     vision._enrich_packaged_foods(result)
 
     assert [item["id"] for item in result["foods"][0]["catalog_matches"]] == ["off:nutella"]
+
+
+
+def test_visual_catalog_resolution_uses_selected_user_food_and_local_nutrition(monkeypatch):
+    from app import vision
+
+    user_food = vision.LocalFoodCandidate(
+        id="my-nutella-biscuit", name="Nutella Biscuit", brand="Nutella",
+        category="Dolci", calories_per_100=510, protein_per_100=6,
+        carbohydrates_per_100=66, fat_per_100=25, is_user_created=True,
+        data_source="USER"
+    )
+    payload = vision.FoodVisionRequest(
+        image_base64="eA==" * 60,
+        local_catalog=[user_food]
+    )
+    monkeypatch.setattr(vision, "_call_gemini", lambda request, key: {
+        "candidates": [{"content": {"parts": [{"text": json.dumps({
+            "foods": [{
+                "index": 0, "identity_type": "packaged", "product_name": "Nutella Biscuit",
+                "brand": "Nutella", "search_query": "Nutella Biscuit",
+                "candidate_id": "my-nutella-biscuit", "match_confidence": 0.96,
+                "reason": "Confezione e forma corrispondono."
+            }]
+        })}]}}]
+    })
+
+    result = {"foods": [{
+        "name": "Biscotto al cacao", "description": "Biscotto ripieno",
+        "identity_type": "dish", "nutrition_per_100g": None,
+        "local_matches": []
+    }]}
+    vision._refine_identity_and_match_catalog(result, b"image", payload, "test-key")
+
+    food = result["foods"][0]
+    assert food["name"] == "Nutella Biscuit"
+    assert food["identity_type"] == "packaged"
+    assert food["local_matches"][0]["id"] == "my-nutella-biscuit"
+    assert food["nutrition_per_100g"]["kcal"] == 510
+    assert food["nutrition_source"] == "local_catalog"
+
+
+def test_grounded_product_lookup_requires_real_grounding_metadata(monkeypatch):
+    from app import vision
+
+    monkeypatch.setattr(vision, "_call_gemini", lambda request, key: {
+        "candidates": [{"content": {"parts": [{"text": json.dumps({
+            "matched_product": True, "name": "Nutella Biscuits", "brand": "Nutella"
+        })}]}}]
+    })
+    food = {"name": "Biscotto ripieno", "brand": "Nutella", "search_query": "Nutella Biscuit"}
+
+    vision._search_packaged_product(food, "test-key")
+
+    assert food["web_lookup"] == "search_not_performed"
+    assert "web_sources" not in food
