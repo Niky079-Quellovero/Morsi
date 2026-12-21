@@ -106,7 +106,7 @@ fun EntryEditorSheet(
         saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
-    onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult,
+    onAnalyzePhoto: suspend (Bitmap, List<Food>) -> FoodVisionResult,
     onSearchCatalog: (String) -> Unit,
     onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit
 ) {
@@ -173,7 +173,7 @@ fun EntryEditorSheet(
             photoSuggestions = emptyList()
             photoDishName = null
             try {
-                val result = onAnalyzePhoto(bitmap)
+                val result = onAnalyzePhoto(bitmap, catalogFoods)
                 photoSuggestions = result.foods
                 photoDishName = result.dishName
                 photoStatus = when {
