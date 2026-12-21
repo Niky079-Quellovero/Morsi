@@ -13,7 +13,16 @@ data class FoodVisionSuggestion(
     val name: String,
     val confidence: Float,
     val description: String,
-    val ingredients: List<String> = emptyList()
+    val ingredients: List<String> = emptyList(),
+    val identityType: String = "dish",
+    val brand: String? = null,
+    val searchQuery: String = name,
+    val caloriesPer100: Double? = null,
+    val proteinPer100: Double? = null,
+    val carbsPer100: Double? = null,
+    val fatPer100: Double? = null,
+    val nutritionConfidence: Float = 0f,
+    val nutritionNote: String = ""
 )
 
 data class FoodVisionResult(
@@ -90,7 +99,16 @@ class FoodVisionRepository {
                                             if (ingredientName.isNotBlank()) add(ingredientName)
                                         }
                                     }
-                                }
+                                },
+                                identityType = item.optString("identity_type", "dish"),
+                                brand = item.optString("brand").takeIf { it.isNotBlank() && it != "null" },
+                                searchQuery = item.optString("search_query", name).ifBlank { name },
+                                caloriesPer100 = item.optJSONObject("nutrition_per_100g")?.optDouble("kcal")?.takeIf { it.isFinite() && it in 0.0..900.0 },
+                                proteinPer100 = item.optJSONObject("nutrition_per_100g")?.optDouble("protein_g")?.takeIf { it.isFinite() && it in 0.0..100.0 },
+                                carbsPer100 = item.optJSONObject("nutrition_per_100g")?.optDouble("carbs_g")?.takeIf { it.isFinite() && it in 0.0..100.0 },
+                                fatPer100 = item.optJSONObject("nutrition_per_100g")?.optDouble("fat_g")?.takeIf { it.isFinite() && it in 0.0..100.0 },
+                                nutritionConfidence = item.optDouble("nutrition_confidence", 0.0).toFloat().coerceIn(0f, 1f),
+                                nutritionNote = item.optString("nutrition_note")
                             )
                         )
                     }
