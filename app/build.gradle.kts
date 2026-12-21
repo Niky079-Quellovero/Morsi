@@ -14,8 +14,8 @@ android {
         applicationId = "it.morsi.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.5.2-alpha.1"
+        versionCode = 9
+        versionName = "0.5.5-alpha.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
