@@ -460,13 +460,19 @@ fun EntryEditorSheet(
                                 }
                             } else if (suggestion.webLookup == "no_reliable_match") {
                                 Text("Nessuna corrispondenza commerciale affidabile: uso una stima AI.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else if (suggestion.webLookup == "search_not_performed" || suggestion.webLookup == "unavailable") {
+                                Text("Ricerca web non completata: i valori mostrati restano una stima AI.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (suggestion.nutritionSource == "local_catalog") {
                                 Text("Valori recuperati dal tuo catalogo personale.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                             }
                             if (suggestion.caloriesPer100 != null) {
                                 Text(
-                                    (if (suggestion.nutritionSource == "web_verified") "Valori web per 100 g: " else "Stima per 100 g: ") + suggestion.caloriesPer100.toInt() + " kcal · P " +
+                                    (when (suggestion.nutritionSource) {
+                                        "web_verified" -> "Valori web per 100 g: "
+                                        "local_catalog" -> "Valori catalogo per 100 g: "
+                                        else -> "Stima per 100 g: "
+                                    }) + suggestion.caloriesPer100.toInt() + " kcal · P " +
                                         (suggestion.proteinPer100?.toInt()?.toString() ?: "—") + " g · C " +
                                         (suggestion.carbsPer100?.toInt()?.toString() ?: "—") + " g · G " +
                                         (suggestion.fatPer100?.toInt()?.toString() ?: "—") + " g",
