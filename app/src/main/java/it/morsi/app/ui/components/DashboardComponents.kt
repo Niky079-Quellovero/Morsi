@@ -831,7 +831,7 @@ fun QuickAddSection(
                         color = MorsiTextSecondary
                     )
                     mealSections.forEach { (meal, title) ->
-                        Text(title, style = MaterialTheme.typography.labelLarge, color = MorsiTextPrimary)
+                        Text(title, style = MaterialTheme.typography.labelLarge, color = meal.uiStyle().accent)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             frequentFoodsByMeal[meal].orEmpty().forEach { item ->
                                 QuickFrequentRow(item = item, onAdd = { onFrequentClick(item) })
