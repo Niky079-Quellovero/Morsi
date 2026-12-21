@@ -123,6 +123,7 @@ def _parse_food_result(text: str) -> dict:
             "nutrition_per_100g": nutrition_values or None,
             "nutrition_confidence": round(nutrition_confidence, 2),
             "nutrition_note": str(item.get("nutrition_note", "")).strip()[:180],
+            "nutrition_source": "ai_estimate",
             "local_matches": [],
             "catalog_matches": [],
         })
@@ -185,6 +186,7 @@ def _estimate_missing_nutrition(result: dict, api_key: str) -> None:
                 except (TypeError, ValueError):
                     food["nutrition_confidence"] = 0.4
                 food["nutrition_note"] = str(estimate.get("note") or "Stima AI indicativa per 100 g; valori da verificare.")[:180]
+                food["nutrition_source"] = "ai_estimate"
     except (HTTPException, ValueError, json.JSONDecodeError) as exc:
         logger.warning("Fallback nutrition estimation unavailable (%s)", type(exc).__name__)
 
@@ -293,6 +295,7 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
                 food["nutrition_per_100g"] = clean
                 food["nutrition_confidence"] = max(food.get("nutrition_confidence", 0.0), 0.95)
                 food["nutrition_note"] = str(verified.get("nutrition_note") or "Valori trovati per la variante identificata; controlla la confezione.")[:180]
+                food["nutrition_source"] = "web_verified"
         food["web_lookup"] = "verified_product"
     except (HTTPException, ValueError, json.JSONDecodeError) as exc:
         logger.warning("Grounded product lookup unavailable (%s)", type(exc).__name__)
