@@ -57,9 +57,6 @@ import it.morsi.app.ui.components.MorsiTextField
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onPrimary
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primaryContainer
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
