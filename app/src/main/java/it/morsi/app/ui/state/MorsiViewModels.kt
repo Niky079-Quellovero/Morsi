@@ -281,6 +281,13 @@ class DiaryViewModel(
         }
     }
 
+    fun updateEntryQuantity(entry: MealEntry, quantity: Double) {
+        if (!quantity.isFinite() || quantity <= 0.0) return
+        viewModelScope.launch {
+            diaryRepository.saveEntry(entry.copy(quantity = quantity))
+        }
+    }
+
     fun quickAddFrequentFood(item: FrequentFood, mealType: MealType) {
         viewModelScope.launch {
             diaryRepository.addFoodToMeal(
