@@ -1,6 +1,7 @@
 package it.morsi.app.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,8 +54,6 @@ import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
-import it.morsi.app.ui.theme.MorsiSurface
-import it.morsi.app.ui.theme.MorsiTextTertiary
 import kotlinx.coroutines.launch
 
 enum class AppDestination(
@@ -115,7 +114,7 @@ fun MorsiApp(container: AppContainer) {
                     color = MaterialTheme.colorScheme.outline
                 )
                 NavigationBar(
-                    containerColor = MorsiSurface,
+                    containerColor = MaterialTheme.colorScheme.surface,
                     tonalElevation = 0.dp
                 ) {
                     AppDestination.entries.forEach { destination ->
@@ -143,8 +142,8 @@ fun MorsiApp(container: AppContainer) {
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
-                                unselectedIconColor = MorsiTextTertiary,
-                                unselectedTextColor = MorsiTextTertiary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                 indicatorColor = MaterialTheme.colorScheme.primaryContainer
                             )
                         )
@@ -158,7 +157,8 @@ fun MorsiApp(container: AppContainer) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentDestination) {
+            AnimatedContent(targetState = currentDestination, label = "Morsi destination transition") { destination ->
+            when (destination) {
                 AppDestination.DIARIO -> DiarioScreen(
                     state = diaryState,
                     onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
@@ -171,13 +171,13 @@ fun MorsiApp(container: AppContainer) {
                     onNextDay = diaryViewModel::nextDay,
                     onSelectDate = diaryViewModel::selectDate,
                     onReturnToday = diaryViewModel::returnToday,
-                    onAddCatalogEntry = { food, meal, qty, unit, saveShortcut ->
-                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveShortcut)
+                    onAddCatalogEntry = { food, meal, qty, unit, saveAsFavorite ->
+                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite)
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
-                    onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut ->
+                    onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite ->
                         diaryViewModel.saveManualEntry(
-                            existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut
+                            existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite
                         )
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
@@ -212,7 +212,7 @@ fun MorsiApp(container: AppContainer) {
                     onToggleFavorite = catalogViewModel::toggleFavorite,
                     onDeleteFood = catalogViewModel::deleteFood,
                     onAddFoodToDiary = { food, meal, qty, unit ->
-                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveShortcut = false)
+                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite = false)
                         val mealName = context.getString(meal.uiStyle().labelRes)
                         showMessage(context.getString(R.string.quick_add_added_to_meal, mealName))
                     },
@@ -255,6 +255,7 @@ fun MorsiApp(container: AppContainer) {
                     onSelectLiquidUnit = settingsStatsViewModel::setDefaultLiquidUnit,
                     onSelectMeasurementSystem = settingsStatsViewModel::setMeasurementSystem,
                     onSelectAccentPalette = settingsStatsViewModel::setAccentPalette,
+                    onSelectThemeMode = settingsStatsViewModel::setThemeMode,
                     onLoadSampleCatalog = {
                         settingsStatsViewModel.loadSampleCatalog()
                         showMessage(context.getString(R.string.foods_sample_loaded))
@@ -271,6 +272,7 @@ fun MorsiApp(container: AppContainer) {
                     onLoginAccount = settingsStatsViewModel::loginAccount,
                     onLogoutAccount = settingsStatsViewModel::logoutAccount
                 )
+            }
             }
         }
     }

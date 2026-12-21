@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as MorsiApplication).container
         setContent {
             val settings by container.settingsRepository.settings.collectAsState(initial = AppSettings())
-            MorsiTheme(accentPalette = settings.accentPalette) {
+            MorsiTheme(accentPalette = settings.accentPalette, themeMode = settings.themeMode) {
                 MorsiApp(container = container)
             }
         }

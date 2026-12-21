@@ -11,6 +11,17 @@ def test_vision_parser_keeps_composite_dish_and_nested_ingredients():
             "name": "Biscotto ripieno alla crema di cacao",
             "confidence": 0.96,
             "description": "Biscotto farcito.",
+            "identity_type": "packaged",
+            "brand": "Marca esempio",
+            "search_query": "Marca esempio biscotto ripieno",
+            "nutrition_per_100g": {
+                "kcal": 480,
+                "protein_g": 6.2,
+                "carbs_g": 67.0,
+                "fat_g": 21.0
+            },
+            "nutrition_confidence": 0.72,
+            "nutrition_note": "Stima indicativa da verificare.",
             "ingredients": [
                 {"name": "biscotto", "confidence": 0.99, "description": ""},
                 {"name": "crema di cacao", "confidence": 0.92, "description": ""},
@@ -23,6 +34,11 @@ def test_vision_parser_keeps_composite_dish_and_nested_ingredients():
 
     assert len(parsed["foods"]) == 1
     assert parsed["foods"][0]["name"] == "Biscotto ripieno alla crema di cacao"
+    assert parsed["foods"][0]["identity_type"] == "packaged"
+    assert parsed["foods"][0]["brand"] == "Marca esempio"
+    assert parsed["foods"][0]["nutrition_per_100g"]["kcal"] == 480
+    assert parsed["foods"][0]["nutrition_confidence"] == 0.72
+    assert parsed["foods"][0]["nutrition_note"] == "Stima indicativa da verificare."
     assert [item["name"] for item in parsed["foods"][0]["ingredients"]] == ["biscotto", "crema di cacao"]
 
 

@@ -69,7 +69,37 @@ def _parse_food_result(text: str) -> dict:
             except (TypeError, ValueError):
                 ingredient_confidence = 0.5
             ingredients.append({"name": ingredient_name, "confidence": round(ingredient_confidence, 2), "description": str(ingredient.get("description", "")).strip()[:180]})
-        foods.append({"name": name, "confidence": round(confidence, 2), "description": str(item.get("description", "")).strip()[:180], "ingredients": ingredients})
+
+        nutrition = item.get("nutrition_per_100g")
+        nutrition_values = {}
+        if isinstance(nutrition, dict):
+            limits = {"kcal": 900.0, "protein_g": 100.0, "carbs_g": 100.0, "fat_g": 100.0}
+            for key, maximum in limits.items():
+                try:
+                    value = float(nutrition[key])
+                    if 0.0 <= value <= maximum:
+                        nutrition_values[key] = round(value, 1)
+                except (KeyError, TypeError, ValueError):
+                    continue
+        if len(nutrition_values) != 4:
+            nutrition_values = {}
+        try:
+            nutrition_confidence = max(0.0, min(1.0, float(item.get("nutrition_confidence", 0.0))))
+        except (TypeError, ValueError):
+            nutrition_confidence = 0.0
+
+        foods.append({
+            "name": name,
+            "confidence": round(confidence, 2),
+            "description": str(item.get("description", "")).strip()[:180],
+            "ingredients": ingredients,
+            "identity_type": str(item.get("identity_type", "dish")).strip()[:24],
+            "brand": str(item.get("brand", "")).strip()[:80] or None,
+            "search_query": str(item.get("search_query", name)).strip()[:120],
+            "nutrition_per_100g": nutrition_values or None,
+            "nutrition_confidence": round(nutrition_confidence, 2),
+            "nutrition_note": str(item.get("nutrition_note", "")).strip()[:180],
+        })
     dish_name = result.get("dish_name") if isinstance(result, dict) else None
     if dish_name is not None:
         dish_name = str(dish_name).strip()[:120] or None
@@ -85,21 +115,33 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     image = _decode_image(payload)
     model = os.getenv("GEMINI_MODEL", _DEFAULT_MODEL).strip() or _DEFAULT_MODEL
     prompt = (
-        "Sei il modulo di riconoscimento alimentare di Morsi. Riconosci la pietanza completa "
-        "visibile in primo piano come UN SOLO elemento principale: non trasformare una pietanza "
-        "composta nei suoi componenti come se fossero piatti separati. Un biscotto ripieno va "
-        "restituito come 'biscotto ripieno alla crema di cacao', non come due alimenti indipendenti. "
-        "Una pasta al pomodoro va restituita come 'pasta al pomodoro'. Elenca in ingredients gli "
-        "ingredienti distinguibili che compongono la pietanza, senza inventare ingredienti nascosti. "
-        "Se nella foto ci sono più pietanze distinte, restituisci un elemento per ciascuna. Ignora "
-        "mani, persone, tavolo, piatti vuoti, posate e oggetti sullo sfondo. Usa nomi semplici in "
-        "italiano. Non stimare grammi, porzioni, calorie o macronutrienti. confidence è una stima "
-        "indicativa tra 0 e 1. Rispondi esclusivamente con JSON: "
+        "Sei il modulo di riconoscimento alimentare di Morsi. Identifica l'alimento o la pietanza "
+        "visibile in primo piano. Una pietanza composta deve rimanere UN SOLO elemento: per esempio "
+        "'pasta al pomodoro' o 'biscotto ripieno alla crema di cacao', non ingredienti separati. "
+        "Se è chiaramente un prodotto confezionato, prova a riconoscere nome commerciale e marca "
+        "solo se leggibili o visivamente inequivocabili; non inventare marche, codici a barre o "
+        "identità precise. Imposta identity_type a packaged, dish o ingredient e search_query a "
+        "una query breve utile per una futura ricerca in catalogo/web. Elenca in ingredients solo "
+        "gli ingredienti distinguibili, senza inventare quelli nascosti. "
+        "STIMA OBBLIGATORIAMENTE i valori nutrizionali medi per 100 g quando la tipologia di cibo "
+        "lo consente: kcal, proteine, carboidrati e grassi. Per una pietanza generica usa una stima "
+        "ragionevole basata sulla preparazione visibile e sugli ingredienti riconoscibili. Per un "
+        "prodotto di marca non fingere di conoscere i valori esatti dalla sola confezione: se non "
+        "hai dati affidabili, restituisci nutrition_per_100g null. Non stimare la quantità o il peso "
+        "della porzione fotografata. nutrition_confidence deve riflettere quanto è attendibile la "
+        "stima; nutrition_note deve chiarire che si tratta di una stima e quali incertezze esistono. "
+        "Non restituire zero come sostituto di un dato sconosciuto. Usa nomi semplici in italiano. "
+        "Ignora mani, persone, tavolo, piatti vuoti, posate e oggetti sullo sfondo. "
+        "Rispondi esclusivamente con JSON: "
         '{"dish_name": string|null, "foods": [{"name": string, "confidence": number, '
-        '"description": string, "ingredients": [{"name": string, "confidence": number, '
-        '"description": string}]}], "message": string}. Massimo 8 pietanze e 20 ingredienti ciascuna.'
+        '"description": string, "identity_type": "packaged"|"dish"|"ingredient", '
+        '"brand": string|null, "search_query": string, '
+        '"nutrition_per_100g": {"kcal": number, "protein_g": number, "carbs_g": number, "fat_g": number}|null, '
+        '"nutrition_confidence": number, "nutrition_note": string, '
+        '"ingredients": [{"name": string, "confidence": number, "description": string}]}], '
+        '"message": string}. Massimo 8 elementi e 20 ingredienti ciascuno.'
     )
-    request_body = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": payload.mime_type, "data": base64.b64encode(image).decode("ascii")}}]}], "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1000, "responseMimeType": "application/json"}}
+    request_body = {"contents": [{"parts": [{"text": prompt}, {"inline_data": {"mime_type": payload.mime_type, "data": base64.b64encode(image).decode("ascii")}}]}], "generationConfig": {"temperature": 0.15, "maxOutputTokens": 1600, "responseMimeType": "application/json"}}
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     request = urllib.request.Request(url, data=json.dumps(request_body).encode("utf-8"), headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST")
     try:

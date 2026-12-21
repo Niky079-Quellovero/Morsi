@@ -32,10 +32,6 @@ import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
-import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
 
 @Composable
 fun MorsiTextField(
@@ -54,7 +50,7 @@ fun MorsiTextField(
         onValueChange = onValueChange,
         label = { Text(text = label) },
         placeholder = placeholder?.let { hint -> { Text(text = hint) } },
-        suffix = suffix?.let { text -> { Text(text = text, color = MorsiTextTertiary) } },
+        suffix = suffix?.let { text -> { Text(text = text, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)) } },
         singleLine = singleLine,
         isError = isError,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -62,15 +58,15 @@ fun MorsiTextField(
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-            errorBorderColor = MorsiDanger,
+            errorBorderColor = MaterialTheme.colorScheme.error,
             focusedLabelColor = MaterialTheme.colorScheme.primary,
-            unfocusedLabelColor = MorsiTextSecondary,
+            unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
             cursorColor = MaterialTheme.colorScheme.primary,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             errorContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-            focusedTextColor = MorsiTextPrimary,
-            unfocusedTextColor = MorsiTextPrimary
+            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+            unfocusedTextColor = MaterialTheme.colorScheme.onSurface
         ),
         modifier = modifier.fillMaxWidth()
     )
@@ -103,7 +99,7 @@ fun MealTypeSelectorRow(
                 Text(
                     text = stringResource(style.labelRes),
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) style.accent else MorsiTextSecondary,
+                    color = if (selected) style.accent else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
@@ -136,7 +132,7 @@ fun UnitChipSelector(
                 Text(
                     text = unit.symbol,
                     style = MaterialTheme.typography.titleSmall,
-                    color = if (selected) MaterialTheme.colorScheme.primary else MorsiTextSecondary,
+                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
@@ -165,7 +161,7 @@ fun NutritionSummaryPreviewCard(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
-                color = MorsiTextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -174,7 +170,7 @@ fun NutritionSummaryPreviewCard(
                 NutritionMetricPill(
                     label = stringResource(R.string.unit_kcal),
                     value = NutritionCalculator.formatCalories(values.calories),
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 NutritionMetricPill(
                     label = stringResource(R.string.macro_protein),
@@ -214,7 +210,7 @@ private fun NutritionMetricPill(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = MorsiTextTertiary
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
         )
     }
 }
@@ -251,7 +247,7 @@ fun SegmentedToggleRow(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MorsiTextSecondary,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 9.dp),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 1

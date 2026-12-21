@@ -53,8 +53,6 @@ import it.morsi.app.ui.components.MealSectionCard
 import it.morsi.app.ui.components.MealsSectionHeader
 import it.morsi.app.ui.components.QuickAddSection
 import it.morsi.app.ui.components.MorsiIcons
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTheme
 import java.time.Instant
 import java.time.LocalDate
@@ -104,8 +102,7 @@ fun DiarioScreen(
         carbsPer100: Double,
         fatPer100: Double,
         baseUnit: MeasurementUnit,
-        saveToCatalog: Boolean,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
     onQuickAddFrequent: (FrequentFood, MealType) -> Unit,
@@ -264,7 +261,7 @@ fun DiarioScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                    Text(text = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         ) {
@@ -272,8 +269,8 @@ fun DiarioScreen(
                 state = datePickerState,
                 colors = DatePickerDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MorsiTextPrimary,
-                    headlineContentColor = MorsiTextPrimary,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                    headlineContentColor = MaterialTheme.colorScheme.onSurface,
                     selectedDayContainerColor = MaterialTheme.colorScheme.primary,
                     selectedDayContentColor = MaterialTheme.colorScheme.onPrimary,
                     todayContentColor = MaterialTheme.colorScheme.primary,
@@ -295,14 +292,14 @@ fun DiarioScreen(
                 editorMealType = null
                 editingEntry = null
             },
-            onSaveCatalogEntry = { food, meal, qty, unit, saveShortcut ->
-                onAddCatalogEntry(food, meal, qty, unit, saveShortcut)
+            onSaveCatalogEntry = { food, meal, qty, unit, saveAsFavorite ->
+                onAddCatalogEntry(food, meal, qty, unit, saveAsFavorite)
                 editorMealType = null
                 editingEntry = null
             },
-            onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut ->
+            onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite ->
                 onSaveManualEntry(
-                    existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut
+                    existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite
                 )
                 editorMealType = null
                 editingEntry = null
@@ -354,7 +351,7 @@ private fun DiarioEmptyPreview() {
             onSelectDate = {},
             onReturnToday = {},
             onAddCatalogEntry = { _, _, _, _, _ -> },
-            onSaveManualEntry = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+            onSaveManualEntry = { _, _, _, _, _, _, _, _, _, _, _ -> },
             onDeleteEntry = {},
             onQuickAddFrequent = { _, _ -> },
             onApplyTemplate = { _, _ -> },

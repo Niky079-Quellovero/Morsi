@@ -24,12 +24,14 @@ import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.ThemeMode
 import it.morsi.app.domain.model.Recipe
 import it.morsi.app.domain.model.SyncStatus
 import it.morsi.app.ui.catalog.CatalogUiState
 import it.morsi.app.ui.dashboard.DiaryUiState
 import it.morsi.app.ui.settings.SettingsUiState
 import it.morsi.app.ui.statistics.StatisticsPeriod
+import it.morsi.app.ui.statistics.FoodStatistic
 import it.morsi.app.ui.statistics.StatisticsUiState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -153,7 +155,7 @@ class DiaryViewModel(
         mealType: MealType,
         quantity: Double,
         unit: MeasurementUnit,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) {
         viewModelScope.launch {
             diaryRepository.addFoodToMeal(
@@ -163,8 +165,8 @@ class DiaryViewModel(
                 quantity = quantity,
                 unit = unit
             )
-            if (saveShortcut) {
-                templateRepository.saveFoodShortcut(food = food, quantity = quantity, unit = unit)
+            if (saveAsFavorite) {
+                foodRepository.setFavorite(food.id, true)
             }
         }
     }
@@ -209,14 +211,13 @@ class DiaryViewModel(
         carbsPer100: Double,
         fatPer100: Double,
         baseUnit: MeasurementUnit,
-        saveToCatalog: Boolean,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) {
         viewModelScope.launch {
             val now = System.currentTimeMillis()
             var linkedFoodId = existingEntry?.foodId
 
-            if (existingEntry == null && (saveToCatalog || saveShortcut)) {
+            if (existingEntry == null) {
                 val createdFood = foodRepository.saveFood(
                     Food(
                         id = UUID.randomUUID().toString(),
@@ -229,16 +230,15 @@ class DiaryViewModel(
                         measurementUnit = baseUnit,
                         dataSource = FoodDataSource.USER,
                         isUserCreated = true,
-                        isFavorite = false,
+                        isFavorite = saveAsFavorite,
                         createdAt = now,
                         updatedAt = now,
                         syncStatus = SyncStatus.LOCAL_ONLY
                     )
                 )
                 linkedFoodId = createdFood.id
-                if (saveShortcut) {
-                    templateRepository.saveFoodShortcut(createdFood, quantity, unit)
-                }
+                // Every manual food is saved to the local catalog. The optional star marks it as a favorite.
+
             }
 
             val entry = MealEntry(
@@ -496,12 +496,29 @@ class SettingsStatsViewModel(
                 recordedDays = matching.map { entry -> entry.date }.distinct().size
             )
         }
+        val selectedEntries = entries.filter { entry ->
+            when (period) {
+                StatisticsPeriod.DAY -> entry.date.toString() in keys
+                StatisticsPeriod.MONTH -> YearMonth.from(entry.date).toString() in keys
+                StatisticsPeriod.YEAR -> entry.date.year.toString() in keys
+            }
+        }
+        val topFoods = selectedEntries
+            .groupBy { it.displayName.trim().ifBlank { "Alimento senza nome" } }
+            .map { (name, foodEntries) ->
+                FoodStatistic(name, foodEntries.sumOf { it.nutrition.calories })
+            }
+            .filter { it.calories > 0.0 }
+            .sortedByDescending { it.calories }
+            .take(5)
+
         return StatisticsUiState(
             recordedDaysCount = days,
             savedFoodsCount = foods,
             savedRecipesCount = recipes,
             selectedPeriod = period,
-            buckets = buckets
+            buckets = buckets,
+            topFoods = topFoods
         )
     }
 
@@ -570,6 +587,10 @@ class SettingsStatsViewModel(
 
     fun setAccentPalette(palette: AccentPalette) {
         viewModelScope.launch { settingsRepository.setAccentPalette(palette) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
     }
 
     fun loadSampleCatalog() {

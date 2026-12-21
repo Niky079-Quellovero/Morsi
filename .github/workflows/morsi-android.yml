@@ -44,7 +44,7 @@ jobs:
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: Morsi-0.5.2-alpha.1-debug-apk
+          name: Morsi-0.5.5-alpha.1-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

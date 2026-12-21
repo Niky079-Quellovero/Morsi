@@ -66,11 +66,6 @@ import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
-import it.morsi.app.ui.theme.MorsiDanger
-import it.morsi.app.ui.theme.MorsiDangerContainer
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
-import it.morsi.app.ui.theme.MorsiTextTertiary
 import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.FoodVisionSuggestion
 import kotlinx.coroutines.launch
@@ -97,8 +92,7 @@ fun EntryEditorSheet(
         carbsPer100: Double,
         fatPer100: Double,
         baseUnit: MeasurementUnit,
-        saveToCatalog: Boolean,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult,
@@ -145,8 +139,7 @@ fun EntryEditorSheet(
     var fatText by remember(existingEntry) {
         mutableStateOf(existingEntry?.let { NutritionCalculator.formatEditableNumber(it.fatPer100) } ?: "0")
     }
-    var saveToCatalog by remember { mutableStateOf(false) }
-    var saveShortcut by remember { mutableStateOf(false) }
+    var saveAsFavorite by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var photoStatus by remember { mutableStateOf("") }
     var photoDishName by remember { mutableStateOf<String?>(null) }
@@ -217,7 +210,7 @@ fun EntryEditorSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MorsiTextPrimary
+        contentColor = MaterialTheme.colorScheme.onSurface
     ) {
         Column(
             modifier = Modifier
@@ -238,10 +231,10 @@ fun EntryEditorSheet(
                         if (isEditing) R.string.entry_edit_title else R.string.entry_add_title
                     ),
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MorsiTextPrimary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                    Text(text = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
 
@@ -259,21 +252,34 @@ fun EntryEditorSheet(
                 Text(
                     "La foto viene inviata al server Morsi e a Google Gemini per l'analisi. Con il piano gratuito Google può usare i contenuti per migliorare i propri prodotti. Morsi non conserva la foto.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiTextTertiary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                 )
                 if (photoDishName != null) {
-                    Text("Pietanza possibile: $photoDishName", style = MaterialTheme.typography.bodyMedium, color = MorsiTextPrimary)
+                    Text("Pietanza possibile: $photoDishName", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
                 if (photoStatus.isNotBlank()) {
-                    Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text(photoStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 photoSuggestions.forEach { suggestion ->
                     OutlinedButton(
                         onClick = {
-                            catalogSearch = suggestion.name
-                            modeIndex = 0
+                            name = suggestion.name
+                            modeIndex = 1
                             selectedFood = null
-                            onSearchCatalog(suggestion.name)
+                            quantityText = "100"
+                            selectedUnit = MeasurementUnit.G
+                            baseUnit = MeasurementUnit.G
+                            caloriesText = suggestion.caloriesPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            proteinText = suggestion.proteinPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            carbsText = suggestion.carbsPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            fatText = suggestion.fatPer100?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            saveAsFavorite = false
+                            errorMessage = null
+                            photoStatus = if (suggestion.caloriesPer100 != null) {
+                                "Stima AI caricata: controlla i valori nutrizionali prima di aggiungere."
+                            } else {
+                                "L'AI ha riconosciuto il cibo ma non ha una stima nutrizionale affidabile. Inserisci i valori manualmente."
+                            }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -281,16 +287,37 @@ fun EntryEditorSheet(
                         Column(horizontalAlignment = Alignment.Start) {
                             Text(
                                 "${suggestion.name} · ${(suggestion.confidence * 100).toInt()}%",
-                                color = MorsiTextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             if (suggestion.description.isNotBlank()) {
-                                Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                                Text(suggestion.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            suggestion.brand?.let { brand ->
+                                Text("Marca riconosciuta: " + brand, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (suggestion.caloriesPer100 != null) {
+                                Text(
+                                    "Stima per 100 g: " + suggestion.caloriesPer100.toInt() + " kcal · P " +
+                                        (suggestion.proteinPer100?.toInt()?.toString() ?: "—") + " g · C " +
+                                        (suggestion.carbsPer100?.toInt()?.toString() ?: "—") + " g · G " +
+                                        (suggestion.fatPer100?.toInt()?.toString() ?: "—") + " g",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            } else {
+                                Text("Valori nutrizionali non disponibili: potrai inserirli manualmente.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
+                            }
+                            if (suggestion.nutritionConfidence > 0f) {
+                                Text("Attendibilità stimata: " + (suggestion.nutritionConfidence * 100).toInt() + "%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (suggestion.nutritionNote.isNotBlank()) {
+                                Text(suggestion.nutritionNote, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (suggestion.ingredients.isNotEmpty()) {
                                 Text(
                                     "Ingredienti riconosciuti: ${suggestion.ingredients.joinToString(", ")}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MorsiTextSecondary
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                             TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
@@ -318,7 +345,7 @@ fun EntryEditorSheet(
             Text(
                 text = stringResource(R.string.entry_meal_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = MorsiTextSecondary
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             MealTypeSelectorRow(
                 selectedMeal = mealType,
@@ -336,7 +363,7 @@ fun EntryEditorSheet(
                     Text(
                         text = stringResource(R.string.foods_no_results),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextTertiary,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 } else {
@@ -381,7 +408,7 @@ fun EntryEditorSheet(
                                                 style = MaterialTheme.typography.bodyMedium.copy(
                                                     fontWeight = FontWeight.Medium
                                                 ),
-                                                color = MorsiTextPrimary,
+                                                color = MaterialTheme.colorScheme.onSurface,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f, fill = false)
@@ -391,7 +418,7 @@ fun EntryEditorSheet(
                                         Text(
                                             text = "${NutritionCalculator.formatCalories(food.caloriesPer100)} kcal / 100 ${food.measurementUnit.symbol}",
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = MorsiTextTertiary
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                                         )
                                     }
                                 }
@@ -412,7 +439,7 @@ fun EntryEditorSheet(
                 Text(
                     text = stringResource(R.string.entry_values_per_100_hint, baseUnit.symbol),
                     style = MaterialTheme.typography.labelMedium,
-                    color = MorsiTextSecondary
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 UnitChipSelector(
                     units = NutritionCalculator.baseUnits(),
@@ -512,48 +539,25 @@ fun EntryEditorSheet(
 
             if (!isEditing) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (modeIndex == 1) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { saveToCatalog = !saveToCatalog }
-                        ) {
-                            Checkbox(
-                                checked = saveToCatalog,
-                                onCheckedChange = { saveToCatalog = it },
-                                colors = CheckboxDefaults.colors(
-                                    checkedColor = MaterialTheme.colorScheme.primary,
-                                    checkmarkColor = MaterialTheme.colorScheme.onPrimary,
-                                    uncheckedColor = MorsiTextTertiary
-                                )
-                            )
-                            Text(
-                                text = stringResource(R.string.entry_save_in_catalog),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MorsiTextPrimary
-                            )
-                        }
-                    }
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { saveShortcut = !saveShortcut }
+                            .clickable { saveAsFavorite = !saveAsFavorite }
                     ) {
                         Checkbox(
-                            checked = saveShortcut,
-                            onCheckedChange = { saveShortcut = it },
+                            checked = saveAsFavorite,
+                            onCheckedChange = { saveAsFavorite = it },
                             colors = CheckboxDefaults.colors(
                                 checkedColor = MaterialTheme.colorScheme.primary,
                                 checkmarkColor = MaterialTheme.colorScheme.onPrimary,
-                                uncheckedColor = MorsiTextTertiary
+                                uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                             )
                         )
                         Text(
-                            text = stringResource(R.string.entry_also_save_shortcut),
+                            text = "Aggiungi ai preferiti",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MorsiTextPrimary
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -563,7 +567,7 @@ fun EntryEditorSheet(
                 Text(
                     text = errorMessage!!,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MorsiDanger
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -575,10 +579,10 @@ fun EntryEditorSheet(
                     OutlinedButton(
                         onClick = { onDeleteEntry(existingEntry.id) },
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MorsiDanger.copy(alpha = 0.5f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MorsiDangerContainer,
-                            contentColor = MorsiDanger
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.error
                         )
                     ) {
                         Icon(
@@ -602,7 +606,7 @@ fun EntryEditorSheet(
                                 errorMessage = errFood
                                 return@Button
                             }
-                            onSaveCatalogEntry(food, mealType, qty, selectedUnit, saveShortcut)
+                            onSaveCatalogEntry(food, mealType, qty, selectedUnit, saveAsFavorite)
                         } else {
                             val trimmedName = name.trim()
                             if (trimmedName.isEmpty()) {
@@ -628,8 +632,7 @@ fun EntryEditorSheet(
                                 carbs,
                                 fat,
                                 baseUnit,
-                                saveToCatalog,
-                                saveShortcut
+                                saveAsFavorite
                             )
                         }
                     },
