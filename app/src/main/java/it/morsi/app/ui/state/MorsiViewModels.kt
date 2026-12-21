@@ -94,7 +94,8 @@ class DiaryViewModel(
         diaryRepository.observeFrequentFoods(limit = 6),
         templateRepository.observeTemplates(),
         settingsRepository.settings,
-        diaryRepository.observeAllEntries()
+        diaryRepository.observeAllEntries(),
+        recipeRepository.observeRecipes()
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val foods = values[2] as List<Food>
@@ -122,7 +123,8 @@ class DiaryViewModel(
             templates = values[4] as List<MealTemplate>,
             defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
             defaultLiquidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
-            measurementSystem = (values[5] as it.morsi.app.domain.model.AppSettings).measurementSystem
+            measurementSystem = (values[5] as it.morsi.app.domain.model.AppSettings).measurementSystem,
+            recipes = values[7] as List<Recipe>
         )
     }.stateIn(
         scope = viewModelScope,
