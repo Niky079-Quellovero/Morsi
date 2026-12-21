@@ -754,6 +754,17 @@ fun EntryEditorSheet(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
                                         )
                                     }
+                                    Checkbox(
+                                        checked = food.id in selectedCatalogFoods,
+                                        onCheckedChange = { checked ->
+                                            selectedCatalogFoods = if (checked) selectedCatalogFoods + (food.id to AiFoodDraft(
+                                                food,
+                                                "100",
+                                                if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
+                                                food.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                            )) else selectedCatalogFoods - food.id
+                                        }
+                                    )
                                 }
                             }
                         }
