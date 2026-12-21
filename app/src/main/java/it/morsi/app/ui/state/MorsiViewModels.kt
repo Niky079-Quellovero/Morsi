@@ -337,17 +337,6 @@ class CatalogViewModel(
             onlyFavorites = values[1] as Boolean,
             foods = values[2] as List<Food>,
             allFoodsForRecipes = values[3] as List<Food>,
-            recentFoods = run {
-                val foodsById = (values[3] as List<Food>).associateBy { it.id }
-                (values[4] as List<MealEntry>)
-                    .asSequence()
-                    .filter { it.foodId != null }
-                    .sortedByDescending { it.createdAt }
-                    .distinctBy { it.foodId }
-                    .mapNotNull { foodsById[it.foodId] }
-                    .take(6)
-                    .toList()
-            },
             favoriteFoods = (values[3] as List<Food>).filter { it.isFavorite }.take(8),
             recipes = values[5] as List<Recipe>,
             sampleFoodCount = values[6] as Int,
