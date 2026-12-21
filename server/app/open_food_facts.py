@@ -126,6 +126,58 @@ def normalize_product(hit: dict[str, object]) -> dict[str, object] | None:
     }
 
 
+def _read_search_alicious(query: str, limit: int) -> list[dict[str, object]]:
+    params = urlencode({
+        "q": query,
+        "langs": "it",
+        "page": 1,
+        "page_size": min(max(limit, 1), 50),
+        "boost_phrase": "true",
+        "fields": ",".join((
+            "code", "product_name", "product_name_it", "generic_name",
+            "generic_name_it", "brands", "nutriments", "countries_tags",
+            "languages_tags", "lang", "categories_tags", "unique_scans_n",
+        )),
+    })
+    request = Request(
+        f"{_SEARCH_URL}?{params}",
+        headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
+        method="GET",
+    )
+    with urlopen(request, timeout=12) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    hits = payload.get("hits", []) if isinstance(payload, dict) else []
+    if isinstance(hits, dict):
+        hits = hits.get("hits", [])
+    return [hit for hit in hits if isinstance(hit, dict)] if isinstance(hits, list) else []
+
+
+def _read_legacy_search(query: str, limit: int) -> list[dict[str, object]]:
+    """Fallback to the official product search while Search-a-licious indexing is incomplete."""
+    params = urlencode({
+        "search_terms": query,
+        "search_simple": 1,
+        "action": "process",
+        "json": 1,
+        "page": 1,
+        "page_size": min(max(limit, 1), 50),
+        "fields": ",".join((
+            "code", "product_name", "product_name_it", "generic_name",
+            "generic_name_it", "brands", "nutriments", "countries_tags",
+            "languages_tags", "lang", "categories_tags", "unique_scans_n",
+        )),
+    })
+    request = Request(
+        f"https://world.openfoodfacts.org/cgi/search.pl?{params}",
+        headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
+        method="GET",
+    )
+    with urlopen(request, timeout=15) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    products = payload.get("products", []) if isinstance(payload, dict) else []
+    return [product for product in products if isinstance(product, dict)] if isinstance(products, list) else []
+
+
 def search_open_food_facts(query: str, limit: int = 30) -> list[dict[str, object]]:
     normalized = " ".join(query.casefold().split())
     if len(normalized) < 2:
@@ -137,46 +189,39 @@ def search_open_food_facts(query: str, limit: int = 30) -> list[dict[str, object
         if cached and cached[0] > now:
             return cached[1][:limit]
 
-    params = urlencode({
-        "q": query.strip(),
-        "langs": "it",
-        "page": 1,
-        "page_size": min(max(limit, 1), 50),
-        "boost_phrase": "true",
-        "fields": ",".join((
-            "code", "product_name", "product_name_it", "generic_name",
-            "generic_name_it", "brands", "nutriments", "countries_tags",
-            "languages_tags", "lang", "categories_tags", "quantity", "ingredients_text",
-            "ingredients_text_it", "product_type", "unique_scans_n",
-        )),
-    })
-    request = Request(
-        f"{_SEARCH_URL}?{params}",
-        headers={"User-Agent": _USER_AGENT, "Accept": "application/json"},
-        method="GET",
-    )
+    hits: list[dict[str, object]] = []
+    primary_error: Exception | None = None
     try:
-        with urlopen(request, timeout=10) as response:
-            payload = json.loads(response.read().decode("utf-8"))
+        hits = _read_search_alicious(query.strip(), limit)
     except Exception as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="Ricerca Open Food Facts temporaneamente non disponibile.",
-        ) from exc
+        primary_error = exc
 
-    hits = payload.get("hits", []) if isinstance(payload, dict) else []
-    if isinstance(hits, dict):
-        hits = hits.get("hits", [])
-    results = []
-    if isinstance(hits, list):
-        for hit in hits:
-            if not isinstance(hit, dict):
-                continue
-            food = normalize_product(hit)
-            if food is not None:
-                results.append(food)
-            if len(results) >= limit:
-                break
+    results: list[dict[str, object]] = []
+    for hit in hits:
+        food = normalize_product(hit)
+        if food is not None:
+            results.append(food)
+
+    # The production Search-a-licious index has had a prolonged indexing gap.
+    # Fall back to the official Open Food Facts product search if it returns no
+    # usable matches, rather than silently presenting an empty catalog.
+    if not results:
+        try:
+            fallback_hits = _read_legacy_search(query.strip(), limit)
+            for hit in fallback_hits:
+                food = normalize_product(hit)
+                if food is not None:
+                    results.append(food)
+        except Exception as fallback_error:
+            if primary_error is not None:
+                raise HTTPException(
+                    status_code=502,
+                    detail="Ricerca Open Food Facts non disponibile tramite i servizi di ricerca.",
+                ) from fallback_error
+            raise HTTPException(
+                status_code=502,
+                detail="Open Food Facts non ha restituito risultati utilizzabili. Riprova più tardi.",
+            ) from fallback_error
 
     results.sort(
         key=lambda item: (
@@ -184,7 +229,8 @@ def search_open_food_facts(query: str, limit: int = 30) -> list[dict[str, object
             0 if item.get("name", "").casefold().startswith(normalized) else 1,
         )
     )
-
+    # Cache positive and negative responses briefly to avoid repeatedly
+    # querying the public service while the user is typing.
     with _CACHE_LOCK:
         _CACHE[normalized] = (now + _CACHE_TTL_SECONDS, results)
         expired = [key for key, (expires, _) in _CACHE.items() if expires <= now]

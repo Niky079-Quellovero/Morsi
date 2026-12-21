@@ -2,8 +2,6 @@
 import base64, binascii, json, os, urllib.error, urllib.request
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from app.auth import current_user
-from app.models import User
 
 router = APIRouter(prefix="/api/v1/vision", tags=["vision"])
 _DEFAULT_MODEL = "gemini-3.5-flash-lite"
@@ -79,7 +77,7 @@ def _parse_food_result(text: str) -> dict:
 
 
 @router.post("/analyze")
-def analyze_food_photo(payload: FoodVisionRequest, _user: User = Depends(current_user)) -> dict:
+def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     """Analyze one food photo using Gemini; no image or model response is stored."""
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     if not api_key:

@@ -25,16 +25,11 @@ data class FoodVisionResult(
 class FoodVisionRepository {
     suspend fun analyze(
         baseUrl: String,
-        accessToken: String?,
         bitmap: Bitmap
     ): FoodVisionResult = withContext(Dispatchers.IO) {
         if (!baseUrl.startsWith("https://")) {
             throw IllegalStateException("Configura prima l'indirizzo HTTPS del server Morsi.")
         }
-        if (accessToken.isNullOrBlank()) {
-            throw IllegalStateException("Accedi al tuo account Morsi per usare il riconoscimento fotografico.")
-        }
-
         val imageBytes = ByteArrayOutputStream().use { output ->
             bitmap.compress(Bitmap.CompressFormat.JPEG, 86, output)
             output.toByteArray()
@@ -54,7 +49,6 @@ class FoodVisionRepository {
                 connectTimeout = 15_000
                 readTimeout = 90_000
                 doOutput = true
-                setRequestProperty("Authorization", "Bearer $accessToken")
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Accept", "application/json")
             }

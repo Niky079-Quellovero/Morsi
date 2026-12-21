@@ -129,3 +129,29 @@ def test_open_food_facts_accepts_explicit_italian_language_tag():
 
     assert product is not None
     assert product["name"] == "Banana"
+
+
+def test_open_food_facts_uses_legacy_search_when_search_alicious_has_no_matches(monkeypatch):
+    from app import open_food_facts
+
+    product = {
+        "code": "8000000000001",
+        "product_name": "Biscotti al cacao",
+        "product_name_it": "Biscotti al cacao",
+        "countries_tags": ["en:italy"],
+        "nutriments": {
+            "energy-kcal_100g": 480,
+            "proteins_100g": 6,
+            "carbohydrates_100g": 68,
+            "fat_100g": 20,
+        },
+    }
+    monkeypatch.setattr(open_food_facts, "_read_search_alicious", lambda query, limit: [])
+    monkeypatch.setattr(open_food_facts, "_read_legacy_search", lambda query, limit: [product])
+    open_food_facts._CACHE.clear()
+
+    results = open_food_facts.search_open_food_facts("biscotti", 10)
+
+    assert len(results) == 1
+    assert results[0]["name"] == "Biscotti al cacao"
+    assert results[0]["source"] == "OPEN_FOOD_FACTS"

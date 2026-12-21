@@ -760,11 +760,7 @@ fun QuickAddSection(
     modifier: Modifier = Modifier
 ) {
     var expandedMeal by remember { mutableStateOf<MealType?>(null) }
-    val meals = listOf(
-        MealType.COLAZIONE to "☀️",
-        MealType.PRANZO to "🍽️",
-        MealType.CENA to "🌙"
-    )
+    val meals = listOf(MealType.COLAZIONE, MealType.PRANZO, MealType.CENA)
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -814,7 +810,7 @@ fun QuickAddSection(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(9.dp)
             ) {
-                meals.forEach { (meal, emoji) ->
+                meals.forEach { meal ->
                     val selected = expandedMeal == meal
                     val accent = meal.uiStyle().accent
                     val tileColor by animateColorAsState(
@@ -848,7 +844,17 @@ fun QuickAddSection(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(5.dp)
                         ) {
-                            Text(text = emoji, style = MaterialTheme.typography.titleLarge)
+                            Icon(
+                                imageVector = when (meal) {
+                                    MealType.COLAZIONE -> MorsiIcons.Breakfast
+                                    MealType.PRANZO -> MorsiIcons.Lunch
+                                    MealType.CENA -> MorsiIcons.Dinner
+                                    else -> MorsiIcons.NavDiary
+                                },
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(24.dp)
+                            )
                             Text(
                                 text = when (meal) {
                                     MealType.COLAZIONE -> "Colazione"

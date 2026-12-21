@@ -65,7 +65,6 @@ class DiaryViewModel(
 
     suspend fun analyzeFoodPhoto(bitmap: Bitmap): FoodVisionResult = foodVisionRepository.analyze(
         baseUrl = serverConnectionRepository.state.value.baseUrl,
-        accessToken = accountRepository.accessToken(),
         bitmap = bitmap
     )
 
