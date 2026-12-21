@@ -57,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodDataSource
+import it.morsi.app.domain.model.SyncStatus
 import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.ui.catalog.RecipeEditorSheet
 import it.morsi.app.domain.model.MealEntry
@@ -384,6 +386,54 @@ fun EntryEditorSheet(
                             }
                             TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
                                 Text("Crea ricetta con quantità per ingrediente")
+                            }
+                        }
+                    }
+                    suggestion.catalogMatches.forEach { match ->
+                        OutlinedButton(
+                            onClick = {
+                                val matchedUnit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
+                                val now = System.currentTimeMillis()
+                                selectedFood = Food(
+                                    id = match.id,
+                                    name = match.name,
+                                    brand = match.brand,
+                                    category = "Open Food Facts",
+                                    barcode = match.barcode,
+                                    externalId = match.sourceId,
+                                    caloriesPer100 = match.caloriesPer100,
+                                    proteinPer100 = match.proteinPer100,
+                                    carbohydratesPer100 = match.carbsPer100,
+                                    fatPer100 = match.fatPer100,
+                                    measurementUnit = matchedUnit,
+                                    dataSource = FoodDataSource.OPEN_FOOD_FACTS,
+                                    isUserCreated = false,
+                                    isFavorite = false,
+                                    createdAt = now,
+                                    updatedAt = now,
+                                    syncStatus = SyncStatus.LOCAL_ONLY
+                                )
+                                name = match.name
+                                modeIndex = 0
+                                quantityText = "100"
+                                selectedUnit = matchedUnit
+                                baseUnit = matchedUnit.baseUnit
+                                catalogSearch = match.name
+                                saveAsFavorite = false
+                                errorMessage = null
+                                photoStatus = "Prodotto Open Food Facts selezionato: valori nutrizionali del catalogo. Controlla il prodotto prima di salvare."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text("Usa prodotto catalogato: ${match.name}", color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    "${match.caloriesPer100.toInt()} kcal · P ${match.proteinPer100.toInt()} g · C ${match.carbsPer100.toInt()} g · G ${match.fatPer100.toInt()} g per 100 ${match.measurementUnit.lowercase()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                match.brand?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                         }
                     }
