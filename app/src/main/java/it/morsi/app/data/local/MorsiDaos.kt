@@ -298,3 +298,16 @@ interface MealTemplateDao {
     )
     suspend fun softDeleteTemplate(id: String, updatedAt: Long, syncStatus: SyncStatus)
 }
+
+
+@Dao
+interface FoodPortionDao {
+    @Query("SELECT * FROM food_portions ORDER BY name COLLATE NOCASE ASC")
+    fun observeAllPortions(): Flow<List<FoodPortionEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPortion(portion: FoodPortionEntity)
+
+    @Query("DELETE FROM food_portions WHERE id = :id")
+    suspend fun deletePortion(id: String)
+}
