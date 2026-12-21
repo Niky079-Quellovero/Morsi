@@ -154,7 +154,10 @@ fun StatisticheScreen(
                 }
             }
 
-            ExpandableStatCard(title = "Ripartizione dei macronutrienti", subtitle = "Distribuzione energetica stimata") {
+            ExpandableStatCard(
+                title = "Ripartizione dei macronutrienti",
+                subtitle = "P ${state.totalProtein.roundToInt()} g · C ${state.totalCarbs.roundToInt()} g · G ${state.totalFat.roundToInt()} g"
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     MacroDonut(
                         protein = state.totalProtein,
@@ -171,7 +174,7 @@ fun StatisticheScreen(
                 Text("Le percentuali sono calcolate usando l'energia teorica dei macronutrienti, non sono un obiettivo alimentare.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            ExpandableStatCard(title = "Alimenti più presenti", subtitle = "Classifica per calorie registrate") {
+            ExpandableStatCard(title = "Alimenti più presenti", subtitle = "Top 5 · tocca per aprire la classifica") {
                 if (state.topFoods.isEmpty()) {
                     Text("Non ci sono ancora abbastanza registrazioni per creare una classifica.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
@@ -224,9 +227,11 @@ private fun ExpandableStatCard(title: String, subtitle: String, content: @Compos
                 }
                 Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
             }
-            content()
             AnimatedVisibility(visible = expanded) {
-                Text("Dettaglio completo del periodo selezionato", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    content()
+                    Text("Dati del periodo selezionato", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }
