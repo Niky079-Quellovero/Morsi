@@ -66,8 +66,6 @@ import it.morsi.app.ui.components.NutritionSummaryPreviewCard
 import it.morsi.app.ui.components.SampleTag
 import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.error
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.errorContainer
 import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.FoodVisionSuggestion
 import kotlinx.coroutines.launch
