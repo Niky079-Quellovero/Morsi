@@ -11,7 +11,7 @@ DATASETS = {
     "sr_legacy": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
 }
 NUTRIENTS = {"1008": "calories_per_100", "1003": "protein_per_100", "1005": "carbohydrates_per_100", "1004": "fat_per_100"}
-EXCLUDED_NAME_TERMS = ("baby food", "babyfood", "infant", "toddler", "pediatric", "baby formula", "infant formula", "junior", "stage 1", "stage 2")
+EXCLUDED_NAME_TERMS = ("baby", "baby food", "babyfood", "infant", "toddler", "pediatric", "baby formula", "infant formula", "junior", "stage 1", "stage 2")
 
 
 def is_general_food_name(name: str) -> bool:
