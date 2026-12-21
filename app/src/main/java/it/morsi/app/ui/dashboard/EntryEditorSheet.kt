@@ -2,6 +2,7 @@ package it.morsi.app.ui.dashboard
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -41,6 +43,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.net.Uri
+import android.os.Build
+import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -50,6 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodDataSource
+import it.morsi.app.domain.model.SyncStatus
 import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.ui.catalog.RecipeEditorSheet
 import it.morsi.app.domain.model.MealEntry
@@ -68,7 +77,9 @@ import it.morsi.app.ui.components.SegmentedToggleRow
 import it.morsi.app.ui.components.UnitChipSelector
 import it.morsi.app.data.remote.FoodVisionResult
 import it.morsi.app.data.remote.FoodVisionSuggestion
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -144,32 +155,62 @@ fun EntryEditorSheet(
     var photoStatus by remember { mutableStateOf("") }
     var photoDishName by remember { mutableStateOf<String?>(null) }
     var photoBusy by remember { mutableStateOf(false) }
+    var showPhotoSourceDialog by remember { mutableStateOf(false) }
     var photoSuggestions by remember { mutableStateOf<List<FoodVisionSuggestion>>(emptyList()) }
     val coroutineScope = rememberCoroutineScope()
-    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+    val context = LocalContext.current
+
+    fun analyzeBitmap(bitmap: Bitmap?) {
         if (bitmap == null) {
             photoStatus = "Foto non acquisita."
             photoSuggestions = emptyList()
             photoDishName = null
+            return
+        }
+        coroutineScope.launch {
+            photoBusy = true
+            photoStatus = "Analisi AI in corso…"
+            photoSuggestions = emptyList()
+            photoDishName = null
+            try {
+                val result = onAnalyzePhoto(bitmap)
+                photoSuggestions = result.foods
+                photoDishName = result.dishName
+                photoStatus = when {
+                    result.foods.isNotEmpty() -> "Controlla i suggerimenti e verifica gli eventuali risultati del catalogo."
+                    result.message.isNotBlank() -> result.message
+                    else -> "Non ho riconosciuto alimenti con sufficiente chiarezza. Puoi cercarli manualmente."
+                }
+            } catch (error: Exception) {
+                photoStatus = error.message ?: "Analisi non disponibile. Puoi continuare manualmente."
+            } finally {
+                photoBusy = false
+            }
+        }
+    }
+
+    val photoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        analyzeBitmap(bitmap)
+    }
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri == null) {
+            photoStatus = "Nessuna immagine selezionata."
         } else {
             coroutineScope.launch {
                 photoBusy = true
-                photoStatus = "Analisi AI in corso…"
-                photoSuggestions = emptyList()
-                photoDishName = null
+                photoStatus = "Caricamento immagine…"
                 try {
-                    val result = onAnalyzePhoto(bitmap)
-                    photoSuggestions = result.foods
-                    photoDishName = result.dishName
-                    photoStatus = when {
-                        result.foods.isNotEmpty() -> "Controlla i suggerimenti e scegli l'alimento da cercare nel catalogo."
-                        result.message.isNotBlank() -> result.message
-                        else -> "Non ho riconosciuto alimenti con sufficiente chiarezza. Puoi cercarli manualmente."
+                    val bitmap = withContext(Dispatchers.IO) { decodeGalleryImage(context, uri) }
+                    if (bitmap == null) {
+                        photoStatus = "Non è stato possibile aprire questa immagine."
+                        photoBusy = false
+                    } else {
+                        photoBusy = false
+                        analyzeBitmap(bitmap)
                     }
                 } catch (error: Exception) {
-                    photoStatus = error.message ?: "Analisi non disponibile. Puoi continuare manualmente."
-                } finally {
                     photoBusy = false
+                    photoStatus = error.message ?: "Impossibile leggere l'immagine selezionata."
                 }
             }
         }
@@ -206,6 +247,29 @@ fun EntryEditorSheet(
         }
     }
 
+    if (showPhotoSourceDialog) {
+        AlertDialog(
+            onDismissRequest = { showPhotoSourceDialog = false },
+            title = { Text("Aggiungi una foto") },
+            text = { Text("Vuoi scattare una nuova foto oppure scegliere un'immagine già presente sul dispositivo?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPhotoSourceDialog = false
+                    photoLauncher.launch(null)
+                }) { Text("Scatta una foto") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        showPhotoSourceDialog = false
+                        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) { Text("Galleria") }
+                    TextButton(onClick = { showPhotoSourceDialog = false }) { Text("Annulla") }
+                }
+            }
+        )
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -240,14 +304,14 @@ fun EntryEditorSheet(
 
             if (!isEditing) {
                 OutlinedButton(
-                    onClick = { photoLauncher.launch(null) },
+                    onClick = { showPhotoSourceDialog = true },
                     enabled = !photoBusy,
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
                 ) {
                     Icon(imageVector = MorsiIcons.NavFoods, contentDescription = null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                    Text(if (photoBusy) "Analisi in corso…" else "Scatta una foto", modifier = Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.primary)
+                    Text(if (photoBusy) "Analisi in corso…" else "Foto o galleria", modifier = Modifier.padding(start = 8.dp), color = MaterialTheme.colorScheme.primary)
                 }
                 Text(
                     "La foto viene inviata al server Morsi e a Google Gemini per l'analisi. Con il piano gratuito Google può usare i contenuti per migliorare i propri prodotti. Morsi non conserva la foto.",
@@ -322,6 +386,54 @@ fun EntryEditorSheet(
                             }
                             TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
                                 Text("Crea ricetta con quantità per ingrediente")
+                            }
+                        }
+                    }
+                    suggestion.catalogMatches.forEach { match ->
+                        OutlinedButton(
+                            onClick = {
+                                val matchedUnit = if (match.measurementUnit == "ML") MeasurementUnit.ML else MeasurementUnit.G
+                                val now = System.currentTimeMillis()
+                                selectedFood = Food(
+                                    id = match.id,
+                                    name = match.name,
+                                    brand = match.brand,
+                                    category = "Open Food Facts",
+                                    barcode = match.barcode,
+                                    externalId = match.sourceId,
+                                    caloriesPer100 = match.caloriesPer100,
+                                    proteinPer100 = match.proteinPer100,
+                                    carbohydratesPer100 = match.carbsPer100,
+                                    fatPer100 = match.fatPer100,
+                                    measurementUnit = matchedUnit,
+                                    dataSource = FoodDataSource.OPEN_FOOD_FACTS,
+                                    isUserCreated = false,
+                                    isFavorite = false,
+                                    createdAt = now,
+                                    updatedAt = now,
+                                    syncStatus = SyncStatus.LOCAL_ONLY
+                                )
+                                name = match.name
+                                modeIndex = 0
+                                quantityText = "100"
+                                selectedUnit = matchedUnit
+                                baseUnit = matchedUnit.baseUnit
+                                catalogSearch = match.name
+                                saveAsFavorite = false
+                                errorMessage = null
+                                photoStatus = "Prodotto Open Food Facts selezionato: valori nutrizionali del catalogo. Controlla il prodotto prima di salvare."
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Column(horizontalAlignment = Alignment.Start) {
+                                Text("Usa prodotto catalogato: ${match.name}", color = MaterialTheme.colorScheme.onSurface)
+                                Text(
+                                    "${match.caloriesPer100.toInt()} kcal · P ${match.proteinPer100.toInt()} g · C ${match.carbsPer100.toInt()} g · G ${match.fatPer100.toInt()} g per 100 ${match.measurementUnit.lowercase()}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                match.brand?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
                         }
                     }
@@ -673,4 +785,30 @@ fun EntryEditorSheet(
             }
         )
     }
+}
+
+
+private fun decodeGalleryImage(context: Context, uri: Uri): Bitmap? {
+    if (Build.VERSION.SDK_INT >= 28) {
+        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val width = info.size.width
+            val height = info.size.height
+            val maxDimension = 2048
+            val scale = minOf(1f, maxDimension.toFloat() / maxOf(width, height))
+            if (scale < 1f) {
+                decoder.setTargetSize((width * scale).toInt().coerceAtLeast(1), (height * scale).toInt().coerceAtLeast(1))
+            }
+            decoder.isMutableRequired = true
+        }
+    }
+
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: return null
+    var sampleSize = 1
+    while (bounds.outWidth / sampleSize > 2048 || bounds.outHeight / sampleSize > 2048) {
+        sampleSize *= 2
+    }
+    val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+    return context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }

@@ -171,3 +171,70 @@ def test_open_food_facts_uses_legacy_search_when_search_alicious_has_no_matches(
     assert len(results) == 1
     assert results[0]["name"] == "Biscotti al cacao"
     assert results[0]["source"] == "OPEN_FOOD_FACTS"
+
+
+def test_packaged_vision_result_is_enriched_with_catalog_matches(monkeypatch):
+    from app import vision
+
+    calls = []
+    expected = [{"id": "off:123", "name": "Biscotti esempio", "calories_per_100": 480}]
+    monkeypatch.setattr(vision, "search_open_food_facts", lambda query, limit: calls.append((query, limit)) or expected)
+    payload = {
+        "foods": [
+            {"name": "Biscotti esempio", "brand": "Marca", "search_query": "Biscotti esempio", "identity_type": "packaged"},
+            {"name": "Pasta al pomodoro", "identity_type": "dish"},
+        ]
+    }
+
+    result = vision._enrich_packaged_foods(payload)
+
+    assert calls == [("Marca Biscotti esempio Biscotti esempio", 8)]
+    assert result["foods"][0]["catalog_matches"] == expected
+    assert result["foods"][1]["catalog_matches"] == []
+
+
+def test_gemini_uses_fallback_model_after_primary_404(monkeypatch):
+    import io
+    import urllib.error
+    from app import vision
+
+    calls = []
+
+    def fake_generate(model, request_body, api_key):
+        calls.append(model)
+        if model == "primary-model":
+            raise urllib.error.HTTPError(
+                "https://example.invalid", 404, "Not Found", None, io.BytesIO(b'{"error":"not found"}')
+            )
+        return {"ok": True}
+
+    monkeypatch.setenv("GEMINI_MODEL", "primary-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "fallback-model")
+    monkeypatch.setattr(vision, "_generate_content", fake_generate)
+
+    assert vision._call_gemini({}, "test-key") == {"ok": True}
+    assert calls == ["primary-model", "fallback-model"]
+
+
+def test_gemini_retries_temporary_503(monkeypatch):
+    import io
+    import urllib.error
+    from app import vision
+
+    calls = []
+
+    def fake_generate(model, request_body, api_key):
+        calls.append(model)
+        if len(calls) == 1:
+            raise urllib.error.HTTPError(
+                "https://example.invalid", 503, "Unavailable", None, io.BytesIO(b'{"error":"busy"}')
+            )
+        return {"ok": True}
+
+    monkeypatch.setenv("GEMINI_MODEL", "primary-model")
+    monkeypatch.setenv("GEMINI_FALLBACK_MODEL", "fallback-model")
+    monkeypatch.setattr(vision, "_generate_content", fake_generate)
+    monkeypatch.setattr(vision.time, "sleep", lambda _: None)
+
+    assert vision._call_gemini({}, "test-key") == {"ok": True}
+    assert calls == ["primary-model", "primary-model"]
