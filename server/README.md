@@ -35,7 +35,7 @@ Add the generated value as:
 ```dotenv
 MORSI_JWT_SECRET=paste-the-generated-random-value-here
 GEMINI_API_KEY=paste-your-Google-AI-Studio-key-here
-GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-3.5-flash
 GEMINI_FALLBACK_MODEL=gemini-3.8-flash
 ```
 
@@ -65,7 +65,7 @@ The API retries transient 429/503 and connection errors once, then tries a confi
 
 
 1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash-lite`; override with `GEMINI_MODEL` if needed.
+2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash`; override with `GEMINI_MODEL` if needed.
 3. Rebuild only the API service with `docker compose up -d --build api`.
 
 The endpoint `POST /api/v1/vision/analyze` accepts JPEG/PNG/WebP images up to 6 MB and does not require a Morsi bearer token. It does not persist images. The Android app still needs a configured HTTPS server, but signing into a Morsi account is not required for photo analysis.
