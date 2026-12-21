@@ -320,18 +320,21 @@ def _enrich_packaged_foods(result: dict) -> dict:
         except Exception as exc:
             logger.warning("Open Food Facts enrichment unavailable (%s)", type(exc).__name__)
             continue
-        query_tokens = set(_normalize_match_text(query).split())
+        normalized_query = _normalize_match_text(query)
+        requested_brand = _normalize_match_text(str(food.get("brand") or ""))
+        query_product_tokens = set(normalized_query.split()) - set(requested_brand.split())
+        query_product = " ".join(token for token in normalized_query.split() if token not in set(requested_brand.split()))
         relevant = []
         for match in matches:
-            product_text = _normalize_match_text(" ".join(filter(None, [
-                str(match.get("name") or ""), str(match.get("brand") or "")
-            ])))
-            product_tokens = set(product_text.split())
-            overlap = len(query_tokens & product_tokens) / max(1, len(query_tokens | product_tokens))
-            similarity = SequenceMatcher(None, _normalize_match_text(query), product_text).ratio()
-            requested_brand = _normalize_match_text(str(food.get("brand") or ""))
-            brand_confirmed = bool(requested_brand and requested_brand in product_text)
-            score = max(similarity, overlap, 0.9 if brand_confirmed else 0.0)
+            product_name = _normalize_match_text(str(match.get("name") or ""))
+            product_brand = _normalize_match_text(str(match.get("brand") or ""))
+            product_tokens = set(product_name.split())
+            overlap = len(query_product_tokens & product_tokens) / max(1, len(query_product_tokens | product_tokens))
+            similarity = SequenceMatcher(None, query_product, product_name).ratio()
+            brand_confirmed = bool(requested_brand and (
+                requested_brand in product_brand or requested_brand in product_name
+            ))
+            score = max(similarity, overlap, 0.9 if brand_confirmed and max(similarity, overlap) >= 0.30 else 0.0)
             if score >= 0.42:
                 relevant.append((score, match))
         relevant.sort(key=lambda item: item[0], reverse=True)
