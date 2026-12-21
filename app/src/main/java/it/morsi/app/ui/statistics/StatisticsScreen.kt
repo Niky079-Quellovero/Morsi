@@ -1,6 +1,5 @@
 package it.morsi.app.ui.statistics
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -42,6 +40,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
@@ -80,6 +81,7 @@ fun StatisticheScreen(
     onSelectPeriod: (StatisticsPeriod) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var expandedWidget by rememberSaveable { mutableStateOf<String?>(null) }
     val maxCalories = (state.buckets.maxOfOrNull { it.calories } ?: 0.0).coerceAtLeast(1.0)
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -94,7 +96,7 @@ fun StatisticheScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsPeriod.entries.forEach { period ->
                     Button(
-                        onClick = { onSelectPeriod(period) },
+                        onClick = { onSelectPeriod(period); expandedWidget = null },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -104,7 +106,7 @@ fun StatisticheScreen(
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
                     ) {
                         Text(when (period) {
-                            StatisticsPeriod.DAY -> "7 giorni"
+                            StatisticsPeriod.DAY -> "Settimana"
                             StatisticsPeriod.MONTH -> "12 mesi"
                             StatisticsPeriod.YEAR -> "5 anni"
                         })
@@ -118,7 +120,7 @@ fun StatisticheScreen(
                 color = MaterialTheme.colorScheme.surface,
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Energia registrata", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(
                         "${state.totalCalories.roundToInt()} kcal",
@@ -126,7 +128,7 @@ fun StatisticheScreen(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        "${state.buckets.sumOf { it.recordedDays }} giorni con dati nel periodo",
+                        state.periodRangeLabel.ifBlank { "${state.buckets.sumOf { it.recordedDays }} giorni con dati nel periodo" },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -134,7 +136,7 @@ fun StatisticheScreen(
                         Text("Quando registrerai i pasti, qui vedrai l'andamento delle calorie.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Row(
-                        Modifier.fillMaxWidth().height(154.dp),
+                        Modifier.fillMaxWidth().height(166.dp),
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.Bottom
                     ) {
@@ -147,46 +149,73 @@ fun StatisticheScreen(
                                         .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
                                         .background(if (bucket.calories > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
                                 )
-                                Text(bucket.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                Text(
+                                    bucket.label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    softWrap = true,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
                 }
             }
 
-            ExpandableStatCard(
-                title = "Ripartizione dei macronutrienti",
-                subtitle = "P ${state.totalProtein.roundToInt()} g · C ${state.totalCarbs.roundToInt()} g · G ${state.totalFat.roundToInt()} g"
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    MacroDonut(
-                        protein = state.totalProtein,
-                        carbs = state.totalCarbs,
-                        fat = state.totalFat,
-                        modifier = Modifier.size(142.dp)
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MacroLegend("Proteine", state.totalProtein, MacroProteinColor)
-                        MacroLegend("Carboidrati", state.totalCarbs, MacroCarbsColor)
-                        MacroLegend("Grassi", state.totalFat, MacroFatColor)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatisticsWidgetTile(
+                    modifier = Modifier.weight(1f),
+                    title = "Macronutrienti",
+                    subtitle = "P ${state.totalProtein.roundToInt()} · C ${state.totalCarbs.roundToInt()} · G ${state.totalFat.roundToInt()} g",
+                    selected = expandedWidget == "macros",
+                    onClick = { expandedWidget = if (expandedWidget == "macros") null else "macros" }
+                ) {
+                    MacroDonut(state.totalProtein, state.totalCarbs, state.totalFat, Modifier.size(82.dp))
+                }
+                StatisticsWidgetTile(
+                    modifier = Modifier.weight(1f),
+                    title = "Alimenti top",
+                    subtitle = "Classifica del periodo",
+                    selected = expandedWidget == "foods",
+                    onClick = { expandedWidget = if (expandedWidget == "foods") null else "foods" }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        state.topFoods.take(3).forEachIndexed { index, food ->
+                            Text("${index + 1}. ${food.name}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        if (state.topFoods.isEmpty()) Text("Ancora nessun dato", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                Text("Le percentuali sono calcolate usando l'energia teorica dei macronutrienti, non sono un obiettivo alimentare.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
-            ExpandableStatCard(title = "Alimenti più presenti", subtitle = "Top 5 · tocca per aprire la classifica") {
-                if (state.topFoods.isEmpty()) {
-                    Text("Non ci sono ancora abbastanza registrazioni per creare una classifica.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    val maxFood = (state.topFoods.maxOfOrNull { it.calories } ?: 0.0).coerceAtLeast(1.0)
-                    state.topFoods.take(5).forEachIndexed { index, food ->
-                        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text("${index + 1}. ${food.name}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                                Text("${food.calories.roundToInt()} kcal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                                Box(Modifier.fillMaxWidth(food.calories.toFloat().div(maxFood.toFloat()).coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            if (expandedWidget == "macros") {
+                StatisticsDetailCard(title = "Ripartizione dei macronutrienti") {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        MacroDonut(state.totalProtein, state.totalCarbs, state.totalFat, Modifier.size(150.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MacroLegend("Proteine", state.totalProtein, MacroProteinColor)
+                            MacroLegend("Carboidrati", state.totalCarbs, MacroCarbsColor)
+                            MacroLegend("Grassi", state.totalFat, MacroFatColor)
+                        }
+                    }
+                    Text("Le percentuali sono calcolate usando l'energia teorica dei macronutrienti.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else if (expandedWidget == "foods") {
+                StatisticsDetailCard(title = "Alimenti più presenti") {
+                    if (state.topFoods.isEmpty()) {
+                        Text("Non ci sono ancora abbastanza registrazioni per creare una classifica.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        val maxFood = (state.topFoods.maxOfOrNull { it.calories } ?: 0.0).coerceAtLeast(1.0)
+                        state.topFoods.forEachIndexed { index, food ->
+                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("${index + 1}. ${food.name}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                    Text("${food.calories.roundToInt()} kcal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
+                                    Box(Modifier.fillMaxWidth((food.calories / maxFood).toFloat().coerceIn(0f, 1f)).height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                                }
                             }
                         }
                     }
@@ -211,28 +240,40 @@ fun StatisticheScreen(
 }
 
 @Composable
-private fun ExpandableStatCard(title: String, subtitle: String, content: @Composable () -> Unit) {
-    var expanded by rememberSaveable(title) { mutableStateOf(false) }
+private fun StatisticsWidgetTile(
+    modifier: Modifier,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
     Surface(
-        modifier = Modifier.fillMaxWidth().animateContentSize().clickable { expanded = !expanded },
+        modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.fillMaxWidth().heightIn(min = 166.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { content() }
+            Text(if (selected) "Tocca per chiudere" else "Tocca per approfondire", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+private fun StatisticsDetailCard(title: String, content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
-            }
-            AnimatedVisibility(visible = expanded) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    content()
-                    Text("Dati del periodo selezionato", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            content()
         }
     }
 }
