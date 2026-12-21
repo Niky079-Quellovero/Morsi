@@ -54,8 +54,6 @@ import it.morsi.app.ui.components.labelRes
 import it.morsi.app.ui.theme.MorsiDanger
 import it.morsi.app.ui.theme.MorsiDangerContainer
 import it.morsi.app.ui.theme.MorsiFavorite
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onPrimary
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.primary
 import it.morsi.app.ui.theme.MorsiTextPrimary
 import it.morsi.app.ui.theme.MorsiTextSecondary
 import it.morsi.app.ui.theme.MorsiTextTertiary
