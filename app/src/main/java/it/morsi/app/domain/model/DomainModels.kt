@@ -57,12 +57,14 @@ enum class MeasurementUnit(
     FL_OZ("fl oz", UnitDimension.VOLUME, 29.5735295625, MeasurementSystem.US_CUSTOMARY),
     CUP("cup", UnitDimension.VOLUME, 236.5882365, MeasurementSystem.US_CUSTOMARY),
     TBSP("tbsp", UnitDimension.VOLUME, 14.78676478125, MeasurementSystem.US_CUSTOMARY),
-    TSP("tsp", UnitDimension.VOLUME, 4.92892159375, MeasurementSystem.US_CUSTOMARY);
+    TSP("tsp", UnitDimension.VOLUME, 4.92892159375, MeasurementSystem.US_CUSTOMARY),
+    PIECE("pz", UnitDimension.COUNT, 1.0, MeasurementSystem.METRIC);
 
     val baseUnit: MeasurementUnit
         get() = when (baseDimension) {
             UnitDimension.MASS -> G
             UnitDimension.VOLUME -> ML
+            UnitDimension.COUNT -> G
         }
 
     fun isCompatibleWith(other: MeasurementUnit): Boolean =
@@ -71,7 +73,8 @@ enum class MeasurementUnit(
 
 enum class UnitDimension {
     MASS,
-    VOLUME
+    VOLUME,
+    COUNT
 }
 
 /**
