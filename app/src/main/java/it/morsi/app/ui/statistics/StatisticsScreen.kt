@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -49,6 +51,9 @@ import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
 import kotlin.math.roundToInt
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 enum class StatisticsPeriod { DAY, MONTH, YEAR }
 
@@ -317,6 +322,11 @@ private fun StatisticsDrilldownCard(
     onOpen: (StatisticsBucket) -> Unit
 ) {
     val maxCalories = (bucket.children.maxOfOrNull { it.calories } ?: 0.0).coerceAtLeast(1.0)
+    val detailTitle = runCatching {
+        LocalDate.parse(bucket.key)
+            .format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALIAN))
+            .replaceFirstChar { it.uppercase(Locale.ITALIAN) }
+    }.getOrDefault(bucket.label)
     Surface(
         modifier = Modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(24.dp),
@@ -331,7 +341,7 @@ private fun StatisticsDrilldownCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Dettaglio", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(bucket.label, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text(detailTitle, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                 }
                 TextButton(onClick = onBack) { Text("Indietro") }
             }
@@ -352,13 +362,13 @@ private fun StatisticsDrilldownCard(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Row(
-                    Modifier.fillMaxWidth().height(154.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(154.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.Bottom
                 ) {
                     bucket.children.forEach { child ->
                         Column(
-                            Modifier.weight(1f)
+                            Modifier.width(24.dp)
                                 .clip(RoundedCornerShape(7.dp))
                                 .clickable(interactionSource = null, indication = null) { onOpen(child) },
                             horizontalAlignment = Alignment.CenterHorizontally,
