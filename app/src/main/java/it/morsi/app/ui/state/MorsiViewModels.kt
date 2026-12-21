@@ -571,6 +571,7 @@ class MorsiViewModelFactory(
 
         modelClass.isAssignableFrom(CatalogViewModel::class.java) -> CatalogViewModel(
             foodRepository = container.foodRepository,
+            diaryRepository = container.diaryRepository,
             recipeRepository = container.recipeRepository,
             templateRepository = container.mealTemplateRepository,
             settingsRepository = container.settingsRepository,
