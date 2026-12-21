@@ -311,7 +311,22 @@ def _enrich_packaged_foods(result: dict) -> dict:
         except Exception as exc:
             logger.warning("Open Food Facts enrichment unavailable (%s)", type(exc).__name__)
             continue
-        food["catalog_matches"] = matches[:5]
+        query_tokens = set(_normalize_match_text(query).split())
+        relevant = []
+        for match in matches:
+            product_text = _normalize_match_text(" ".join(filter(None, [
+                str(match.get("name") or ""), str(match.get("brand") or "")
+            ])))
+            product_tokens = set(product_text.split())
+            overlap = len(query_tokens & product_tokens) / max(1, len(query_tokens | product_tokens))
+            similarity = SequenceMatcher(None, _normalize_match_text(query), product_text).ratio()
+            requested_brand = _normalize_match_text(str(food.get("brand") or ""))
+            brand_confirmed = bool(requested_brand and requested_brand in product_text)
+            score = max(similarity, overlap, 0.9 if brand_confirmed else 0.0)
+            if score >= 0.42:
+                relevant.append((score, match))
+        relevant.sort(key=lambda item: item[0], reverse=True)
+        food["catalog_matches"] = [match for _, match in relevant[:5]]
     return result
 
 
