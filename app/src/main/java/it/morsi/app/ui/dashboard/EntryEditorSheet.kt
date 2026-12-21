@@ -98,6 +98,7 @@ fun EntryEditorSheet(
     initialMealType: MealType,
     existingEntry: MealEntry?,
     catalogFoods: List<Food>,
+    recentFoods: List<Food> = emptyList(),
     defaultSolidUnit: MeasurementUnit,
     defaultLiquidUnit: MeasurementUnit,
     measurementSystem: MeasurementSystem,
@@ -135,6 +136,7 @@ fun EntryEditorSheet(
     // Catalog picker state
     var catalogSearch by remember { mutableStateOf("") }
     var selectedFood by remember { mutableStateOf<Food?>(null) }
+    var selectedCatalogFoods by remember { mutableStateOf<Map<String, AiFoodDraft>>(emptyMap()) }
 
     // Manual / edit fields
     var name by remember(existingEntry) { mutableStateOf(existingEntry?.displayName ?: "") }
@@ -656,6 +658,40 @@ fun EntryEditorSheet(
                     label = stringResource(R.string.foods_search_hint)
                 )
 
+                if (catalogSearch.isBlank() && recentFoods.isNotEmpty()) {
+                    Text("Recenti", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        recentFoods.take(6).forEach { recent ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    selectedCatalogFoods = if (recent.id in selectedCatalogFoods) {
+                                        selectedCatalogFoods - recent.id
+                                    } else {
+                                        selectedCatalogFoods + (recent.id to AiFoodDraft(
+                                            recent, "100",
+                                            if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
+                                            recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                        ))
+                                    }
+                                }.padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = recent.id in selectedCatalogFoods,
+                                    onCheckedChange = { checked ->
+                                        selectedCatalogFoods = if (checked) selectedCatalogFoods + (recent.id to AiFoodDraft(
+                                            recent, "100",
+                                            if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
+                                            recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                        )) else selectedCatalogFoods - recent.id
+                                    }
+                                )
+                                Text(recent.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+
                 if (filteredFoods.isEmpty()) {
                     Text(
                         text = stringResource(R.string.foods_no_results),
@@ -722,6 +758,58 @@ fun EntryEditorSheet(
                             }
                         }
                     }
+                }
+
+                if (selectedCatalogFoods.isNotEmpty()) {
+                    Text("Selezione multipla · quantità individuali", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                    selectedCatalogFoods.values.toList().forEach { draft ->
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(draft.food.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                MorsiTextField(
+                                    value = draft.quantityText,
+                                    onValueChange = { value -> selectedCatalogFoods = selectedCatalogFoods + (draft.food.id to draft.copy(quantityText = value)) },
+                                    label = stringResource(R.string.entry_quantity_label),
+                                    keyboardType = KeyboardType.Decimal,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                UnitChipSelector(
+                                    units = NutritionCalculator.compatibleUnits(draft.food.measurementUnit, measurementSystem) +
+                                        if ((NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0) listOf(MeasurementUnit.PIECE) else emptyList(),
+                                    selectedUnit = draft.unit,
+                                    onSelect = { unit -> selectedCatalogFoods = selectedCatalogFoods + (draft.food.id to draft.copy(unit = unit)) }
+                                )
+                                TextButton(onClick = { selectedCatalogFoods = selectedCatalogFoods - draft.food.id }) { Text("Rimuovi") }
+                            }
+                        }
+                    }
+                    val multiNutrition = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
+                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
+                        total + NutritionCalculator.calculateForFood(draft.food, qty, draft.unit)
+                    }
+                    NutritionSummaryPreviewCard(
+                        title = "Riepilogo · ${selectedCatalogFoods.size} alimenti",
+                        values = multiNutrition
+                    )
+                    Button(
+                        onClick = {
+                            val valid = selectedCatalogFoods.values.all { draft ->
+                                NutritionCalculator.parsePositiveQuantity(draft.quantityText) != null &&
+                                    (draft.unit != MeasurementUnit.PIECE || (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
+                            }
+                            if (!valid) {
+                                errorMessage = "Controlla quantità e peso per pezzo."
+                            } else {
+                                selectedCatalogFoods.values.forEach { draft ->
+                                    onSaveCatalogEntry(draft.food, mealType, NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!, draft.unit, false)
+                                }
+                                selectedCatalogFoods = emptyMap()
+                                onDismiss()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Aggiungi selezionati") }
                 }
             } else {
                 MorsiTextField(
