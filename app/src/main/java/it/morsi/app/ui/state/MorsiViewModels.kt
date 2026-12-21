@@ -51,6 +51,7 @@ class DiaryViewModel(
     private val diaryRepository: DiaryRepository,
     private val foodRepository: FoodRepository,
     private val templateRepository: MealTemplateRepository,
+    private val recipeRepository: RecipeRepository,
     settingsRepository: SettingsRepository,
     private val remoteFoodCatalogRepository: ServerFoodCatalogRepository,
     private val serverConnectionRepository: ServerConnectionRepository,
@@ -163,6 +164,20 @@ class DiaryViewModel(
             if (saveShortcut) {
                 templateRepository.saveFoodShortcut(food = food, quantity = quantity, unit = unit)
             }
+        }
+    }
+
+    fun saveAiDishAsRecipe(name: String, ingredients: List<IngredientInput>, mealType: MealType) {
+        viewModelScope.launch {
+            if (ingredients.isEmpty()) return@launch
+            val recipe = recipeRepository.saveRecipe(
+                existingId = null,
+                name = name,
+                description = "Ricetta creata dal riconoscimento AI",
+                ingredients = ingredients
+            )
+            val portion = recipe.totalWeightGrams ?: 100.0
+            diaryRepository.addRecipeToMeal(recipe, mealType, selectedDate.value, portion)
         }
     }
 
@@ -580,6 +595,7 @@ class MorsiViewModelFactory(
             diaryRepository = container.diaryRepository,
             foodRepository = container.foodRepository,
             templateRepository = container.mealTemplateRepository,
+            recipeRepository = container.recipeRepository,
             settingsRepository = container.settingsRepository,
             remoteFoodCatalogRepository = container.serverFoodCatalogRepository,
             serverConnectionRepository = container.serverConnectionRepository,
