@@ -45,6 +45,7 @@ data class FoodVisionSuggestion(
     val nutritionConfidence: Float = 0f,
     val nutritionNote: String = "",
     val nutritionSource: String = "ai_estimate",
+    val gramsPerPiece: Double? = null,
     val webLookup: String? = null,
     val webSearchEntryPointHtml: String? = null,
     val webSources: List<FoodVisionWebSource> = emptyList(),
@@ -154,6 +155,7 @@ class FoodVisionRepository {
                                 nutritionConfidence = item.optDouble("nutrition_confidence", 0.0).toFloat().coerceIn(0f, 1f),
                                 nutritionNote = item.optString("nutrition_note"),
                                 nutritionSource = item.optString("nutrition_source", "ai_estimate"),
+                                gramsPerPiece = item.optDouble("grams_per_piece", Double.NaN).takeIf { it.isFinite() && it in 0.1..500.0 },
                                 webLookup = item.optString("web_lookup").takeIf { it.isNotBlank() && it != "null" },
                                 webSearchEntryPointHtml = item.optString("web_search_entry_point").takeIf { it.isNotBlank() && it != "null" },
                                 webSources = buildList {
