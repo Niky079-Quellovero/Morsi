@@ -277,7 +277,7 @@ def test_grounded_product_lookup_uses_google_search(monkeypatch):
             "search_query": "Nutella Biscuits",
             "nutrition_per_100g": None,
             "nutrition_note": "Valori non verificati."
-        })}]}}]}
+        })}]}, "groundingMetadata": {"groundingChunks": [{"web": {"title": "Ferrero", "uri": "https://www.ferrero.com/"}}], "searchEntryPoint": {"renderedContent": "<div>Google Search</div>"}, "webSearchQueries": ["Nutella Biscuits"]}}]}
 
     monkeypatch.setattr(vision, "_call_gemini", fake_call)
     food = {"name": "Biscotto ripieno", "brand": "Nutella", "search_query": "Nutella Biscuit", "description": "Biscotto rotondo ripieno."}
@@ -287,6 +287,8 @@ def test_grounded_product_lookup_uses_google_search(monkeypatch):
     assert captured["tools"] == [{"google_search": {}}]
     assert food["name"] == "Nutella Biscuits"
     assert food["web_lookup"] == "verified_product"
+    assert food["web_search_entry_point"] == "<div>Google Search</div>"
+    assert food["web_sources"][0]["title"] == "Ferrero"
 
 
 def test_missing_nutrition_gets_a_second_estimation_pass(monkeypatch):
