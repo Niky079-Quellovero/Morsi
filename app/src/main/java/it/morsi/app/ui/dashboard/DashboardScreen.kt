@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.Food
+import it.morsi.app.data.repository.IngredientInput
 import it.morsi.app.domain.model.FrequentFood
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
@@ -111,6 +112,7 @@ fun DiarioScreen(
     onRemoveTemplate: (MealTemplate) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult = { throw IllegalStateException("Riconoscimento AI non configurato.") },
     onSearchCatalog: (String) -> Unit = {},
+    onSaveAiRecipe: (String, List<IngredientInput>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by remember { mutableStateOf(false) }
@@ -306,7 +308,8 @@ fun DiarioScreen(
                 editingEntry = null
             },
             onAnalyzePhoto = onAnalyzePhoto,
-            onSearchCatalog = onSearchCatalog
+            onSearchCatalog = onSearchCatalog,
+            onSaveAiRecipe = onSaveAiRecipe
         )
     }
 
