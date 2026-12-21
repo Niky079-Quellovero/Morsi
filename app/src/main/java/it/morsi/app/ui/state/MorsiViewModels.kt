@@ -465,21 +465,21 @@ class SettingsStatsViewModel(
         when (period) {
             StatisticsPeriod.DAY -> {
                 val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                val weekdays = (0L..4L).map { monday.plusDays(it) }
+                val weekdays = (0L..6L).map { monday.plusDays(it) }
                 keys = weekdays.map { it.toString() }
-                labels = listOf("Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì")
+                labels = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
                 val dateFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ITALIAN)
                 rangeLabel = "Settimana dal " + monday.format(dateFormat) + " al " +
                     weekdays.last().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ITALIAN))
             }
             StatisticsPeriod.MONTH -> {
-                keys = (11 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
-                labels = (11 downTo 0).map {
+                keys = (5 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
+                labels = (5 downTo 0).map {
                     YearMonth.from(today).minusMonths(it.toLong())
                         .format(DateTimeFormatter.ofPattern("MMM yy", Locale.ITALIAN))
                         .trimEnd('.')
                 }
-                rangeLabel = "Ultimi 12 mesi"
+                rangeLabel = "Ultimi 6 mesi"
             }
             StatisticsPeriod.YEAR -> {
                 keys = (4 downTo 0).map { (today.year - it).toString() }
@@ -487,26 +487,63 @@ class SettingsStatsViewModel(
                 rangeLabel = "Ultimi 5 anni"
             }
         }
-        val grouped = entries.groupBy { entry ->
-            when (period) {
-                StatisticsPeriod.DAY -> entry.date.toString()
-                StatisticsPeriod.MONTH -> YearMonth.from(entry.date).toString()
-                StatisticsPeriod.YEAR -> entry.date.year.toString()
-            }
-        }
-        val buckets = keys.mapIndexed { index, key ->
-            val matching = grouped[key].orEmpty()
+        fun makeBucket(
+            key: String,
+            label: String,
+            matching: List<MealEntry>,
+            children: List<it.morsi.app.ui.statistics.StatisticsBucket> = emptyList()
+        ): it.morsi.app.ui.statistics.StatisticsBucket {
             val nutrition = matching.fold(it.morsi.app.domain.model.NutritionValues.ZERO) { acc, entry ->
                 acc + entry.nutrition
             }
-            it.morsi.app.ui.statistics.StatisticsBucket(
-                label = labels[index],
+            val foods = matching.groupBy { entry -> entry.displayName.trim().ifBlank { "Alimento senza nome" } }
+                .map { (name, foodEntries) -> FoodStatistic(name, foodEntries.sumOf { it.nutrition.calories }) }
+                .filter { it.calories > 0.0 }
+                .sortedByDescending { it.calories }
+                .take(5)
+            return it.morsi.app.ui.statistics.StatisticsBucket(
+                label = label,
                 calories = nutrition.calories,
                 proteinGrams = nutrition.proteinGrams,
                 carbsGrams = nutrition.carbsGrams,
                 fatGrams = nutrition.fatGrams,
-                recordedDays = matching.map { entry -> entry.date }.distinct().size
+                recordedDays = matching.map { entry -> entry.date }.distinct().size,
+                key = key,
+                children = children,
+                topFoods = foods
             )
+        }
+
+        val buckets = keys.mapIndexed { index, key ->
+            when (period) {
+                StatisticsPeriod.DAY -> {
+                    val date = LocalDate.parse(key)
+                    makeBucket(key, labels[index], entries.filter { it.date == date })
+                }
+                StatisticsPeriod.MONTH -> {
+                    val month = YearMonth.parse(key)
+                    val monthEntries = entries.filter { YearMonth.from(it.date) == month }
+                    val days = (1..month.lengthOfMonth()).map { day ->
+                        val date = month.atDay(day)
+                        makeBucket(date.toString(), day.toString(), monthEntries.filter { it.date == date })
+                    }
+                    makeBucket(key, labels[index], monthEntries, days)
+                }
+                StatisticsPeriod.YEAR -> {
+                    val year = key.toInt()
+                    val months = (1..12).map { monthNumber ->
+                        val month = YearMonth.of(year, monthNumber)
+                        val monthEntries = entries.filter { YearMonth.from(it.date) == month }
+                        val days = (1..month.lengthOfMonth()).map { day ->
+                            val date = month.atDay(day)
+                            makeBucket(date.toString(), day.toString(), monthEntries.filter { it.date == date })
+                        }
+                        val monthLabel = month.format(DateTimeFormatter.ofPattern("MMM", Locale.ITALIAN)).trimEnd('.')
+                        makeBucket(month.toString(), monthLabel, monthEntries, days)
+                    }
+                    makeBucket(key, labels[index], entries.filter { it.date.year == year }, months)
+                }
+            }
         }
         val selectedEntries = entries.filter { entry ->
             when (period) {
