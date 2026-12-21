@@ -580,8 +580,9 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     prompt = (
         "Sei il motore nutrizionale di Morsi. Analizza attentamente la foto e segui questa procedura: "
         "1) identifica ciò che è realmente visibile e distingui confezione commerciale, piatto preparato "
-        "e ingrediente singolo; 2) se è confezionato, prova a riconoscere nome, marca e variante usando "
-        "gli indizi visivi leggibili, senza inventarli; 3) se è un piatto (per esempio pasta al pomodoro "
+        "e ingrediente singolo; 2) se è confezionato, leggi con attenzione loghi, scritte, marchi e nome della variante "
+        "sulla confezione; usa anche simboli e grafica distintiva per identificare il prodotto preciso, senza inventare dettagli; "
+        "3) se è un piatto (per esempio pasta al pomodoro "
         "o hamburger di pollo), descrivilo in modo specifico ma NON trasformarlo in un prodotto commerciale; "
         "4) stima SEMPRE kcal, proteine, carboidrati e grassi medi per 100 g per ogni alimento riconoscibile, "
         "anche quando l'identità commerciale non è certa. Usa composizioni tipiche e ciò che è visibile; "
