@@ -351,7 +351,7 @@ private fun DiarioEmptyPreview() {
             onSelectDate = {},
             onReturnToday = {},
             onAddCatalogEntry = { _, _, _, _, _ -> },
-            onSaveManualEntry = { _, _, _, _, _, _, _, _, _, _, _, _ -> },
+            onSaveManualEntry = { _, _, _, _, _, _, _, _, _, _, _ -> },
             onDeleteEntry = {},
             onQuickAddFrequent = { _, _ -> },
             onApplyTemplate = { _, _ -> },
