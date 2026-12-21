@@ -270,11 +270,14 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
     try:
         response = _call_gemini(request_body, api_key)
         verified = json.loads(_extract_model_text(response))
-        if not isinstance(verified, dict) or not verified.get("matched_product"):
+        if not isinstance(verified, dict) or verified.get("matched_product") is not True:
             food["web_lookup"] = "no_reliable_match"
             return
         verified_name = str(verified.get("name") or "").strip()
         verified_brand = str(verified.get("brand") or "").strip()
+        if not verified_name:
+            food["web_lookup"] = "no_reliable_match"
+            return
         if verified_name:
             food["name"] = verified_name[:100]
         if verified_brand:
