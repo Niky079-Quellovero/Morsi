@@ -264,6 +264,7 @@ class DiaryViewModel(
                 fatPer100 = fatPer100,
                 baseUnit = baseUnit,
                 isFromSample = existingEntry?.isFromSample ?: false,
+                gramsPerPiece = existingEntry?.gramsPerPiece,
                 createdAt = existingEntry?.createdAt ?: now,
                 updatedAt = now,
                 syncStatus = SyncStatus.LOCAL_ONLY
