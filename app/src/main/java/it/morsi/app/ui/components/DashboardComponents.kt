@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -39,6 +41,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -535,6 +541,8 @@ fun MealSectionCard(
     entries: List<MealEntry>,
     onAddClick: (MealType) -> Unit,
     onEntryClick: (MealEntry) -> Unit,
+    onDeleteEntry: (String) -> Unit = {},
+    onUpdateEntryQuantity: (MealEntry, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val style = mealType.uiStyle()
@@ -679,7 +687,9 @@ fun MealSectionCard(
                             entries.forEachIndexed { index, entry ->
                                 MealEntryRow(
                                     entry = entry,
-                                    onClick = { onEntryClick(entry) }
+                                    onClick = { onEntryClick(entry) },
+                                    onDelete = { onDeleteEntry(entry.id) },
+                                    onQuantityChange = { updated -> onUpdateEntryQuantity(entry, updated) }
                                 )
                                 if (index < entries.lastIndex) {
                                     HorizontalDivider(
@@ -708,22 +718,40 @@ fun MealSectionCard(
 private fun MealEntryRow(
     entry: MealEntry,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onQuantityChange: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var dragOffset by remember(entry.id) { mutableStateOf(0f) }
+    var showDeleteConfirm by remember(entry.id) { mutableStateOf(false) }
     val values = entry.nutrition
     val pShort = stringResource(R.string.macro_protein_short)
     val cShort = stringResource(R.string.macro_carbs_short)
     val gShort = stringResource(R.string.macro_fat_short)
     val qtyText = NutritionCalculator.formatQuantity(entry.quantity, entry.measurementUnit)
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(entry.id) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, amount ->
+                            change.consume()
+                            dragOffset = (dragOffset + amount).coerceIn(-220f, 0f)
+                        },
+                        onDragEnd = {
+                            if (dragOffset <= -90f) showDeleteConfirm = true
+                            dragOffset = 0f
+                        }
+                    )
+                }
+                .offset { IntOffset(dragOffset.roundToInt(), 0) }
+                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -753,15 +781,55 @@ private fun MealEntryRow(
             )
         }
 
-        Text(
-            text = NutritionCalculator.formatCalories(values.calories),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum"
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1
-        )
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = NutritionCalculator.formatCalories(values.calories),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val step = if (entry.measurementUnit == it.morsi.app.domain.model.MeasurementUnit.PIECE) 0.25 else 10.0
+                val minimum = if (entry.measurementUnit == it.morsi.app.domain.model.MeasurementUnit.PIECE) 0.25 else 1.0
+                Box(
+                    modifier = Modifier.size(26.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onQuantityChange((entry.quantity - step).coerceAtLeast(minimum)) },
+                    contentAlignment = Alignment.Center
+                ) { Text("−", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
+                Text(
+                    text = qtyText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1
+                )
+                Box(
+                    modifier = Modifier.size(26.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onQuantityChange(entry.quantity + step) },
+                    contentAlignment = Alignment.Center
+                ) { Text("+", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
+            }
+        }
+        }
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text("Eliminare questa voce?") },
+                text = { Text("La registrazione verrà rimossa dal diario.") },
+                confirmButton = {
+                    TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
+                        Text("Elimina", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false }) { Text("Annulla") }
+                }
+            )
+        }
     }
 }
 
