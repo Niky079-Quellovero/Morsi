@@ -124,6 +124,12 @@ def _parse_food_result(text: str) -> dict:
             nutrition_confidence = max(0.0, min(1.0, float(item.get("nutrition_confidence", 0.0))))
         except (TypeError, ValueError):
             nutrition_confidence = 0.0
+        try:
+            grams_per_piece = float(item.get("grams_per_piece"))
+            if not 0.1 <= grams_per_piece <= 500.0:
+                grams_per_piece = None
+        except (TypeError, ValueError):
+            grams_per_piece = None
 
         identity_type = str(item.get("identity_type", "dish")).strip().lower()
         if identity_type not in {"packaged", "dish", "ingredient"}:
@@ -140,6 +146,7 @@ def _parse_food_result(text: str) -> dict:
             "nutrition_confidence": round(nutrition_confidence, 2),
             "nutrition_note": str(item.get("nutrition_note", "")).strip()[:180],
             "nutrition_source": "ai_estimate",
+            "grams_per_piece": round(grams_per_piece, 2) if grams_per_piece is not None else None,
             "local_matches": [],
             "catalog_matches": [],
         })
