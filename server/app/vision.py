@@ -65,7 +65,7 @@ def _extract_model_text(response: dict) -> str:
 def _parse_json_text(text: str) -> dict:
     cleaned = text.strip()
     if cleaned.startswith("```"):
-        cleaned = cleaned.split("\\n", 1)[-1].rsplit("```", 1)[0].strip()
+        cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
     if not cleaned.startswith("{"):
         start, end = cleaned.find("{"), cleaned.rfind("}")
         if start < 0 or end <= start:
