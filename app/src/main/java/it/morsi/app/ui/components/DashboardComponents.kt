@@ -1,5 +1,6 @@
 package it.morsi.app.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 
 import androidx.compose.foundation.BorderStroke
@@ -818,6 +819,14 @@ fun QuickAddSection(
                 meals.forEach { (meal, emoji) ->
                     val selected = expandedMeal == meal
                     val accent = meal.uiStyle().accent
+                    val tileColor by animateColorAsState(
+                        targetValue = accent.copy(alpha = if (selected) 0.24f else 0.09f),
+                        label = "quick-add-tile-color"
+                    )
+                    val tileBorder by animateColorAsState(
+                        targetValue = accent.copy(alpha = if (selected) 0.95f else 0.32f),
+                        label = "quick-add-tile-border"
+                    )
                     Surface(
                         modifier = Modifier
                             .weight(1f)
@@ -830,10 +839,10 @@ fun QuickAddSection(
                                 expandedMeal = if (selected) null else meal
                             },
                         shape = RoundedCornerShape(18.dp),
-                        color = accent.copy(alpha = if (selected) 0.22f else 0.10f),
+                        color = tileColor,
                         border = BorderStroke(
-                            width = if (selected) 1.5.dp else 1.dp,
-                            color = accent.copy(alpha = if (selected) 0.85f else 0.35f)
+                            width = if (selected) 1.6.dp else 1.dp,
+                            color = tileBorder
                         )
                     ) {
                         Column(
