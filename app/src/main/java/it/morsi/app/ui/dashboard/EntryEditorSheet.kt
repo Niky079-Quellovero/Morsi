@@ -425,9 +425,14 @@ fun EntryEditorSheet(
                             suggestion.brand?.let { brand ->
                                 Text("Marca riconosciuta: " + brand, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            if (suggestion.webLookup == "verified_product") {
+                                Text("Identità commerciale verificata tramite ricerca web.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            } else if (suggestion.webLookup == "no_reliable_match") {
+                                Text("Nessuna corrispondenza commerciale affidabile: uso una stima AI.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             if (suggestion.caloriesPer100 != null) {
                                 Text(
-                                    "Stima per 100 g: " + suggestion.caloriesPer100.toInt() + " kcal · P " +
+                                    (if (suggestion.nutritionSource == "web_verified") "Valori web per 100 g: " else "Stima per 100 g: ") + suggestion.caloriesPer100.toInt() + " kcal · P " +
                                         (suggestion.proteinPer100?.toInt()?.toString() ?: "—") + " g · C " +
                                         (suggestion.carbsPer100?.toInt()?.toString() ?: "—") + " g · G " +
                                         (suggestion.fatPer100?.toInt()?.toString() ?: "—") + " g",
