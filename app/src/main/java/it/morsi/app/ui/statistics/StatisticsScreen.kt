@@ -296,7 +296,7 @@ private fun StatisticsWidgetTile(
 @Composable
 private fun StatisticsDetailCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -340,7 +340,7 @@ private fun StatisticsDrilldownCard(
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 color = MaterialTheme.colorScheme.primary
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 MacroLegend("Proteine", bucket.proteinGrams, MacroProteinColor)
                 MacroLegend("Carboidrati", bucket.carbsGrams, MacroCarbsColor)
                 MacroLegend("Grassi", bucket.fatGrams, MacroFatColor)
