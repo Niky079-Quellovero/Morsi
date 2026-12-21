@@ -53,8 +53,6 @@ import it.morsi.app.ui.components.MealSectionCard
 import it.morsi.app.ui.components.MealsSectionHeader
 import it.morsi.app.ui.components.QuickAddSection
 import it.morsi.app.ui.components.MorsiIcons
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
 import it.morsi.app.ui.theme.MorsiTheme
 import java.time.Instant
 import java.time.LocalDate
