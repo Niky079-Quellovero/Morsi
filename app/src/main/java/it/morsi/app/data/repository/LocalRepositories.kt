@@ -190,6 +190,7 @@ class RoomDiaryRepository(
             fatPer100 = food.fatPer100,
             baseUnit = food.measurementUnit,
             isFromSample = food.isSample,
+            gramsPerPiece = food.gramsPerPiece,
             createdAt = now,
             updatedAt = now,
             syncStatus = SyncStatus.LOCAL_ONLY
