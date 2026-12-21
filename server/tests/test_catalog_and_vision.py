@@ -422,3 +422,28 @@ def test_open_food_facts_lookup_is_skipped_for_confirmed_local_match(monkeypatch
     vision._enrich_packaged_foods(result)
 
     assert calls == []
+
+
+def test_vision_parser_tolerates_null_or_malformed_food_and_ingredient_lists():
+    from app.vision import _parse_food_result
+
+    parsed = _parse_food_result(json.dumps({
+        "dish_name": "Piatto",
+        "foods": [
+            {"name": "Pasta", "ingredients": None},
+            {"name": "Riso", "ingredients": "not-a-list"},
+        ],
+    }))
+
+    assert [food["name"] for food in parsed["foods"]] == ["Pasta", "Riso"]
+    assert parsed["foods"][0]["ingredients"] == []
+    assert parsed["foods"][1]["ingredients"] == []
+
+
+def test_vision_parser_tolerates_non_list_foods():
+    from app.vision import _parse_food_result
+
+    parsed = _parse_food_result(json.dumps({"dish_name": "Piatto", "foods": None}))
+
+    assert parsed["foods"] == []
+
