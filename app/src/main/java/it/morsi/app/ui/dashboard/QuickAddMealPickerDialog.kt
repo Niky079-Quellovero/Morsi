@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.components.uiStyle
-import it.morsi.app.ui.theme.MorsiTextPrimary
-import it.morsi.app.ui.theme.MorsiTextSecondary
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
+import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
 fun MealPickerDialog(
@@ -36,8 +36,8 @@ fun MealPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
-        titleContentColor = MorsiTextPrimary,
-        textContentColor = MorsiTextSecondary,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium)
@@ -45,7 +45,7 @@ fun MealPickerDialog(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MorsiTextSecondary
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -78,7 +78,7 @@ fun MealPickerDialog(
                             Text(
                                 text = stringResource(style.labelRes),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MorsiTextPrimary
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -88,7 +88,7 @@ fun MealPickerDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(text = stringResource(R.string.action_cancel), color = MorsiTextSecondary)
+                Text(text = stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     )
