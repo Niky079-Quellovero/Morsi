@@ -392,3 +392,27 @@ def test_grounded_product_lookup_requires_real_grounding_metadata(monkeypatch):
 
     assert food["web_lookup"] == "search_not_performed"
     assert "web_sources" not in food
+
+
+
+def test_grounded_json_parser_accepts_fenced_json():
+    from app.vision import _parse_json_text
+
+    assert _parse_json_text('```json\\n{"matched_product": true}\\n```') == {"matched_product": True}
+
+
+def test_open_food_facts_lookup_is_skipped_for_confirmed_local_match(monkeypatch):
+    from app import vision
+
+    calls = []
+    monkeypatch.setattr(vision, "search_open_food_facts", lambda query, limit: calls.append(query) or [])
+    result = {"foods": [{
+        "name": "Hamburger di pollo",
+        "identity_type": "packaged",
+        "local_catalog_match": True,
+        "catalog_matches": []
+    }]}
+
+    vision._enrich_packaged_foods(result)
+
+    assert calls == []
