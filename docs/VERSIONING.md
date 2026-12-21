@@ -17,7 +17,7 @@ The current work is **Morsi 0.5.2-alpha.1**. Android and API versions must use t
 ## Branch policy
 
 - `main`: stable releases only.
-- `develop/0.5`: integration branch for the current 0.5 development cycle.
+- `develop/0.4`: current integration branch for the 0.5 work; rename it to `develop/0.5` after the current 0.5 changes are accepted.
 - `feature/*`: isolated feature or maintenance work, merged through a pull request.
 - `fix/*`: isolated bug fixes, merged through a pull request.
 
