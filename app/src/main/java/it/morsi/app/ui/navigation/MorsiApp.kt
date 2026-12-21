@@ -197,6 +197,9 @@ fun MorsiApp(container: AppContainer) {
                         diaryViewModel.deleteEntry(id)
                         showMessage(context.getString(R.string.diary_entry_deleted))
                     },
+                    onUpdateEntryQuantity = { entry, quantity ->
+                        diaryViewModel.updateEntryQuantity(entry, quantity)
+                    },
                     onQuickAddFrequent = { item, meal ->
                         diaryViewModel.quickAddFrequentFood(item, meal)
                         val mealName = context.getString(meal.uiStyle().labelRes)
