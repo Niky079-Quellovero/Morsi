@@ -585,6 +585,7 @@ class SettingsStatsViewModel(
             serverStatus = server.statusMessage,
             serverChecking = server.isChecking,
             serverConnected = server.isConnected,
+            serverVersion = server.apiVersion,
             accountEmail = account.email,
             accountPassword = account.password,
             accountStatus = account.statusMessage,
