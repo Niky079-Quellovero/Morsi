@@ -645,31 +645,39 @@ fun MealSectionCard(
                 }
             }
 
-            if (hasEntries && expanded) {
+            if (expanded) {
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant,
                     modifier = Modifier.padding(horizontal = 16.dp)
                 )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                ) {
-                    entries.forEachIndexed { index, entry ->
-                        MealEntryRow(
-                            entry = entry,
-                            onClick = { onEntryClick(entry) }
-                        )
-                        if (index < entries.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                if (hasEntries) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                    ) {
+                        entries.forEachIndexed { index, entry ->
+                            MealEntryRow(
+                                entry = entry,
+                                onClick = { onEntryClick(entry) }
                             )
+                            if (index < entries.lastIndex) {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                )
+                            }
                         }
                     }
+                } else {
+                    Text(
+                        "Nessun alimento registrato in questo pasto.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                    )
                 }
             }
         }
