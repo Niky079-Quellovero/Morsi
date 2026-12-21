@@ -42,6 +42,8 @@ data class FoodVisionSuggestion(
     val fatPer100: Double? = null,
     val nutritionConfidence: Float = 0f,
     val nutritionNote: String = "",
+    val nutritionSource: String = "ai_estimate",
+    val webLookup: String? = null,
     val localMatches: List<FoodVisionCatalogMatch> = emptyList(),
     val catalogMatches: List<FoodVisionCatalogMatch> = emptyList()
 )
@@ -147,6 +149,8 @@ class FoodVisionRepository {
                                 fatPer100 = item.optJSONObject("nutrition_per_100g")?.optDouble("fat_g")?.takeIf { it.isFinite() && it in 0.0..100.0 },
                                 nutritionConfidence = item.optDouble("nutrition_confidence", 0.0).toFloat().coerceIn(0f, 1f),
                                 nutritionNote = item.optString("nutrition_note"),
+                                nutritionSource = item.optString("nutrition_source", "ai_estimate"),
+                                webLookup = item.optString("web_lookup").takeIf { it.isNotBlank() && it != "null" },
                                 localMatches = buildList {
                                     val matches = item.optJSONArray("local_matches")
                                     if (matches != null) {
