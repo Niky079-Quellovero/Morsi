@@ -7,7 +7,7 @@ from app.vision import router as vision_router
 from app.database import check_database_connection, get_engine, initialize_database
 from app.open_food_facts import search_open_food_facts
 
-app = FastAPI(title="Morsi API", description="Self-hosted API for the Morsi food diary and food catalog.", version="0.6.0-alpha.1")
+app = FastAPI(title="Morsi API", description="Self-hosted API for the Morsi food diary and food catalog.", version="0.6.0-alpha.2")
 app.include_router(auth_router)
 app.include_router(vision_router)
 
