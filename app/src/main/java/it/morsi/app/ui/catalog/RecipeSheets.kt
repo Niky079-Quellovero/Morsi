@@ -67,9 +67,6 @@ import it.morsi.app.ui.theme.MorsiDangerContainer
 import it.morsi.app.ui.theme.MorsiOnSage
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurface
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant
-import it.morsi.app.ui.theme.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
