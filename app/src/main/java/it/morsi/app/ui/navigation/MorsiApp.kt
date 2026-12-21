@@ -49,6 +49,7 @@ import it.morsi.app.ui.state.SettingsStatsViewModel
 import it.morsi.app.ui.statistics.StatisticheScreen
 import it.morsi.app.ui.statistics.StatisticsPeriod
 import it.morsi.app.domain.model.MeasurementSystem
+import it.morsi.app.domain.model.MealType
 import it.morsi.app.ui.theme.MorsiSage
 import it.morsi.app.ui.theme.MorsiSageContainer
 import it.morsi.app.ui.theme.MorsiSurface
@@ -161,6 +162,11 @@ fun MorsiApp(container: AppContainer) {
                     state = diaryState,
                     onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
                     onSearchCatalog = diaryViewModel::searchCatalogFoods,
+                    onSaveAiRecipe = { name, ingredients ->
+                        val meal = diaryState.selectedDate.let { _ -> MealType.PRANZO }
+                        diaryViewModel.saveAiDishAsRecipe(name, ingredients, meal)
+                        showMessage("Ricetta salvata nel diario")
+                    },
                     onPreviousDay = diaryViewModel::previousDay,
                     onNextDay = diaryViewModel::nextDay,
                     onSelectDate = diaryViewModel::selectDate,
