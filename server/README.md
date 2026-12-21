@@ -4,7 +4,7 @@ Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language prefe
 
 ## Included
 
-- Android app version `0.5.8-alpha.1` (versionCode `10`).
+- Android app version `0.5.8-alpha.1` (versionCode `11`).
 - Server URL and API/PostgreSQL readiness check in Settings.
 - Account registration and login with Argon2id password hashing and one-hour JWT access tokens.
 - Android access-token storage using AndroidX EncryptedSharedPreferences.
