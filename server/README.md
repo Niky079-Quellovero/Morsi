@@ -1,10 +1,10 @@
-# Morsi 0.5.7-alpha.1 (Alfa)
+# Morsi 0.5.8-alpha.1 (Alfa)
 
 Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language preference, composite-dish photo recognition, and a user-selectable accent palette. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
 
 ## Included
 
-- Android app version `0.5.7-alpha.1` (versionCode `10`).
+- Android app version `0.5.8-alpha.1` (versionCode `10`).
 - Server URL and API/PostgreSQL readiness check in Settings.
 - Account registration and login with Argon2id password hashing and one-hour JWT access tokens.
 - Android access-token storage using AndroidX EncryptedSharedPreferences.
@@ -58,7 +58,7 @@ The public catalog endpoint searches Open Food Facts in real time. It does not b
 
 Open Food Facts is distributed under the Open Database License (ODbL). Morsi attributes the source and does not redistribute a bulk copy of the database. See [Open Food Facts](https://world.openfoodfacts.org/) for database and attribution details.
 
-## Configure food photo AI (0.5.7)
+## Configure food photo AI (0.5.8)
 
 The API retries transient 429/503 and connection errors once, then tries a configured fallback model. The default fallback is `gemini-3.8-flash`. Check the safe diagnostics endpoint `GET /api/v1/vision/status` to verify that a key is configured and which model IDs are active; it never exposes credentials. Packaged-food suggestions are enriched with matching Open Food Facts records when available. A match is a catalog candidate, not an automatic confirmation.
 
