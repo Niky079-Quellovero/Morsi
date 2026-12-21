@@ -155,7 +155,7 @@ class DiaryViewModel(
         mealType: MealType,
         quantity: Double,
         unit: MeasurementUnit,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) {
         viewModelScope.launch {
             diaryRepository.addFoodToMeal(
@@ -165,8 +165,8 @@ class DiaryViewModel(
                 quantity = quantity,
                 unit = unit
             )
-            if (saveShortcut) {
-                templateRepository.saveFoodShortcut(food = food, quantity = quantity, unit = unit)
+            if (saveAsFavorite) {
+                foodRepository.setFavorite(food.id, true)
             }
         }
     }
