@@ -102,8 +102,7 @@ fun DiarioScreen(
         carbsPer100: Double,
         fatPer100: Double,
         baseUnit: MeasurementUnit,
-        saveToCatalog: Boolean,
-        saveShortcut: Boolean
+        saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
     onQuickAddFrequent: (FrequentFood, MealType) -> Unit,
@@ -298,9 +297,9 @@ fun DiarioScreen(
                 editorMealType = null
                 editingEntry = null
             },
-            onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut ->
+            onSaveManualEntry = { existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite ->
                 onSaveManualEntry(
-                    existing, name, meal, qty, unit, kcal, p, c, g, base, toCatalog, shortcut
+                    existing, name, meal, qty, unit, kcal, p, c, g, base, saveAsFavorite
                 )
                 editorMealType = null
                 editingEntry = null
