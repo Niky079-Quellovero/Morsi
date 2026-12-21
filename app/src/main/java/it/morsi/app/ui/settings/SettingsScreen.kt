@@ -27,8 +27,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import it.morsi.app.R
 import it.morsi.app.domain.model.AppSettings
+import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.ui.components.UnitChipSelector
@@ -59,6 +61,7 @@ fun ImpostazioniScreen(
     onSelectSolidUnit: (MeasurementUnit) -> Unit,
     onSelectLiquidUnit: (MeasurementUnit) -> Unit,
     onSelectMeasurementSystem: (MeasurementSystem) -> Unit,
+    onSelectAccentPalette: (AccentPalette) -> Unit,
     onLoadSampleCatalog: () -> Unit,
     onRemoveSampleCatalog: () -> Unit,
     onServerUrlChange: (String) -> Unit,
@@ -122,8 +125,51 @@ fun ImpostazioniScreen(
             }
             item(key = "settings_appearance") {
                 SettingsSectionCard(title = stringResource(R.string.settings_section_appearance)) {
-                    Text(stringResource(R.string.settings_dark_theme_title), style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
-                    Text(stringResource(R.string.settings_dark_theme_body), style = MaterialTheme.typography.bodySmall, color = MorsiTextSecondary)
+                    Text("Colore principale", style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                    Text(
+                        "Scegli il colore che identifica pulsanti, selezioni e dettagli dell'interfaccia. La scelta viene salvata sul dispositivo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextSecondary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        AccentPalette.entries.forEach { palette ->
+                            val accent = accentPreview(palette)
+                            val selected = state.settings.accentPalette == palette
+                            Button(
+                                onClick = { onSelectAccentPalette(palette) },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 2.dp, vertical = 10.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (selected) accent else MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = if (selected) Color(0xFF101714) else MorsiTextSecondary
+                                ),
+                                border = if (selected) BorderStroke(2.dp, accent.copy(alpha = 0.9f)) else null
+                            ) {
+                                Text(
+                                    text = when (palette) {
+                                        AccentPalette.SAGE -> "Salvia"
+                                        AccentPalette.OCEAN -> "Oceano"
+                                        AccentPalette.AMBER -> "Ambra"
+                                        AccentPalette.ROSE -> "Rosa"
+                                        AccentPalette.VIOLET -> "Viola"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                    Text("Tema scuro", style = MaterialTheme.typography.titleSmall, color = MorsiTextPrimary)
+                    Text(
+                        "Morsi mantiene il suo sfondo scuro; puoi personalizzare il colore d'accento senza cambiare la leggibilità dei contenuti.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MorsiTextSecondary
+                    )
                 }
             }
             item(key = "settings_server") {
@@ -258,4 +304,13 @@ private fun SettingsSectionCard(title: String, content: @Composable () -> Unit) 
             content()
         }
     }
+}
+
+
+private fun accentPreview(palette: AccentPalette): Color = when (palette) {
+    AccentPalette.SAGE -> Color(0xFF6FB08B)
+    AccentPalette.OCEAN -> Color(0xFF72B8D8)
+    AccentPalette.AMBER -> Color(0xFFE0B66C)
+    AccentPalette.ROSE -> Color(0xFFE49AAE)
+    AccentPalette.VIOLET -> Color(0xFFB3A0E8)
 }
