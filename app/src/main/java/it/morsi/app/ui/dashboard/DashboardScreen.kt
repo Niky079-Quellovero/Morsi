@@ -44,7 +44,9 @@ import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.MeasurementSystem
 import it.morsi.app.domain.model.NutritionValues
+import it.morsi.app.domain.model.Recipe
 import it.morsi.app.data.remote.FoodVisionResult
+import it.morsi.app.ui.catalog.RecipeIngredientsSheet
 import it.morsi.app.ui.components.DailySummaryCard
 import it.morsi.app.ui.components.DashboardHeader
 import it.morsi.app.ui.components.MealSectionCard
@@ -66,6 +68,7 @@ data class DiaryUiState(
     val catalogFoods: List<Food> = emptyList(),
     val frequentFoods: List<FrequentFood> = emptyList(),
     val frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
+    val recipes: List<Recipe> = emptyList(),
     val templates: List<MealTemplate> = emptyList(),
     val defaultSolidUnit: MeasurementUnit = MeasurementUnit.G,
     val defaultLiquidUnit: MeasurementUnit = MeasurementUnit.ML,
@@ -120,6 +123,7 @@ fun DiarioScreen(
     var editingEntry by remember { mutableStateOf<MealEntry?>(null) }
     var quickFrequentTarget by remember { mutableStateOf<FrequentFood?>(null) }
     var quickTemplateTarget by remember { mutableStateOf<MealTemplate?>(null) }
+    var detailRecipe by remember { mutableStateOf<Recipe?>(null) }
 
     val isToday = state.selectedDate == LocalDate.now()
     val entriesByMeal = remember(state.entries) { state.entriesByMeal }
@@ -183,8 +187,13 @@ fun DiarioScreen(
                             editorMealType = selectedMeal
                         },
                         onEntryClick = { entry ->
-                            editingEntry = entry
-                            editorMealType = entry.mealType
+                            val linkedRecipe = entry.recipeId?.let { id -> state.recipes.firstOrNull { it.id == id } }
+                            if (linkedRecipe != null) {
+                                detailRecipe = linkedRecipe
+                            } else {
+                                editingEntry = entry
+                                editorMealType = entry.mealType
+                            }
                         }
                     )
                 }
@@ -322,6 +331,13 @@ fun DiarioScreen(
                 quickFrequentTarget = null
             },
             onDismiss = { quickFrequentTarget = null }
+        )
+    }
+
+    detailRecipe?.let { recipe ->
+        RecipeIngredientsSheet(
+            recipe = recipe,
+            onDismiss = { detailRecipe = null }
         )
     }
 
