@@ -50,6 +50,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.Food
+import it.morsi.app.data.repository.IngredientInput
+import it.morsi.app.ui.catalog.RecipeEditorSheet
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
@@ -103,9 +105,11 @@ fun EntryEditorSheet(
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
     onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult,
-    onSearchCatalog: (String) -> Unit
+    onSearchCatalog: (String) -> Unit,
+    onSaveAiRecipe: (String, List<IngredientInput>) -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var aiRecipeSuggestion by remember { mutableStateOf<FoodVisionSuggestion?>(null) }
     val isEditing = existingEntry != null
 
     var modeIndex by remember(existingEntry) {
@@ -212,6 +216,23 @@ fun EntryEditorSheet(
         }
     }
 
+    aiRecipeSuggestion?.let { suggestion ->
+        RecipeEditorSheet(
+            existingRecipe = null,
+            availableFoods = catalogFoods,
+            defaultSolidUnit = defaultSolidUnit,
+            defaultLiquidUnit = defaultLiquidUnit,
+            measurementSystem = measurementSystem,
+            initialName = suggestion.name,
+            initialIngredientNames = suggestion.ingredients,
+            onDismiss = { aiRecipeSuggestion = null },
+            onSave = { _, recipeName, description, ingredients ->
+                onSaveAiRecipe(recipeName, ingredients)
+                aiRecipeSuggestion = null
+            }
+        )
+    }
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -291,6 +312,9 @@ fun EntryEditorSheet(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MorsiTextSecondary
                                 )
+                            }
+                            TextButton(onClick = { aiRecipeSuggestion = suggestion }) {
+                                Text("Crea ricetta con quantità per ingrediente")
                             }
                         }
                     }
