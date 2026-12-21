@@ -407,7 +407,10 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
         "generationConfig": {"temperature": 0.1, "maxOutputTokens": 900},
     }
     try:
-        response = _call_gemini(request_body, api_key)
+        # Use the model currently documented for Google Search grounding. Keep the
+        # primary image/nutrition model independently configurable as Gemini 3.5 Flash.
+        search_model = os.getenv("GEMINI_SEARCH_MODEL", _DEFAULT_FALLBACK_MODEL).strip() or _DEFAULT_FALLBACK_MODEL
+        response = _call_gemini(request_body, api_key, preferred_model=search_model)
         candidate = (response.get("candidates") or [{}])[0]
         grounding = candidate.get("groundingMetadata") or candidate.get("grounding_metadata")
         if not isinstance(grounding, dict) or not grounding.get("groundingChunks"):
@@ -505,8 +508,8 @@ def _generate_content(model: str, request_body: dict, api_key: str) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
-def _call_gemini(request_body: dict, api_key: str) -> dict:
-    primary = os.getenv("GEMINI_MODEL", _DEFAULT_MODEL).strip() or _DEFAULT_MODEL
+def _call_gemini(request_body: dict, api_key: str, preferred_model: str | None = None) -> dict:
+    primary = (preferred_model or os.getenv("GEMINI_MODEL", _DEFAULT_MODEL)).strip() or _DEFAULT_MODEL
     fallback = os.getenv("GEMINI_FALLBACK_MODEL", _DEFAULT_FALLBACK_MODEL).strip() or _DEFAULT_FALLBACK_MODEL
     models = [primary] + ([fallback] if fallback != primary else [])
     last_error = None
@@ -557,6 +560,7 @@ def vision_status() -> dict[str, object]:
         "configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
         "model": os.getenv("GEMINI_MODEL", _DEFAULT_MODEL).strip() or _DEFAULT_MODEL,
         "fallback_model": os.getenv("GEMINI_FALLBACK_MODEL", _DEFAULT_FALLBACK_MODEL).strip() or _DEFAULT_FALLBACK_MODEL,
+        "search_model": os.getenv("GEMINI_SEARCH_MODEL", _DEFAULT_FALLBACK_MODEL).strip() or _DEFAULT_FALLBACK_MODEL,
         "provider": "Google Gemini Developer API",
     }
 
