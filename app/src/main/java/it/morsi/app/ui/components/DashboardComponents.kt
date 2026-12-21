@@ -865,11 +865,7 @@ fun QuickAddSection(
                 }
             }
 
-            androidx.compose.animation.AnimatedVisibility(
-                visible = expandedMeal != null,
-                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
-            ) {
+            if (expandedMeal != null) {
                 val meal = expandedMeal
                 val foods = meal?.let { frequentFoodsByMeal[it].orEmpty() }.orEmpty()
                 Column(
