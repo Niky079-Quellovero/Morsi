@@ -434,6 +434,9 @@ def _search_packaged_product(food: dict, api_key: str) -> None:
             if isinstance(chunk, dict) and isinstance(chunk.get("web"), dict)
             and str((chunk.get("web") or {}).get("uri") or "").startswith("https://")
         ][:5]
+        entry_point = grounding.get("searchEntryPoint") or {}
+        food["web_search_entry_point"] = str(entry_point.get("renderedContent") or "")[:12000]
+        food["web_search_queries"] = grounding.get("webSearchQueries", [])[:5]
         food["web_lookup"] = "verified_product"
     except (HTTPException, ValueError, json.JSONDecodeError) as exc:
         logger.warning("Grounded product lookup unavailable (%s)", type(exc).__name__)
@@ -444,7 +447,7 @@ def _enrich_packaged_foods(result: dict) -> dict:
     """Attach verified Open Food Facts matches to likely packaged products only."""
     for food in result.get("foods", []):
         food.setdefault("catalog_matches", [])
-        if food.get("identity_type") != "packaged":
+        if food.get("identity_type") != "packaged" or food.get("local_catalog_match"):
             continue
         query = " ".join(part for part in (food.get("brand"), food.get("search_query"), food.get("name")) if part)
         try:
@@ -600,6 +603,6 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     parsed = _refine_identity_and_match_catalog(parsed, image, payload, api_key)
     _estimate_missing_nutrition(parsed, api_key)
     for food in parsed.get("foods", []):
-        if food.get("identity_type") == "packaged":
+        if food.get("identity_type") == "packaged" and not food.get("local_catalog_match"):
             _search_packaged_product(food, api_key)
     return _enrich_packaged_foods(parsed)
