@@ -33,10 +33,14 @@ def normalize_product(hit: dict[str, object]) -> dict[str, object] | None:
     product = source if isinstance(source, dict) else hit
 
     code = str(product.get("code") or product.get("_id") or "").strip()
-    name = str(
+    italian_name = str(
         product.get("product_name_it")
-        or product.get("product_name")
         or product.get("generic_name_it")
+        or ""
+    ).strip()
+    name = str(
+        italian_name
+        or product.get("product_name")
         or product.get("generic_name")
         or ""
     ).strip()
@@ -49,7 +53,14 @@ def normalize_product(hit: dict[str, object]) -> dict[str, object] | None:
     countries = product.get("countries_tags") or []
     if isinstance(countries, str):
         countries = countries.split(",")
-    if not any(str(country).casefold() in {"en:italy", "italy", "it"} for country in countries):
+    is_italian_market = any(
+        str(country).casefold() in {"en:italy", "italy", "it"}
+        for country in countries
+    )
+    # Keep Italian-market products and products with an explicit Italian name.
+    # This allows common foods such as banana to appear even when their origin
+    # or country tags do not say Italy.
+    if not is_italian_market and not italian_name:
         return None
 
     nutriments = product.get("nutriments") or {}
@@ -121,8 +132,8 @@ def search_open_food_facts(query: str, limit: int = 30) -> list[dict[str, object
             return cached[1][:limit]
 
     params = urlencode({
-        "q": f'{query.strip()} countries_tags:"en:italy"',
-        "langs": "it,en",
+        "q": query.strip(),
+        "langs": "it",
         "page": 1,
         "page_size": min(max(limit, 1), 50),
         "boost_phrase": "true",
@@ -160,6 +171,13 @@ def search_open_food_facts(query: str, limit: int = 30) -> list[dict[str, object
                 results.append(food)
             if len(results) >= limit:
                 break
+
+    results.sort(
+        key=lambda item: (
+            0 if item.get("name", "").casefold() == normalized else 1,
+            0 if item.get("name", "").casefold().startswith(normalized) else 1,
+        )
+    )
 
     with _CACHE_LOCK:
         _CACHE[normalized] = (now + _CACHE_TTL_SECONDS, results)
