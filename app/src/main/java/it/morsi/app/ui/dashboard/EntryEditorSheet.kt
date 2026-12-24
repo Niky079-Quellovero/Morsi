@@ -367,15 +367,14 @@ fun EntryEditorSheet(
             if (!isEditing) {
                 Text(
                     when (wizardStep) {
-                        0 -> "Passaggio 1 di 3 · Scegli gli alimenti"
-                        1 -> "Passaggio 2 di 3 · Controlla le quantità"
-                        else -> "Passaggio 3 di 3 · Riepilogo e salvataggio"
+                        0 -> "Passaggio 1 di 2 · Scegli gli alimenti"
+                        else -> "Passaggio 2 di 2 · Quantità e conferma"
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 LinearProgressIndicator(
-                    progress = { (wizardStep + 1) / 3f },
+                    progress = { (wizardStep + 1) / 2f },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
@@ -662,7 +661,8 @@ fun EntryEditorSheet(
                 onSelect = { mealType = it }
             )
 
-            if (modeIndex == 0 && !isEditing && wizardStep == 0) {
+            if (modeIndex == 0 && !isEditing && wizardStep <= 1) {
+                if (wizardStep == 0) {
                 MorsiTextField(
                     value = catalogSearch,
                     onValueChange = { catalogSearch = it; onSearchCatalog(it) },
@@ -782,6 +782,7 @@ fun EntryEditorSheet(
                     }
                 }
 
+                }
                 if (selectedCatalogFoods.isNotEmpty()) {
                     Text("Selezione multipla · quantità individuali", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     selectedCatalogFoods.values.toList().forEach { draft ->
@@ -841,7 +842,7 @@ fun EntryEditorSheet(
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Salva selezione come ricetta") }
                 }
-            } else {
+            } else if (modeIndex == 1 || isEditing) {
                 MorsiTextField(
                     value = name,
                     onValueChange = {
@@ -921,6 +922,7 @@ fun EntryEditorSheet(
                 }
             }
 
+            if (isEditing || modeIndex == 1) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -989,6 +991,8 @@ fun EntryEditorSheet(
                 values = previewValues
             )
 
+            }
+            if (isEditing || modeIndex == 1) {
             if (!isEditing) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Row(
