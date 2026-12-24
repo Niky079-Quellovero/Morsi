@@ -173,6 +173,7 @@ fun EntryEditorSheet(
     var photoSuggestions by remember { mutableStateOf<List<FoodVisionSuggestion>>(emptyList()) }
     var selectedAiFoods by remember { mutableStateOf<Map<Int, AiFoodDraft>>(emptyMap()) }
     var showSaveSelectedRecipe by remember { mutableStateOf(false) }
+    var saveCatalogSelectionAsRecipe by remember { mutableStateOf(false) }
     var selectedRecipeName by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -859,15 +860,15 @@ fun EntryEditorSheet(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(
-                            checked = showSaveSelectedRecipe,
+                            checked = saveCatalogSelectionAsRecipe,
                             onCheckedChange = {
-                                showSaveSelectedRecipe = it
+                                saveCatalogSelectionAsRecipe = it
                                 if (it && selectedRecipeName.isBlank()) selectedRecipeName = "Nuova ricetta"
                             }
                         )
                         Text("Salva anche come ricetta personalizzata")
                     }
-                    if (showSaveSelectedRecipe) {
+                    if (saveCatalogSelectionAsRecipe) {
                         MorsiTextField(
                             value = selectedRecipeName,
                             onValueChange = { selectedRecipeName = it },
@@ -882,7 +883,7 @@ fun EntryEditorSheet(
                             }
                             if (!valid) {
                                 errorMessage = "Controlla quantità e peso per pezzo."
-                            } else if (showSaveSelectedRecipe && selectedRecipeName.isBlank()) {
+                            } else if (saveCatalogSelectionAsRecipe && selectedRecipeName.isBlank()) {
                                 errorMessage = "Inserisci il nome della ricetta."
                             } else {
                                 val drafts = selectedCatalogFoods.values.toList()
@@ -895,7 +896,7 @@ fun EntryEditorSheet(
                                         false
                                     )
                                 }
-                                if (showSaveSelectedRecipe) {
+                                if (saveCatalogSelectionAsRecipe) {
                                     val ingredients = drafts.map { draft ->
                                         val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!
                                         val normalizedUnit = if (draft.unit == MeasurementUnit.PIECE) MeasurementUnit.G else draft.unit
