@@ -787,8 +787,11 @@ fun EntryEditorSheet(
                     ) { Text("Continua alle quantità") }
                 }
 
-                if (selectedCatalogFoods.isNotEmpty() && catalogWizardStep == 1) {
+                if (catalogWizardStep == 1) {
                     TextButton(onClick = { catalogWizardStep = 0 }) { Text("← Torna alla selezione") }
+                    if (selectedCatalogFoods.isEmpty()) {
+                        Text("Non hai ancora selezionato alimenti. Torna indietro per aggiungerne.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
                     Text("Quantità per alimento · ${selectedCatalogFoods.size} selezionati", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     selectedCatalogFoods.values.toList().forEach { draft ->
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -863,6 +866,7 @@ fun EntryEditorSheet(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Salva selezione come ricetta") }
+                    }
                 }
             } else {
                 MorsiTextField(
