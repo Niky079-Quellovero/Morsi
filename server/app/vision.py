@@ -27,6 +27,7 @@ class LocalFoodCandidate(BaseModel):
     measurement_unit: str = Field(default="G", max_length=8)
     data_source: str = Field(default="USER", max_length=32)
     is_user_created: bool = True
+    grams_per_piece: float | None = Field(default=None, ge=0.1, le=500.0)
 
 
 class FoodVisionRequest(BaseModel):
@@ -294,6 +295,7 @@ def _candidate_payload(candidate: LocalFoodCandidate) -> dict:
         "measurement_unit": candidate.measurement_unit,
         "data_source": candidate.data_source,
         "is_user_created": candidate.is_user_created,
+        "grams_per_piece": candidate.grams_per_piece,
     }
 
 
@@ -651,7 +653,12 @@ def analyze_food_photo(payload: FoodVisionRequest) -> dict:
     except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
         logger.warning("Gemini response could not be parsed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="Gemini ha restituito una risposta non leggibile. Riprova con un'altra foto.") from None
-    parsed = _refine_identity_and_match_catalog(parsed, image, payload, api_key)
+    # Compare against the local catalog only when there is actually something to compare.
+    # An unconditional second Gemini call adds latency and failure surface to every photo.
+    if payload.local_catalog:
+        parsed = _refine_identity_and_match_catalog(parsed, image, payload, api_key)
+    else:
+        _match_local_catalog(parsed, [])
     _estimate_missing_nutrition(parsed, api_key, image=image, mime_type=payload.mime_type)
     for food in parsed.get("foods", []):
         if food.get("identity_type") == "packaged" and not food.get("local_catalog_match"):

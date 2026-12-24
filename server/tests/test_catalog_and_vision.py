@@ -447,3 +447,59 @@ def test_vision_parser_tolerates_non_list_foods():
 
     assert parsed["foods"] == []
 
+
+
+
+def test_local_catalog_candidate_preserves_grounded_grams_per_piece():
+    from app.vision import LocalFoodCandidate, _candidate_payload
+
+    candidate = LocalFoodCandidate(
+        id="piece-food",
+        name="Biscotto",
+        calories_per_100=480,
+        protein_per_100=6,
+        carbohydrates_per_100=68,
+        fat_per_100=20,
+        grams_per_piece=12.5,
+    )
+
+    assert _candidate_payload(candidate)["grams_per_piece"] == 12.5
+
+
+def test_photo_analysis_skips_visual_catalog_pass_without_local_catalog(monkeypatch):
+    from app import vision
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(vision, "_decode_image", lambda payload: b"image")
+    monkeypatch.setattr(vision, "_call_gemini", lambda request, key: {
+        "candidates": [{
+            "content": {"parts": [{"text": json.dumps({
+                "dish_name": "Pasta",
+                "foods": [{
+                    "name": "Pasta al pomodoro",
+                    "confidence": 0.9,
+                    "description": "Pasta con pomodoro",
+                    "identity_type": "dish",
+                    "nutrition_per_100g": {
+                        "kcal": 150, "protein_g": 5, "carbs_g": 25, "fat_g": 3
+                    },
+                    "nutrition_confidence": 0.8,
+                    "ingredients": []
+                }]
+            })}]}
+        }]
+    })
+    refine_calls = []
+    monkeypatch.setattr(
+        vision,
+        "_refine_identity_and_match_catalog",
+        lambda *args: refine_calls.append(True) or args[0],
+    )
+    monkeypatch.setattr(vision, "_enrich_packaged_foods", lambda result: result)
+
+    result = vision.analyze_food_photo(
+        vision.FoodVisionRequest(image_base64="eA==" * 60)
+    )
+
+    assert result["foods"][0]["name"] == "Pasta al pomodoro"
+    assert refine_calls == []
