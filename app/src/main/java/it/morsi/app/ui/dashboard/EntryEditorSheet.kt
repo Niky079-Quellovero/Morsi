@@ -660,7 +660,6 @@ fun EntryEditorSheet(
 
             if (modeIndex == 0 && !isEditing) {
                 if (catalogWizardStep == -1) {
-                    Text("Aggiungi al pasto", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                     Text("1 di 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Text("Puoi partire dagli alimenti che usi più spesso oppure cercare nel catalogo.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (recentFoods.isNotEmpty()) {
@@ -842,6 +841,15 @@ fun EntryEditorSheet(
                             }
                         }
                     }
+                    val quantityTotal = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
+                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
+                        val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                        total + NutritionCalculator.calculateForFood(draft.food.copy(gramsPerPiece = grams), qty, draft.unit)
+                    }
+                    NutritionSummaryPreviewCard(
+                        title = "Totale da aggiungere",
+                        values = quantityTotal
+                    )
                     Button(
                         onClick = { catalogWizardStep = 2 },
                         modifier = Modifier.fillMaxWidth(),
