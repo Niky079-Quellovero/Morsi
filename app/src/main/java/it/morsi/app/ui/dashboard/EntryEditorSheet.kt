@@ -824,25 +824,64 @@ fun EntryEditorSheet(
                             }
                         }
                     }
+                    Button(
+                        onClick = { catalogWizardStep = 2 },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Continua al riepilogo") }
+                    }
+                }
+
+                if (catalogWizardStep == 2) {
+                    TextButton(onClick = { catalogWizardStep = 1 }) { Text("← Modifica quantità") }
                     val multiNutrition = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
                         val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
                         val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
                         total + NutritionCalculator.calculateForFood(draft.food.copy(gramsPerPiece = grams), qty, draft.unit)
                     }
+                    Text("Riepilogo finale", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                     NutritionSummaryPreviewCard(
-                        title = "Riepilogo · ${selectedCatalogFoods.size} alimenti",
+                        title = "Totale · ${selectedCatalogFoods.size} alimenti",
                         values = multiNutrition
                     )
+                    selectedCatalogFoods.values.forEach { draft ->
+                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
+                        Text(
+                            "${draft.food.name} · ${NutritionCalculator.formatQuantity(qty, draft.unit)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(
+                            checked = showSaveSelectedRecipe,
+                            onCheckedChange = {
+                                showSaveSelectedRecipe = it
+                                if (it && selectedRecipeName.isBlank()) selectedRecipeName = "Nuova ricetta"
+                            }
+                        )
+                        Text("Salva anche come ricetta personalizzata")
+                    }
+                    if (showSaveSelectedRecipe) {
+                        MorsiTextField(
+                            value = selectedRecipeName,
+                            onValueChange = { selectedRecipeName = it },
+                            label = "Nome ricetta"
+                        )
+                    }
                     Button(
                         onClick = {
                             val valid = selectedCatalogFoods.values.all { draft ->
-                                NutritionCalculator.parsePositiveQuantity(draft.quantityText) != null &&
+                                (NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0) > 0.0 &&
                                     (draft.unit != MeasurementUnit.PIECE || (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
                             }
                             if (!valid) {
                                 errorMessage = "Controlla quantità e peso per pezzo."
+                            } else if (showSaveSelectedRecipe && selectedRecipeName.isBlank()) {
+                                errorMessage = "Inserisci il nome della ricetta."
                             } else {
-                                selectedCatalogFoods.values.forEach { draft ->
+                                val drafts = selectedCatalogFoods.values.toList()
+                                drafts.forEach { draft ->
                                     onSaveCatalogEntry(
                                         draft.food.copy(gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)),
                                         mealType,
@@ -851,21 +890,24 @@ fun EntryEditorSheet(
                                         false
                                     )
                                 }
+                                if (showSaveSelectedRecipe) {
+                                    val ingredients = drafts.map { draft ->
+                                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!
+                                        val normalizedUnit = if (draft.unit == MeasurementUnit.PIECE) MeasurementUnit.G else draft.unit
+                                        val normalizedQty = if (draft.unit == MeasurementUnit.PIECE) {
+                                            qty * NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)!!
+                                        } else qty
+                                        IngredientInput(draft.food.id, normalizedQty, normalizedUnit)
+                                    }
+                                    onSaveAiRecipe(selectedRecipeName.trim(), ingredients, mealType)
+                                }
                                 selectedCatalogFoods = emptyMap()
                                 onDismiss()
                             }
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
-                    ) { Text("Aggiungi selezionati") }
-                    OutlinedButton(
-                        onClick = {
-                            selectedRecipeName = "Nuova ricetta"
-                            showSaveSelectedRecipe = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    ) { Text("Salva selezione come ricetta") }
+                    ) { Text("Fine · Aggiungi al diario") }
                     }
                 }
             } else {
