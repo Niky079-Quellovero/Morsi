@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -730,8 +731,20 @@ private fun MealEntryRow(
     val cShort = stringResource(R.string.macro_carbs_short)
     val gShort = stringResource(R.string.macro_fat_short)
     val qtyText = NutritionCalculator.formatQuantity(entry.quantity, entry.measurementUnit)
+    val revealWidthPx = with(LocalDensity.current) { 112.dp.toPx() }
 
     Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            TextButton(
+                onClick = { showDeleteConfirm = true },
+                modifier = Modifier.width(112.dp)
+            ) {
+                Text("Elimina", color = MaterialTheme.colorScheme.error)
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -739,16 +752,17 @@ private fun MealEntryRow(
                     detectHorizontalDragGestures(
                         onHorizontalDrag = { change, amount ->
                             change.consume()
-                            dragOffset = (dragOffset + amount).coerceIn(-220f, 0f)
+                            dragOffset = (dragOffset + amount).coerceIn(-revealWidthPx, 0f)
                         },
                         onDragEnd = {
-                            if (dragOffset <= -90f) showDeleteConfirm = true
-                            dragOffset = 0f
+                            dragOffset = if (dragOffset <= -56f) -revealWidthPx else 0f
                         }
                     )
                 }
                 .offset { IntOffset(dragOffset.roundToInt(), 0) }
-                .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+                .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                    if (dragOffset < 0f) dragOffset = 0f else onClick()
+                }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -826,7 +840,7 @@ private fun MealEntryRow(
                 title = { Text("Eliminare questa voce?") },
                 text = { Text("La registrazione verrà rimossa dal diario.") },
                 confirmButton = {
-                    TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
+                    TextButton(onClick = { showDeleteConfirm = false; dragOffset = 0f; onDelete() }) {
                         Text("Elimina", color = MaterialTheme.colorScheme.error)
                     }
                 },
