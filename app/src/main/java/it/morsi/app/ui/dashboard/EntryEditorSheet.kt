@@ -799,7 +799,8 @@ fun EntryEditorSheet(
                     }
                     val multiNutrition = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
                         val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
-                        total + NutritionCalculator.calculateForFood(draft.food, qty, draft.unit)
+                        val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                        total + NutritionCalculator.calculateForFood(draft.food.copy(gramsPerPiece = grams), qty, draft.unit)
                     }
                     NutritionSummaryPreviewCard(
                         title = "Riepilogo · ${selectedCatalogFoods.size} alimenti",
@@ -815,7 +816,13 @@ fun EntryEditorSheet(
                                 errorMessage = "Controlla quantità e peso per pezzo."
                             } else {
                                 selectedCatalogFoods.values.forEach { draft ->
-                                    onSaveCatalogEntry(draft.food, mealType, NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!, draft.unit, false)
+                                    onSaveCatalogEntry(
+                                        draft.food.copy(gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)),
+                                        mealType,
+                                        NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!,
+                                        draft.unit,
+                                        false
+                                    )
                                 }
                                 selectedCatalogFoods = emptyMap()
                                 onDismiss()
