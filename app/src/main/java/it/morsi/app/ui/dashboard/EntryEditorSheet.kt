@@ -1097,6 +1097,7 @@ fun EntryEditorSheet(
                 }
             }
             }
+            }
 
             if (!isEditing) {
                 val selectedCount = selectedCatalogFoods.size + selectedAiFoods.size +
