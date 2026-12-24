@@ -333,7 +333,7 @@ fun EntryEditorSheet(
     }
 
     BackHandler(
-        enabled = !isEditing && modeIndex == 0 && catalogWizardStep >= 0,
+        enabled = !isEditing && catalogWizardStep >= 0,
         onBack = {
             catalogWizardStep = when (catalogWizardStep) {
                 2 -> 1
@@ -671,7 +671,7 @@ fun EntryEditorSheet(
             )
             }
 
-            if (modeIndex == 0 && !isEditing) {
+            if (!isEditing && (modeIndex == 0 || catalogWizardStep >= 0)) {
                 if (catalogWizardStep == -1) {
                     Text("1 di 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Text("Puoi partire dagli alimenti che usi più spesso oppure cercare nel catalogo.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1036,7 +1036,7 @@ fun EntryEditorSheet(
                 }
             }
 
-            if (modeIndex != 0 || isEditing) {
+            if ((modeIndex != 0 && catalogWizardStep < 0) || isEditing) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
