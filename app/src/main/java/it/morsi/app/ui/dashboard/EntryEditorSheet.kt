@@ -1201,10 +1201,6 @@ fun EntryEditorSheet(
         )
     }
 }
-    }
-
-
-}
 
 private fun decodeGalleryImage(context: Context, uri: Uri): Bitmap? {
     if (Build.VERSION.SDK_INT >= 28) {
