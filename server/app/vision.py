@@ -274,6 +274,7 @@ def _match_local_catalog(result: dict, candidates: list[LocalFoodCandidate]) -> 
                 "measurement_unit": item.measurement_unit,
                 "data_source": item.data_source,
                 "is_user_created": item.is_user_created,
+                "grams_per_piece": item.grams_per_piece,
                 "match_confidence": round(score, 2),
             }
             for is_user, score, item in scored[:4]
