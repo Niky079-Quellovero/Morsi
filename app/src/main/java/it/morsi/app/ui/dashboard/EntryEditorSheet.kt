@@ -49,6 +49,7 @@ import android.os.Build
 import android.content.Context
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.window.Dialog
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -127,7 +128,7 @@ fun EntryEditorSheet(
     val isEditing = existingEntry != null
 
     var modeIndex by remember(existingEntry) {
-        mutableIntStateOf(if (isEditing || catalogFoods.isEmpty()) 1 else 0)
+        mutableIntStateOf(if (isEditing) 1 else 0)
     }
     var mealType by remember(existingEntry, initialMealType) {
         mutableStateOf(existingEntry?.mealType ?: initialMealType)
@@ -330,6 +331,18 @@ fun EntryEditorSheet(
             }
         )
     }
+
+    BackHandler(
+        enabled = !isEditing && modeIndex == 0 && catalogWizardStep >= 0,
+        onBack = {
+            catalogWizardStep = when (catalogWizardStep) {
+                2 -> 1
+                1 -> 0
+                0 -> -1
+                else -> catalogWizardStep
+            }
+        }
+    )
 
     Dialog(
         onDismissRequest = onDismiss,
