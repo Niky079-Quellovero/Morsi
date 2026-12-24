@@ -125,6 +125,7 @@ fun EntryEditorSheet(
 ) {
     var aiRecipeSuggestion by remember { mutableStateOf<FoodVisionSuggestion?>(null) }
     val isEditing = existingEntry != null
+    var wizardStep by remember(existingEntry) { mutableIntStateOf(0) }
 
     var modeIndex by remember(existingEntry) {
         mutableIntStateOf(if (isEditing || catalogFoods.isEmpty()) 1 else 0)
@@ -364,6 +365,38 @@ fun EntryEditorSheet(
                 }
             }
 
+            if (!isEditing && wizardStep == 0) {
+                Text("Passaggio 1 di 3 · Elementi recenti", style = MaterialTheme.typography.titleMedium)
+                Text("Puoi riprendere alimenti già utilizzati oppure saltare direttamente alla ricerca.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                recentFoods.take(8).forEach { recent ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clickable {
+                            selectedCatalogFoods = if (recent.id in selectedCatalogFoods) selectedCatalogFoods - recent.id
+                            else selectedCatalogFoods + (recent.id to AiFoodDraft(
+                                recent, "100",
+                                if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
+                                recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            ))
+                        }.padding(vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(checked = recent.id in selectedCatalogFoods, onCheckedChange = { checked ->
+                            selectedCatalogFoods = if (checked) selectedCatalogFoods + (recent.id to AiFoodDraft(
+                                recent, "100",
+                                if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
+                                recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                            )) else selectedCatalogFoods - recent.id
+                        })
+                        Text(recent.name, modifier = Modifier.weight(1f))
+                    }
+                }
+                Button(onClick = { wizardStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Avanti") }
+                OutlinedButton(onClick = { wizardStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Salta") }
+            }
+
+            if (isEditing || wizardStep > 0) {
+if (wizardStep >= 1 || isEditing) {
             if (!isEditing) {
                 OutlinedButton(
                     onClick = { showPhotoSourceDialog = true },
@@ -494,7 +527,7 @@ fun EntryEditorSheet(
                                 if (suggestion.nutritionNote.isNotBlank()) {
                                     Text(suggestion.nutritionNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                if (draft != null) {
+                                if (draft != null && wizardStep == 2) {
                                     Row(
                                         Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -584,6 +617,7 @@ fun EntryEditorSheet(
                             Text("Crea ricetta con quantità per ingrediente")
                         }
                     }
+if (selectedAiFoods.isNotEmpty() && wizardStep == 2) {
                     if (selectedAiFoods.isNotEmpty()) {
                         val selectedNutrition = selectedAiFoods.values.fold(NutritionValues.ZERO) { total, draft ->
                             val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
@@ -628,8 +662,10 @@ fun EntryEditorSheet(
                             Text("Salva selezione come ricetta")
                         }
                     }
+}
                 }
 
+if (isEditing || wizardStep >= 1) {
             if (!isEditing) {
                 SegmentedToggleRow(
                     options = listOf(
@@ -643,7 +679,9 @@ fun EntryEditorSheet(
                     }
                 )
             }
+}
 
+if (isEditing || wizardStep == 2) {
             Text(
                 text = stringResource(R.string.entry_meal_label),
                 style = MaterialTheme.typography.labelMedium,
@@ -652,16 +690,17 @@ fun EntryEditorSheet(
             MealTypeSelectorRow(
                 selectedMeal = mealType,
                 onSelect = { mealType = it }
+}
             )
 
-            if (modeIndex == 0 && !isEditing) {
+            if (modeIndex == 0 && !isEditing && wizardStep >= 1) {
                 MorsiTextField(
                     value = catalogSearch,
                     onValueChange = { catalogSearch = it; onSearchCatalog(it) },
                     label = stringResource(R.string.foods_search_hint)
                 )
 
-                if (catalogSearch.isBlank() && recentFoods.isNotEmpty()) {
+                if (false && catalogSearch.isBlank() && recentFoods.isNotEmpty()) {
                     Text("Recenti", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         recentFoods.take(6).forEach { recent ->
@@ -774,6 +813,7 @@ fun EntryEditorSheet(
                     }
                 }
 
+if (selectedCatalogFoods.isNotEmpty() && wizardStep == 2) {
                 if (selectedCatalogFoods.isNotEmpty()) {
                     Text("Selezione multipla · quantità individuali", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     selectedCatalogFoods.values.toList().forEach { draft ->
@@ -833,7 +873,8 @@ fun EntryEditorSheet(
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Salva selezione come ricetta") }
                 }
-            } else {
+}
+            } else if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
                 MorsiTextField(
                     value = name,
                     onValueChange = {
@@ -913,6 +954,7 @@ fun EntryEditorSheet(
                 }
             }
 
+if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -940,6 +982,7 @@ fun EntryEditorSheet(
                     }
                 )
             }
+}
 
             if (selectedUnit == MeasurementUnit.PIECE) {
                 Row(
@@ -1015,6 +1058,7 @@ fun EntryEditorSheet(
                 )
             }
 
+if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1095,6 +1139,10 @@ fun EntryEditorSheet(
                     )
                 }
             }
+}
+
+            }
+}
 
             Spacer(modifier = Modifier.height(4.dp))
         }
