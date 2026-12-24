@@ -705,7 +705,10 @@ fun EntryEditorSheet(
                         Text("Non hai ancora alimenti recenti: puoi iniziare direttamente dal catalogo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Button(
-                        onClick = { catalogWizardStep = if (selectedCatalogFoods.isEmpty()) 0 else 1 },
+                        onClick = {
+                            modeIndex = 0
+                            catalogWizardStep = if (selectedCatalogFoods.isEmpty()) 0 else 1
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text(if (selectedCatalogFoods.isEmpty()) "Cerca nel catalogo" else "Continua con gli alimenti selezionati") }
@@ -803,7 +806,10 @@ fun EntryEditorSheet(
                 if (selectedCatalogFoods.isNotEmpty() && catalogWizardStep == 0) {
                     Text("Selezionati: ${selectedCatalogFoods.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     Button(
-                        onClick = { catalogWizardStep = 1 },
+                        onClick = {
+                            modeIndex = 0
+                            catalogWizardStep = 1
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Continua alle quantità") }
