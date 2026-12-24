@@ -1021,7 +1021,7 @@ fun EntryEditorSheet(
             ) {
                 if (existingEntry != null) {
                     OutlinedButton(
-                        onClick = { onDeleteEntry(existingEntry.id) },
+                        onClick = { onDeleteEntry(existingEntry.id); onDismiss() },
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f)),
                         colors = ButtonDefaults.outlinedButtonColors(
