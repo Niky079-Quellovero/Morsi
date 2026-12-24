@@ -366,7 +366,7 @@ fun EntryEditorSheet(
                 }
             }
 
-            if (!isEditing) {
+            if (!isEditing && (modeIndex != 0 || catalogWizardStep == -1)) {
                 OutlinedButton(
                     onClick = { showPhotoSourceDialog = true },
                     enabled = !photoBusy,
@@ -632,7 +632,7 @@ fun EntryEditorSheet(
                     }
                 }
 
-            if (!isEditing) {
+            if (!isEditing && (modeIndex != 0 || catalogWizardStep == -1)) {
                 SegmentedToggleRow(
                     options = listOf(
                         stringResource(R.string.entry_select_from_catalog),
@@ -646,6 +646,7 @@ fun EntryEditorSheet(
                 )
             }
 
+            if (modeIndex != 0 || isEditing || catalogWizardStep == -1) {
             Text(
                 text = stringResource(R.string.entry_meal_label),
                 style = MaterialTheme.typography.labelMedium,
@@ -655,10 +656,12 @@ fun EntryEditorSheet(
                 selectedMeal = mealType,
                 onSelect = { mealType = it }
             )
+            }
 
             if (modeIndex == 0 && !isEditing) {
                 if (catalogWizardStep == -1) {
                     Text("Aggiungi al pasto", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text("1 di 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     Text("Puoi partire dagli alimenti che usi più spesso oppure cercare nel catalogo.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (recentFoods.isNotEmpty()) {
                         Text("Alimenti recenti", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -690,12 +693,13 @@ fun EntryEditorSheet(
                         Text("Non hai ancora alimenti recenti: puoi iniziare direttamente dal catalogo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Button(
-                        onClick = { catalogWizardStep = 0 },
+                        onClick = { catalogWizardStep = if (selectedCatalogFoods.isEmpty()) 0 else 1 },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text(if (selectedCatalogFoods.isEmpty()) "Cerca nel catalogo" else "Continua con gli alimenti selezionati") }
                 }
                 if (catalogWizardStep == 0) {
+                Text("2 di 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 TextButton(onClick = { catalogWizardStep = -1 }) { Text("← Indietro") }
                 MorsiTextField(
                     value = catalogSearch,
@@ -794,6 +798,7 @@ fun EntryEditorSheet(
                 }
 
                 if (catalogWizardStep == 1) {
+                    Text("3 di 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     TextButton(onClick = { catalogWizardStep = 0 }) { Text("← Torna alla selezione") }
                     if (selectedCatalogFoods.isEmpty()) {
                         Text("Non hai ancora selezionato alimenti. Torna indietro per aggiungerne.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -818,6 +823,13 @@ fun EntryEditorSheet(
                                 )
                                 TextButton(onClick = { selectedCatalogFoods = selectedCatalogFoods - draft.food.id }) { Text("Rimuovi") }
                             }
+                            val itemQuantity = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
+                            val itemGrams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
+                            val itemNutrition = NutritionCalculator.calculateForFood(draft.food.copy(gramsPerPiece = itemGrams), itemQuantity, draft.unit)
+                            NutritionSummaryPreviewCard(
+                                title = "${draft.food.name} · ${NutritionCalculator.formatQuantity(itemQuantity, draft.unit)}",
+                                values = itemNutrition
+                            )
                             if (draft.gramsPerPieceText.isNotBlank() || draft.unit == MeasurementUnit.PIECE) {
                                 MorsiTextField(
                                     value = draft.gramsPerPieceText,
@@ -839,6 +851,7 @@ fun EntryEditorSheet(
                 }
 
                 if (catalogWizardStep == 2) {
+                    Text("4 di 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     TextButton(onClick = { catalogWizardStep = 1 }) { Text("← Modifica quantità") }
                     val multiNutrition = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
                         val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
@@ -996,6 +1009,7 @@ fun EntryEditorSheet(
                 }
             }
 
+            if (modeIndex != 0 || isEditing) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1180,6 +1194,7 @@ fun EntryEditorSheet(
             }
 
             Spacer(modifier = Modifier.height(4.dp))
+            }
         }
     }
 
