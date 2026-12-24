@@ -26,6 +26,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -126,6 +127,7 @@ fun EntryEditorSheet(
     var aiRecipeSuggestion by remember { mutableStateOf<FoodVisionSuggestion?>(null) }
     val isEditing = existingEntry != null
 
+    var wizardStep by remember(existingEntry) { mutableIntStateOf(0) }
     var modeIndex by remember(existingEntry) {
         mutableIntStateOf(if (isEditing || catalogFoods.isEmpty()) 1 else 0)
     }
@@ -363,6 +365,21 @@ fun EntryEditorSheet(
             }
 
             if (!isEditing) {
+                Text(
+                    when (wizardStep) {
+                        0 -> "Passaggio 1 di 3 · Scegli gli alimenti"
+                        1 -> "Passaggio 2 di 3 · Controlla le quantità"
+                        else -> "Passaggio 3 di 3 · Riepilogo e salvataggio"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                LinearProgressIndicator(
+                    progress = { (wizardStep + 1) / 3f },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (!isEditing && wizardStep == 0) {
                 OutlinedButton(
                     onClick = { showPhotoSourceDialog = true },
                     enabled = !photoBusy,
@@ -628,7 +645,7 @@ fun EntryEditorSheet(
                     }
                 }
 
-            if (!isEditing) {
+            if (!isEditing && wizardStep == 0) {
                 SegmentedToggleRow(
                     options = listOf(
                         stringResource(R.string.entry_select_from_catalog),
@@ -652,7 +669,7 @@ fun EntryEditorSheet(
                 onSelect = { mealType = it }
             )
 
-            if (modeIndex == 0 && !isEditing) {
+            if (modeIndex == 0 && !isEditing && wizardStep == 0) {
                 MorsiTextField(
                     value = catalogSearch,
                     onValueChange = { catalogSearch = it; onSearchCatalog(it) },
