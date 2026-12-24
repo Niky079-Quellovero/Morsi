@@ -63,6 +63,7 @@ data class DiaryUiState(
     val entries: List<MealEntry> = emptyList(),
     val catalogFoods: List<Food> = emptyList(),
     val frequentFoods: List<FrequentFood> = emptyList(),
+    val recentFoods: List<Food> = emptyList(),
     val frequentFoodsByMeal: Map<MealType, List<FrequentFood>> = emptyMap(),
     val recipes: List<Recipe> = emptyList(),
     val templates: List<MealTemplate> = emptyList(),
@@ -105,10 +106,11 @@ fun DiarioScreen(
         saveAsFavorite: Boolean
     ) -> Unit,
     onDeleteEntry: (String) -> Unit,
+    onUpdateEntryQuantity: (MealEntry, Double) -> Unit = { _, _ -> },
     onQuickAddFrequent: (FrequentFood, MealType) -> Unit,
     onApplyTemplate: (MealTemplate, MealType) -> Unit,
     onRemoveTemplate: (MealTemplate) -> Unit,
-    onAnalyzePhoto: suspend (Bitmap) -> FoodVisionResult = { throw IllegalStateException("Riconoscimento AI non configurato.") },
+    onAnalyzePhoto: suspend (Bitmap, List<Food>) -> FoodVisionResult = { _, _ -> throw IllegalStateException("Riconoscimento AI non configurato.") },
     onSearchCatalog: (String) -> Unit = {},
     onSaveAiRecipe: (String, List<IngredientInput>, MealType) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
@@ -188,7 +190,9 @@ fun DiarioScreen(
                                 editingEntry = entry
                                 editorMealType = entry.mealType
                             }
-                        }
+                        },
+                        onDeleteEntry = onDeleteEntry,
+                        onUpdateEntryQuantity = onUpdateEntryQuantity
                     )
                 }
 
@@ -285,6 +289,7 @@ fun DiarioScreen(
             initialMealType = targetMeal,
             existingEntry = editingEntry,
             catalogFoods = state.catalogFoods,
+            recentFoods = state.recentFoods,
             defaultSolidUnit = state.defaultSolidUnit,
             defaultLiquidUnit = state.defaultLiquidUnit,
             measurementSystem = state.measurementSystem,
@@ -353,6 +358,7 @@ private fun DiarioEmptyPreview() {
             onAddCatalogEntry = { _, _, _, _, _ -> },
             onSaveManualEntry = { _, _, _, _, _, _, _, _, _, _, _ -> },
             onDeleteEntry = {},
+            onUpdateEntryQuantity = { _, _ -> },
             onQuickAddFrequent = { _, _ -> },
             onApplyTemplate = { _, _ -> },
             onRemoveTemplate = {}

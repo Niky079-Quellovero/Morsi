@@ -1,7 +1,12 @@
 package it.morsi.app
 
+import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.MeasurementUnit
+import it.morsi.app.domain.model.MealEntry
+import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.NutritionCalculator
+import it.morsi.app.domain.model.SyncStatus
 import it.morsi.app.domain.model.NutritionValues
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -48,6 +53,57 @@ class NutritionCalculatorTest {
         )
         assertEquals(600.0, liquid.calories, 0.001)
         assertEquals(45.0, liquid.proteinGrams, 0.001)
+    }
+
+    @Test
+    fun calculatesPiecePortionsUsingExplicitGramsPerPiece() {
+        val food = Food(
+            id = "test-biscuit",
+            name = "Biscotto",
+            category = "Confezionati",
+            caloriesPer100 = 480.0,
+            proteinPer100 = 6.0,
+            carbohydratesPer100 = 68.0,
+            fatPer100 = 21.0,
+            measurementUnit = MeasurementUnit.G,
+            dataSource = FoodDataSource.USER,
+            isUserCreated = true,
+            createdAt = 1L,
+            updatedAt = 1L,
+            syncStatus = SyncStatus.LOCAL_ONLY,
+            gramsPerPiece = 12.5
+        )
+
+        val result = NutritionCalculator.calculateForFood(food, 3.0, MeasurementUnit.PIECE)
+
+        assertEquals(180.0, result.calories, 0.001)
+        assertEquals(2.25, result.proteinGrams, 0.001)
+        assertEquals(25.5, result.carbsGrams, 0.001)
+        assertEquals(7.875, result.fatGrams, 0.001)
+    }
+
+    @Test
+    fun diaryEntryKeepsPieceBasedNutritionSnapshot() {
+        val entry = MealEntry(
+            id = "entry-1",
+            foodId = "food-1",
+            displayName = "Grissini",
+            mealType = MealType.SPUNTINO_POMERIDIANO,
+            quantity = 3.0,
+            measurementUnit = MeasurementUnit.PIECE,
+            date = java.time.LocalDate.of(2026, 12, 21),
+            caloriesPer100 = 400.0,
+            proteinPer100 = 10.0,
+            carbohydratesPer100 = 70.0,
+            fatPer100 = 8.0,
+            baseUnit = MeasurementUnit.G,
+            createdAt = 1L,
+            updatedAt = 1L,
+            gramsPerPiece = 8.0
+        )
+
+        assertEquals(96.0, entry.nutrition.calories, 0.001)
+        assertEquals(2.4, entry.nutrition.proteinGrams, 0.001)
     }
 
     @Test

@@ -5,6 +5,8 @@ import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import org.json.JSONArray
+import it.morsi.app.domain.model.Food
 import java.io.ByteArrayOutputStream
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
@@ -19,8 +21,15 @@ data class FoodVisionCatalogMatch(
     val proteinPer100: Double,
     val carbsPer100: Double,
     val fatPer100: Double,
-    val measurementUnit: String
+    val measurementUnit: String,
+    val category: String = "",
+    val dataSource: String = "OPEN_FOOD_FACTS",
+    val isUserCreated: Boolean = false,
+    val matchConfidence: Float = 0f,
+    val gramsPerPiece: Double? = null
 )
+
+data class FoodVisionWebSource(val title: String, val url: String)
 
 data class FoodVisionSuggestion(
     val name: String,
@@ -36,6 +45,12 @@ data class FoodVisionSuggestion(
     val fatPer100: Double? = null,
     val nutritionConfidence: Float = 0f,
     val nutritionNote: String = "",
+    val nutritionSource: String = "ai_estimate",
+    val gramsPerPiece: Double? = null,
+    val webLookup: String? = null,
+    val webSearchEntryPointHtml: String? = null,
+    val webSources: List<FoodVisionWebSource> = emptyList(),
+    val localMatches: List<FoodVisionCatalogMatch> = emptyList(),
     val catalogMatches: List<FoodVisionCatalogMatch> = emptyList()
 )
 
@@ -48,7 +63,8 @@ data class FoodVisionResult(
 class FoodVisionRepository {
     suspend fun analyze(
         baseUrl: String,
-        bitmap: Bitmap
+        bitmap: Bitmap,
+        localFoods: List<Food> = emptyList()
     ): FoodVisionResult = withContext(Dispatchers.IO) {
         if (!baseUrl.startsWith("https://")) {
             throw IllegalStateException("Configura prima l'indirizzo HTTPS del server Morsi.")
@@ -64,13 +80,30 @@ class FoodVisionRepository {
         val payload = JSONObject()
             .put("image_base64", Base64.encodeToString(imageBytes, Base64.NO_WRAP))
             .put("mime_type", "image/jpeg")
+            .put("local_catalog", JSONArray().apply {
+                localFoods.sortedWith(compareByDescending<Food> { it.isUserCreated }.thenByDescending { it.updatedAt }).take(250).forEach { food ->
+                    put(JSONObject()
+                        .put("id", food.id)
+                        .put("name", food.name)
+                        .put("brand", food.brand)
+                        .put("category", food.category)
+                        .put("calories_per_100", food.caloriesPer100)
+                        .put("protein_per_100", food.proteinPer100)
+                        .put("carbohydrates_per_100", food.carbohydratesPer100)
+                        .put("fat_per_100", food.fatPer100)
+                        .put("measurement_unit", food.measurementUnit.name)
+                        .put("data_source", food.dataSource.name)
+                        .put("is_user_created", food.isUserCreated)
+                        .put("grams_per_piece", food.gramsPerPiece))
+                }
+            })
         var connection: HttpsURLConnection? = null
         try {
             connection = (URL("${baseUrl.trimEnd('/')}/api/v1/vision/analyze")
                 .openConnection() as HttpsURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
-                readTimeout = 90_000
+                readTimeout = 180_000
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Accept", "application/json")
@@ -123,6 +156,54 @@ class FoodVisionRepository {
                                 fatPer100 = item.optJSONObject("nutrition_per_100g")?.optDouble("fat_g")?.takeIf { it.isFinite() && it in 0.0..100.0 },
                                 nutritionConfidence = item.optDouble("nutrition_confidence", 0.0).toFloat().coerceIn(0f, 1f),
                                 nutritionNote = item.optString("nutrition_note"),
+                                nutritionSource = item.optString("nutrition_source", "ai_estimate"),
+                                gramsPerPiece = item.optDouble("grams_per_piece", Double.NaN).takeIf { it.isFinite() && it in 0.1..500.0 },
+                                webLookup = item.optString("web_lookup").takeIf { it.isNotBlank() && it != "null" },
+                                webSearchEntryPointHtml = item.optString("web_search_entry_point").takeIf { it.isNotBlank() && it != "null" },
+                                webSources = buildList {
+                                    val sources = item.optJSONArray("web_sources")
+                                    if (sources != null) {
+                                        for (sourceIndex in 0 until sources.length()) {
+                                            val source = sources.optJSONObject(sourceIndex) ?: continue
+                                            val title = source.optString("title").trim()
+                                            val url = source.optString("url").trim()
+                                            if (title.isNotBlank() && url.startsWith("https://")) {
+                                                add(FoodVisionWebSource(title, url))
+                                            }
+                                        }
+                                    }
+                                },
+                                localMatches = buildList {
+                                    val matches = item.optJSONArray("local_matches")
+                                    if (matches != null) {
+                                        for (matchIndex in 0 until matches.length()) {
+                                            val match = matches.optJSONObject(matchIndex) ?: continue
+                                            val kcal = match.optDouble("calories_per_100", Double.NaN)
+                                            val protein = match.optDouble("protein_per_100", Double.NaN)
+                                            val carbs = match.optDouble("carbohydrates_per_100", Double.NaN)
+                                            val fat = match.optDouble("fat_per_100", Double.NaN)
+                                            if (listOf(kcal, protein, carbs, fat).all { it.isFinite() && it >= 0.0 }) {
+                                                add(FoodVisionCatalogMatch(
+                                                    id = match.optString("id"),
+                                                    name = match.optString("name"),
+                                                    brand = match.optString("brand").takeIf { it.isNotBlank() && it != "null" },
+                                                    barcode = null,
+                                                    sourceId = null,
+                                                    caloriesPer100 = kcal,
+                                                    proteinPer100 = protein,
+                                                    carbsPer100 = carbs,
+                                                    fatPer100 = fat,
+                                                    measurementUnit = match.optString("measurement_unit", "G"),
+                                                    category = match.optString("category"),
+                                                    dataSource = match.optString("data_source", "USER"),
+                                                    isUserCreated = match.optBoolean("is_user_created", false),
+                                                    matchConfidence = match.optDouble("match_confidence", 0.0).toFloat().coerceIn(0f, 1f),
+                                                    gramsPerPiece = match.optDouble("grams_per_piece", Double.NaN).takeIf { it.isFinite() && it in 0.1..500.0 }
+                                                ))
+                                            }
+                                        }
+                                    }
+                                },
                                 catalogMatches = buildList {
                                     val matches = item.optJSONArray("catalog_matches")
                                     if (matches != null) {
@@ -144,7 +225,8 @@ class FoodVisionRepository {
                                                         proteinPer100 = protein,
                                                         carbsPer100 = carbs,
                                                         fatPer100 = fat,
-                                                        measurementUnit = match.optString("measurement_unit", "G")
+                                                        measurementUnit = match.optString("measurement_unit", "G"),
+                                                        gramsPerPiece = match.optDouble("grams_per_piece", Double.NaN).takeIf { it.isFinite() && it in 0.1..500.0 }
                                                     ))
                                                 }
                                             }

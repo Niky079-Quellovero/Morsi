@@ -1,6 +1,12 @@
 package it.morsi.app.ui.navigation
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -156,7 +162,15 @@ fun MorsiApp(container: AppContainer) {
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when (currentDestination) {
+            AnimatedContent(
+                targetState = currentDestination,
+                transitionSpec = {
+                    (fadeIn(tween(220)) + scaleIn(initialScale = 0.985f, animationSpec = tween(220))) togetherWith
+                        fadeOut(tween(140))
+                },
+                label = "MorsiNavigation"
+            ) { destination ->
+                when (destination) {
                 AppDestination.DIARIO -> DiarioScreen(
                     state = diaryState,
                     onAnalyzePhoto = diaryViewModel::analyzeFoodPhoto,
@@ -183,6 +197,9 @@ fun MorsiApp(container: AppContainer) {
                         diaryViewModel.deleteEntry(id)
                         showMessage(context.getString(R.string.diary_entry_deleted))
                     },
+                    onUpdateEntryQuantity = { entry, quantity ->
+                        diaryViewModel.updateEntryQuantity(entry, quantity)
+                    },
                     onQuickAddFrequent = { item, meal ->
                         diaryViewModel.quickAddFrequentFood(item, meal)
                         val mealName = context.getString(meal.uiStyle().labelRes)
@@ -208,9 +225,11 @@ fun MorsiApp(container: AppContainer) {
                         showMessage(context.getString(R.string.diary_entry_saved))
                     },
                     onToggleFavorite = catalogViewModel::toggleFavorite,
+                    onSaveFoodPortion = catalogViewModel::saveFoodPortion,
+                    onDeleteFoodPortion = catalogViewModel::deleteFoodPortion,
                     onDeleteFood = catalogViewModel::deleteFood,
-                    onAddFoodToDiary = { food, meal, qty, unit ->
-                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite = false)
+                    onAddFoodToDiary = { food, meal, qty, unit, gramsPerPiece ->
+                        diaryViewModel.addFoodToMeal(food, meal, qty, unit, saveAsFavorite = false, gramsPerPieceOverride = gramsPerPiece)
                         val mealName = context.getString(meal.uiStyle().labelRes)
                         showMessage(context.getString(R.string.quick_add_added_to_meal, mealName))
                     },
@@ -270,6 +289,7 @@ fun MorsiApp(container: AppContainer) {
                     onLoginAccount = settingsStatsViewModel::loginAccount,
                     onLogoutAccount = settingsStatsViewModel::logoutAccount
                 )
+                }
             }
         }
     }

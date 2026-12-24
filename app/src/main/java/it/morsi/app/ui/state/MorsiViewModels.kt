@@ -17,6 +17,7 @@ import it.morsi.app.data.remote.ServerConnectionRepository
 import it.morsi.app.data.remote.ServerFoodCatalogRepository
 import it.morsi.app.di.AppContainer
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodPortion
 import it.morsi.app.domain.model.AccentPalette
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.FrequentFood
@@ -67,9 +68,10 @@ class DiaryViewModel(
     private val selectedDate = MutableStateFlow(LocalDate.now())
     private var remoteSearchJob: Job? = null
 
-    suspend fun analyzeFoodPhoto(bitmap: Bitmap): FoodVisionResult = foodVisionRepository.analyze(
+    suspend fun analyzeFoodPhoto(bitmap: Bitmap, localFoods: List<Food>): FoodVisionResult = foodVisionRepository.analyze(
         baseUrl = serverConnectionRepository.state.value.baseUrl,
-        bitmap = bitmap
+        bitmap = bitmap,
+        localFoods = localFoods
     )
 
     fun searchCatalogFoods(query: String) {
@@ -118,11 +120,19 @@ class DiaryViewModel(
                 .take(3)
                 .toList()
         }
+        val recentFoods = history.asSequence()
+            .filter { it.foodId != null }
+            .sortedByDescending { it.createdAt }
+            .distinctBy { it.foodId }
+            .mapNotNull { entry -> entry.foodId?.let(foodsById::get) }
+            .take(8)
+            .toList()
         DiaryUiState(
             selectedDate = values[0] as LocalDate,
             entries = values[1] as List<MealEntry>,
             catalogFoods = foods,
             frequentFoods = values[3] as List<FrequentFood>,
+            recentFoods = recentFoods,
             frequentFoodsByMeal = frequentByMeal,
             templates = values[4] as List<MealTemplate>,
             defaultSolidUnit = (values[5] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
@@ -157,15 +167,17 @@ class DiaryViewModel(
         mealType: MealType,
         quantity: Double,
         unit: MeasurementUnit,
-        saveAsFavorite: Boolean
+        saveAsFavorite: Boolean,
+        gramsPerPieceOverride: Double? = null
     ) {
         viewModelScope.launch {
-            // AI-discovered catalog matches must exist locally before the diary entry references them.
-            if (foodRepository.getFoodById(food.id) == null) {
+            // Persist catalog metadata independently from a one-off custom portion selected for this entry.
+            val savedFood = foodRepository.getFoodById(food.id)
+            if (savedFood == null || savedFood.gramsPerPiece != food.gramsPerPiece) {
                 foodRepository.saveFood(food)
             }
             diaryRepository.addFoodToMeal(
-                food = food,
+                food = if (gramsPerPieceOverride != null) food.copy(gramsPerPiece = gramsPerPieceOverride) else food,
                 mealType = mealType,
                 date = selectedDate.value,
                 quantity = quantity,
@@ -262,6 +274,7 @@ class DiaryViewModel(
                 fatPer100 = fatPer100,
                 baseUnit = baseUnit,
                 isFromSample = existingEntry?.isFromSample ?: false,
+                gramsPerPiece = existingEntry?.gramsPerPiece,
                 createdAt = existingEntry?.createdAt ?: now,
                 updatedAt = now,
                 syncStatus = SyncStatus.LOCAL_ONLY
@@ -273,6 +286,13 @@ class DiaryViewModel(
     fun deleteEntry(id: String) {
         viewModelScope.launch {
             diaryRepository.deleteEntry(id)
+        }
+    }
+
+    fun updateEntryQuantity(entry: MealEntry, quantity: Double) {
+        if (!quantity.isFinite() || quantity <= 0.0) return
+        viewModelScope.launch {
+            diaryRepository.saveEntry(entry.copy(quantity = quantity))
         }
     }
 
@@ -334,7 +354,8 @@ class CatalogViewModel(
         diaryRepository.observeAllEntries(),
         recipeRepository.observeRecipes(),
         foodRepository.observeSampleFoodCount(),
-        settingsRepository.settings
+        settingsRepository.settings,
+        foodRepository.observeFoodPortions()
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         CatalogUiState(
@@ -347,7 +368,8 @@ class CatalogViewModel(
             sampleFoodCount = values[6] as Int,
             defaultSolidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultSolidUnit,
             defaultLiquidUnit = (values[7] as it.morsi.app.domain.model.AppSettings).defaultLiquidUnit,
-            measurementSystem = (values[7] as it.morsi.app.domain.model.AppSettings).measurementSystem
+            measurementSystem = (values[7] as it.morsi.app.domain.model.AppSettings).measurementSystem,
+            foodPortions = values[8] as List<FoodPortion>
         )
     }.stateIn(
         scope = viewModelScope,
@@ -379,6 +401,14 @@ class CatalogViewModel(
 
     fun saveFood(food: Food) {
         viewModelScope.launch { foodRepository.saveFood(food) }
+    }
+
+    fun saveFoodPortion(portion: FoodPortion) {
+        viewModelScope.launch { foodRepository.saveFoodPortion(portion) }
+    }
+
+    fun deleteFoodPortion(portion: FoodPortion) {
+        viewModelScope.launch { foodRepository.deleteFoodPortion(portion.id) }
     }
 
     fun toggleFavorite(food: Food) {
@@ -464,21 +494,21 @@ class SettingsStatsViewModel(
         when (period) {
             StatisticsPeriod.DAY -> {
                 val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                val weekdays = (0L..4L).map { monday.plusDays(it) }
+                val weekdays = (0L..6L).map { monday.plusDays(it) }
                 keys = weekdays.map { it.toString() }
-                labels = listOf("Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì")
+                labels = listOf("Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom")
                 val dateFormat = DateTimeFormatter.ofPattern("d MMM", Locale.ITALIAN)
                 rangeLabel = "Settimana dal " + monday.format(dateFormat) + " al " +
                     weekdays.last().format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ITALIAN))
             }
             StatisticsPeriod.MONTH -> {
-                keys = (11 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
-                labels = (11 downTo 0).map {
+                keys = (5 downTo 0).map { YearMonth.from(today).minusMonths(it.toLong()).toString() }
+                labels = (5 downTo 0).map {
                     YearMonth.from(today).minusMonths(it.toLong())
                         .format(DateTimeFormatter.ofPattern("MMM yy", Locale.ITALIAN))
                         .trimEnd('.')
                 }
-                rangeLabel = "Ultimi 12 mesi"
+                rangeLabel = "Ultimi 6 mesi"
             }
             StatisticsPeriod.YEAR -> {
                 keys = (4 downTo 0).map { (today.year - it).toString() }
@@ -486,26 +516,63 @@ class SettingsStatsViewModel(
                 rangeLabel = "Ultimi 5 anni"
             }
         }
-        val grouped = entries.groupBy { entry ->
-            when (period) {
-                StatisticsPeriod.DAY -> entry.date.toString()
-                StatisticsPeriod.MONTH -> YearMonth.from(entry.date).toString()
-                StatisticsPeriod.YEAR -> entry.date.year.toString()
-            }
-        }
-        val buckets = keys.mapIndexed { index, key ->
-            val matching = grouped[key].orEmpty()
+        fun makeBucket(
+            key: String,
+            label: String,
+            matching: List<MealEntry>,
+            children: List<it.morsi.app.ui.statistics.StatisticsBucket> = emptyList()
+        ): it.morsi.app.ui.statistics.StatisticsBucket {
             val nutrition = matching.fold(it.morsi.app.domain.model.NutritionValues.ZERO) { acc, entry ->
                 acc + entry.nutrition
             }
-            it.morsi.app.ui.statistics.StatisticsBucket(
-                label = labels[index],
+            val foods = matching.groupBy { entry -> entry.displayName.trim().ifBlank { "Alimento senza nome" } }
+                .map { (name, foodEntries) -> FoodStatistic(name, foodEntries.sumOf { it.nutrition.calories }) }
+                .filter { it.calories > 0.0 }
+                .sortedByDescending { it.calories }
+                .take(5)
+            return it.morsi.app.ui.statistics.StatisticsBucket(
+                label = label,
                 calories = nutrition.calories,
                 proteinGrams = nutrition.proteinGrams,
                 carbsGrams = nutrition.carbsGrams,
                 fatGrams = nutrition.fatGrams,
-                recordedDays = matching.map { entry -> entry.date }.distinct().size
+                recordedDays = matching.map { entry -> entry.date }.distinct().size,
+                key = key,
+                children = children,
+                topFoods = foods
             )
+        }
+
+        val buckets = keys.mapIndexed { index, key ->
+            when (period) {
+                StatisticsPeriod.DAY -> {
+                    val date = LocalDate.parse(key)
+                    makeBucket(key, labels[index], entries.filter { it.date == date })
+                }
+                StatisticsPeriod.MONTH -> {
+                    val month = YearMonth.parse(key)
+                    val monthEntries = entries.filter { YearMonth.from(it.date) == month }
+                    val days = (1..month.lengthOfMonth()).map { day ->
+                        val date = month.atDay(day)
+                        makeBucket(date.toString(), day.toString(), monthEntries.filter { it.date == date })
+                    }
+                    makeBucket(key, labels[index], monthEntries, days)
+                }
+                StatisticsPeriod.YEAR -> {
+                    val year = key.toInt()
+                    val months = (1..12).map { monthNumber ->
+                        val month = YearMonth.of(year, monthNumber)
+                        val monthEntries = entries.filter { YearMonth.from(it.date) == month }
+                        val days = (1..month.lengthOfMonth()).map { day ->
+                            val date = month.atDay(day)
+                            makeBucket(date.toString(), day.toString(), monthEntries.filter { it.date == date })
+                        }
+                        val monthLabel = month.format(DateTimeFormatter.ofPattern("MMM", Locale.ITALIAN)).trimEnd('.')
+                        makeBucket(month.toString(), monthLabel, monthEntries, days)
+                    }
+                    makeBucket(key, labels[index], entries.filter { it.date.year == year }, months)
+                }
+            }
         }
         val selectedEntries = entries.filter { entry ->
             when (period) {
@@ -547,6 +614,7 @@ class SettingsStatsViewModel(
             serverStatus = server.statusMessage,
             serverChecking = server.isChecking,
             serverConnected = server.isConnected,
+            serverVersion = server.apiVersion,
             accountEmail = account.email,
             accountPassword = account.password,
             accountStatus = account.statusMessage,

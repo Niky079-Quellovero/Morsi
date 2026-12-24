@@ -1,5 +1,11 @@
 package it.morsi.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 
@@ -16,11 +22,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,12 +42,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +71,7 @@ import it.morsi.app.domain.model.MacroEnergyShare
 import it.morsi.app.domain.model.MealEntry
 import it.morsi.app.domain.model.MealTemplate
 import it.morsi.app.domain.model.MealType
+import it.morsi.app.domain.model.MeasurementUnit
 import it.morsi.app.domain.model.NutritionCalculator
 import it.morsi.app.domain.model.NutritionValues
 import it.morsi.app.ui.theme.MacroCarbsColor
@@ -209,6 +225,7 @@ fun DailySummaryCard(
 ) {
     val share = remember(totals) { NutritionCalculator.macroEnergyShare(totals) }
     val kcalLabel = stringResource(R.string.unit_kcal)
+    val haptic = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -526,13 +543,17 @@ fun MealSectionCard(
     entries: List<MealEntry>,
     onAddClick: (MealType) -> Unit,
     onEntryClick: (MealEntry) -> Unit,
+    onDeleteEntry: (String) -> Unit = {},
+    onUpdateEntryQuantity: (MealEntry, Double) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val style = mealType.uiStyle()
     val mealTitle = stringResource(style.labelRes)
     val hasEntries = entries.isNotEmpty()
+    var expanded by remember(mealType) { mutableStateOf(false) }
     val totalCalories = entries.sumOf { it.nutrition.calories }
     val kcalLabel = stringResource(R.string.unit_kcal)
+    val haptic = LocalHapticFeedback.current
 
     Surface(
         modifier = modifier.fillMaxWidth().animateContentSize(),
@@ -566,7 +587,14 @@ fun MealSectionCard(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            expanded = !expanded
+                        }
+                        .padding(vertical = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
@@ -612,7 +640,10 @@ fun MealSectionCard(
                             indication = null,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.diary_add_to_meal_desc, mealTitle),
-                            onClick = { onAddClick(mealType) }
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onAddClick(mealType)
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -638,30 +669,46 @@ fun MealSectionCard(
                 }
             }
 
-            if (hasEntries) {
-                HorizontalDivider(
-                    thickness = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 4.dp)
-                ) {
-                    entries.forEachIndexed { index, entry ->
-                        MealEntryRow(
-                            entry = entry,
-                            onClick = { onEntryClick(entry) }
-                        )
-                        if (index < entries.lastIndex) {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(tween(180)) + expandVertically(animationSpec = tween(240)),
+                exit = fadeOut(tween(120)) + shrinkVertically(animationSpec = tween(180))
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                    if (hasEntries) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 4.dp)
+                        ) {
+                            entries.forEachIndexed { index, entry ->
+                                MealEntryRow(
+                                    entry = entry,
+                                    onClick = { onEntryClick(entry) },
+                                    onDelete = { onDeleteEntry(entry.id) },
+                                    onQuantityChange = { updated -> onUpdateEntryQuantity(entry, updated) }
+                                )
+                                if (index < entries.lastIndex) {
+                                    HorizontalDivider(
+                                        thickness = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                                        modifier = Modifier.padding(horizontal = 16.dp)
+                                    )
+                                }
+                            }
                         }
+                    } else {
+                        Text(
+                            "Nessun alimento registrato in questo pasto.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)
+                        )
                     }
                 }
             }
@@ -673,22 +720,56 @@ fun MealSectionCard(
 private fun MealEntryRow(
     entry: MealEntry,
     onClick: () -> Unit,
+    onDelete: () -> Unit,
+    onQuantityChange: (Double) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var dragOffset by remember(entry.id) { mutableStateOf(0f) }
+    var showDeleteConfirm by remember(entry.id) { mutableStateOf(false) }
     val values = entry.nutrition
     val pShort = stringResource(R.string.macro_protein_short)
     val cShort = stringResource(R.string.macro_carbs_short)
     val gShort = stringResource(R.string.macro_fat_short)
     val qtyText = NutritionCalculator.formatQuantity(entry.quantity, entry.measurementUnit)
+    val revealWidthPx = with(LocalDensity.current) { 112.dp.toPx() }
 
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    Box(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            TextButton(
+                onClick = {
+                    dragOffset = 0f
+                    onDelete()
+                },
+                modifier = Modifier.width(112.dp)
+            ) {
+                Text("Elimina", color = MaterialTheme.colorScheme.error)
+            }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .pointerInput(entry.id) {
+                    detectHorizontalDragGestures(
+                        onHorizontalDrag = { change, amount ->
+                            change.consume()
+                            dragOffset = (dragOffset + amount).coerceIn(-revealWidthPx, 0f)
+                        },
+                        onDragEnd = {
+                            dragOffset = if (dragOffset <= -(revealWidthPx * 0.5f)) -revealWidthPx else 0f
+                        }
+                    )
+                }
+                .offset { IntOffset(dragOffset.roundToInt(), 0) }
+                .clickable(interactionSource = null, indication = null, role = Role.Button) {
+                    if (dragOffset < 0f) dragOffset = 0f else onClick()
+                }
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -718,15 +799,65 @@ private fun MealEntryRow(
             )
         }
 
-        Text(
-            text = NutritionCalculator.formatCalories(values.calories),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.SemiBold,
-                fontFeatureSettings = "tnum"
-            ),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1
-        )
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = NutritionCalculator.formatCalories(values.calories),
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val step = when (entry.measurementUnit) {
+                    MeasurementUnit.PIECE -> 0.25
+                    MeasurementUnit.G, MeasurementUnit.ML -> 10.0
+                    else -> 0.1
+                }
+                val minimum = if (entry.measurementUnit == MeasurementUnit.PIECE) 0.25 else 0.01
+                Box(
+                    modifier = Modifier.size(26.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable {
+                            if (entry.quantity <= minimum + 0.000001) {
+                                showDeleteConfirm = true
+                            } else {
+                                onQuantityChange((entry.quantity - step).coerceAtLeast(minimum))
+                            }
+                        },
+                    contentAlignment = Alignment.Center
+                ) { Text("−", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
+                Text(
+                    text = qtyText,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1
+                )
+                Box(
+                    modifier = Modifier.size(26.dp).clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .clickable { onQuantityChange(entry.quantity + step) },
+                    contentAlignment = Alignment.Center
+                ) { Text("+", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
+            }
+        }
+        }
+        if (showDeleteConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirm = false },
+                title = { Text("Eliminare questa voce?") },
+                text = { Text("La registrazione verrà rimossa dal diario.") },
+                confirmButton = {
+                    TextButton(onClick = { showDeleteConfirm = false; dragOffset = 0f; onDelete() }) {
+                        Text("Elimina", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirm = false }) { Text("Annulla") }
+                }
+            )
+        }
     }
 }
 

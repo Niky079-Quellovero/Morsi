@@ -12,7 +12,7 @@ Reaching `0.8` does not mean the app is finished. Reaching `1.0` does.
 
 ## Current release
 
-The current work is **Morsi 0.5.7-alpha.1**. Android and API versions must use the same release string. Android's integer `versionCode` increases with every installable build.
+The current work is **Morsi 0.6.2-alpha.1**. This release focuses on usability, portion handling, and reliable packaged-food enrichment. Android and API versions must use the same release string. Android's integer `versionCode` increases with every installable build.
 
 ## Branch policy
 

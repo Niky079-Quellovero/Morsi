@@ -40,14 +40,27 @@ object NutritionCalculator {
         food: Food,
         quantity: Double,
         unit: MeasurementUnit = food.measurementUnit
-    ): NutritionValues = calculateForQuantity(
-        caloriesPer100 = food.caloriesPer100,
-        proteinPer100 = food.proteinPer100,
-        carbsPer100 = food.carbohydratesPer100,
-        fatPer100 = food.fatPer100,
-        quantity = quantity,
-        unit = unit
-    )
+    ): NutritionValues {
+        if (unit == MeasurementUnit.PIECE) {
+            val grams = food.gramsPerPiece ?: return NutritionValues.ZERO
+            return calculateForQuantity(
+                caloriesPer100 = food.caloriesPer100,
+                proteinPer100 = food.proteinPer100,
+                carbsPer100 = food.carbohydratesPer100,
+                fatPer100 = food.fatPer100,
+                quantity = quantity * grams,
+                unit = MeasurementUnit.G
+            )
+        }
+        return calculateForQuantity(
+            caloriesPer100 = food.caloriesPer100,
+            proteinPer100 = food.proteinPer100,
+            carbsPer100 = food.carbohydratesPer100,
+            fatPer100 = food.fatPer100,
+            quantity = quantity,
+            unit = unit
+        )
+    }
 
     /**
      * Factual energy share derived solely from recorded grams of macronutrients
@@ -121,7 +134,7 @@ object NutritionCalculator {
         unit: MeasurementUnit,
         system: MeasurementSystem = MeasurementSystem.METRIC
     ): List<MeasurementUnit> = MeasurementUnit.entries.filter {
-        it.baseDimension == unit.baseDimension && it.system == system
+        it.baseDimension == unit.baseDimension && it.system == system && it != MeasurementUnit.PIECE
     }
 
     fun baseUnits(): List<MeasurementUnit> = listOf(MeasurementUnit.G, MeasurementUnit.ML)

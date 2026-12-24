@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -20,11 +21,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,12 +32,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import it.morsi.app.R
 import it.morsi.app.domain.model.Food
+import it.morsi.app.domain.model.FoodPortion
 import it.morsi.app.domain.model.FoodDataSource
 import it.morsi.app.domain.model.MealType
 import it.morsi.app.domain.model.MeasurementUnit
@@ -57,35 +60,44 @@ import it.morsi.app.ui.theme.MorsiFavorite
 @Composable
 fun FoodDetailSheet(
     food: Food,
+    portions: List<FoodPortion>,
     defaultSolidUnit: MeasurementUnit,
     defaultLiquidUnit: MeasurementUnit,
     measurementSystem: MeasurementSystem,
     onDismiss: () -> Unit,
     onToggleFavorite: (Food) -> Unit,
+    onSavePortion: (FoodPortion) -> Unit,
+    onDeletePortion: (FoodPortion) -> Unit,
     onEdit: (Food) -> Unit,
     onDelete: (Food) -> Unit,
-    onAddToDiary: (Food, MealType, Double, MeasurementUnit) -> Unit,
+    onAddToDiary: (Food, MealType, Double, MeasurementUnit, Double?) -> Unit,
     onSaveShortcut: (Food, Double, MeasurementUnit) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedMeal by remember { mutableStateOf(MealType.PRANZO) }
     var quantityText by remember(food.id, measurementSystem) { mutableStateOf(if (measurementSystem == MeasurementSystem.METRIC) "100" else "1") }
     var selectedUnit by remember(food.id, defaultSolidUnit, defaultLiquidUnit) { mutableStateOf(if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var selectedPortion by remember(food.id) { mutableStateOf<FoodPortion?>(null) }
+    var portionName by remember(food.id) { mutableStateOf("") }
+    var portionGrams by remember(food.id) { mutableStateOf("") }
+    val calculationFood = remember(food, selectedPortion) { food.copy(gramsPerPiece = selectedPortion?.grams ?: food.gramsPerPiece) }
 
     val errQty = stringResource(R.string.error_quantity_invalid)
     val parsedQty = NutritionCalculator.parsePositiveQuantity(quantityText)
-    val scaledNutrition = remember(food, parsedQty, selectedUnit) {
-        NutritionCalculator.calculateForFood(food, parsedQty ?: 0.0, selectedUnit)
+    val scaledNutrition = remember(calculationFood, parsedQty, selectedUnit) {
+        NutritionCalculator.calculateForFood(calculationFood, parsedQty ?: 0.0, selectedUnit)
     }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -159,6 +171,38 @@ fun FoodDetailSheet(
                 onSelect = { selectedMeal = it }
             )
 
+            if (portions.isNotEmpty()) {
+                Text("Porzioni personalizzate", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                portions.forEach { portion ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { selectedPortion = portion; selectedUnit = MeasurementUnit.PIECE },
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, if (selectedPortion?.id == portion.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                        ) { Text("${portion.name} · ${NutritionCalculator.formatGrams(portion.grams)} g", color = if (selectedPortion?.id == portion.id) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface) }
+                        TextButton(onClick = {
+                            if (selectedPortion?.id == portion.id) {
+                                selectedPortion = null
+                                selectedUnit = if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit
+                            }
+                            onDeletePortion(portion)
+                        }) { Text("Elimina", color = MaterialTheme.colorScheme.error) }
+                    }
+                }
+            }
+            Text("Aggiungi una porzione", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                MorsiTextField(value = portionName, onValueChange = { portionName = it }, label = "Nome (es. fetta)", modifier = Modifier.weight(1f))
+                MorsiTextField(value = portionGrams, onValueChange = { portionGrams = it }, label = "Grammi", suffix = "g", keyboardType = KeyboardType.Decimal, modifier = Modifier.weight(0.8f))
+            }
+            OutlinedButton(onClick = {
+                val grams = NutritionCalculator.parsePositiveQuantity(portionGrams)
+                if (portionName.isNotBlank() && grams != null && grams <= 100000.0) {
+                    onSavePortion(FoodPortion(id = "", foodId = food.id, name = portionName.trim(), grams = grams))
+                    portionName = ""; portionGrams = ""; errorMessage = null
+                } else errorMessage = "Inserisci un nome e un peso valido (in grammi)."
+            }, modifier = Modifier.fillMaxWidth()) { Text("Salva porzione") }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -175,9 +219,10 @@ fun FoodDetailSheet(
                     modifier = Modifier.weight(1f)
                 )
                 UnitChipSelector(
-                    units = NutritionCalculator.compatibleUnits(food.measurementUnit, measurementSystem),
+                    units = NutritionCalculator.compatibleUnits(food.measurementUnit, measurementSystem) +
+                        if (food.gramsPerPiece != null || selectedPortion != null) listOf(MeasurementUnit.PIECE) else emptyList(),
                     selectedUnit = selectedUnit,
-                    onSelect = { selectedUnit = it }
+                    onSelect = { selectedUnit = it; if (it != MeasurementUnit.PIECE) selectedPortion = null }
                 )
             }
 
@@ -200,7 +245,7 @@ fun FoodDetailSheet(
                         errorMessage = errQty
                         return@Button
                     }
-                    onAddToDiary(food, selectedMeal, qty, selectedUnit)
+                    onAddToDiary(food, selectedMeal, qty, selectedUnit, selectedPortion?.grams)
                 },
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
@@ -214,7 +259,7 @@ fun FoodDetailSheet(
                 )
             }
 
-            OutlinedButton(
+            if (selectedPortion == null) OutlinedButton(
                 onClick = {
                     val qty = NutritionCalculator.parsePositiveQuantity(quantityText)
                     if (qty == null) {
@@ -278,6 +323,7 @@ fun FoodDetailSheet(
             }
         }
     }
+    }
 
     if (showDeleteConfirm) {
         AlertDialog(
@@ -310,7 +356,6 @@ fun FoodEditorSheet(
     onDismiss: () -> Unit,
     onSave: (Food) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isEditing = existingFood != null
 
     var name by remember(existingFood) { mutableStateOf(existingFood?.name ?: "") }
@@ -332,17 +377,23 @@ fun FoodEditorSheet(
     var fatText by remember(existingFood) {
         mutableStateOf(existingFood?.let { NutritionCalculator.formatEditableNumber(it.fatPer100) } ?: "0")
     }
+    var gramsPerPieceText by remember(existingFood) {
+        mutableStateOf(existingFood?.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty())
+    }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val errName = stringResource(R.string.error_name_required)
     val errNum = stringResource(R.string.error_number_invalid)
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -468,6 +519,17 @@ fun FoodEditorSheet(
                 )
             }
 
+            MorsiTextField(
+                value = gramsPerPieceText,
+                onValueChange = {
+                    gramsPerPieceText = it
+                    errorMessage = null
+                },
+                label = "Peso per pezzo (opzionale)",
+                suffix = "g",
+                keyboardType = KeyboardType.Decimal
+            )
+
             if (errorMessage != null) {
                 Text(text = errorMessage!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             }
@@ -485,6 +547,12 @@ fun FoodEditorSheet(
                     val f = NutritionCalculator.parseNonNegativeDecimal(fatText)
                     if (kcal == null || p == null || c == null || f == null) {
                         errorMessage = errNum
+                        return@Button
+                    }
+                    val gramsPerPiece = if (gramsPerPieceText.isBlank()) null
+                        else NutritionCalculator.parsePositiveQuantity(gramsPerPieceText)?.takeIf { it <= 100000.0 }
+                    if (gramsPerPieceText.isNotBlank() && gramsPerPiece == null) {
+                        errorMessage = "Inserisci un peso per pezzo valido in grammi."
                         return@Button
                     }
                     val now = System.currentTimeMillis()
@@ -509,7 +577,8 @@ fun FoodEditorSheet(
                             isUserCreated = true,
                             isFavorite = existingFood?.isFavorite ?: false,
                             createdAt = existingFood?.createdAt ?: now,
-                            updatedAt = now
+                            updatedAt = now,
+                            gramsPerPiece = gramsPerPiece
                         )
                     )
                 },
@@ -525,5 +594,6 @@ fun FoodEditorSheet(
                 )
             }
         }
+    }
     }
 }

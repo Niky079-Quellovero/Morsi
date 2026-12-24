@@ -1,10 +1,10 @@
-# Morsi 0.5.7-alpha.1 (Alfa)
+# Morsi 0.5.8-alpha.1 (Alfa)
 
 Morsi 0.5 adds Open Food Facts-backed catalog search with Italian-language preference, composite-dish photo recognition, and a user-selectable accent palette. The Android diary remains offline-first: Room is still the source of truth for diary entries until the sync API is implemented.
 
 ## Included
 
-- Android app version `0.5.7-alpha.1` (versionCode `10`).
+- Android app version `0.5.8-alpha.1` (versionCode `11`).
 - Server URL and API/PostgreSQL readiness check in Settings.
 - Account registration and login with Argon2id password hashing and one-hour JWT access tokens.
 - Android access-token storage using AndroidX EncryptedSharedPreferences.
@@ -35,8 +35,9 @@ Add the generated value as:
 ```dotenv
 MORSI_JWT_SECRET=paste-the-generated-random-value-here
 GEMINI_API_KEY=paste-your-Google-AI-Studio-key-here
-GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_MODEL=gemini-3.5-flash
 GEMINI_FALLBACK_MODEL=gemini-3.8-flash
+GEMINI_SEARCH_MODEL=gemini-3.8-flash
 ```
 
 Never commit `.env`, the generated secret, or database credentials.
@@ -58,14 +59,14 @@ The public catalog endpoint searches Open Food Facts in real time. It does not b
 
 Open Food Facts is distributed under the Open Database License (ODbL). Morsi attributes the source and does not redistribute a bulk copy of the database. See [Open Food Facts](https://world.openfoodfacts.org/) for database and attribution details.
 
-## Configure food photo AI (0.5.7)
+## Configure food photo AI (0.5.8)
 
-The API retries transient 429/503 and connection errors once, then tries a configured fallback model. The default fallback is `gemini-3.8-flash`. Check the safe diagnostics endpoint `GET /api/v1/vision/status` to verify that a key is configured and which model IDs are active; it never exposes credentials. Packaged-food suggestions are enriched with matching Open Food Facts records when available. A match is a catalog candidate, not an automatic confirmation.
+The API retries transient 429/503 and connection errors once, then tries a configured fallback model. The default fallback and dedicated Google Search grounding model are `gemini-3.8-flash`. The primary visual/nutrition model remains `gemini-3.5-flash`. Check the safe diagnostics endpoint `GET /api/v1/vision/status` to verify the configured model IDs; it never exposes credentials. Packaged-food suggestions are enriched with matching Open Food Facts records when available. A match is a catalog candidate, not an automatic confirmation.
 
 
 
 1. Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
-2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash-lite`; override with `GEMINI_MODEL` if needed.
+2. Add the key to the existing server `.env` as `GEMINI_API_KEY=...`; keep it private and never commit it. The default model is `gemini-3.5-flash`; override with `GEMINI_MODEL` if needed.
 3. Rebuild only the API service with `docker compose up -d --build api`.
 
 The endpoint `POST /api/v1/vision/analyze` accepts JPEG/PNG/WebP images up to 6 MB and does not require a Morsi bearer token. It does not persist images. The Android app still needs a configured HTTPS server, but signing into a Morsi account is not required for photo analysis.

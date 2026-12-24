@@ -53,7 +53,9 @@ data class FoodEntity(
     @ColumnInfo(name = "sync_status")
     val syncStatus: SyncStatus,
     @ColumnInfo(name = "is_deleted")
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    @ColumnInfo(name = "grams_per_piece")
+    val gramsPerPiece: Double? = null
 )
 
 /**
@@ -118,7 +120,9 @@ data class MealEntryEntity(
     @ColumnInfo(name = "sync_status")
     val syncStatus: SyncStatus,
     @ColumnInfo(name = "is_deleted")
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    @ColumnInfo(name = "grams_per_piece")
+    val gramsPerPiece: Double? = null
 )
 
 @Entity(
@@ -224,4 +228,18 @@ data class MealTemplateIngredientEntity(
     val quantity: Double,
     @ColumnInfo(name = "measurement_unit")
     val measurementUnit: MeasurementUnit
+)
+
+
+@Entity(
+    tableName = "food_portions",
+    foreignKeys = [ForeignKey(entity = FoodEntity::class, parentColumns = ["id"], childColumns = ["food_id"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(value = ["food_id"])]
+)
+data class FoodPortionEntity(
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "food_id") val foodId: String,
+    val name: String,
+    val grams: Double,
+    @ColumnInfo(name = "created_at") val createdAt: Long
 )

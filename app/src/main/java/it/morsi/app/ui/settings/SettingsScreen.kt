@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
+import it.morsi.app.BuildConfig
 import it.morsi.app.R
 import it.morsi.app.domain.model.AppSettings
 import it.morsi.app.domain.model.AccentPalette
@@ -46,6 +47,7 @@ data class SettingsUiState(
     val serverStatus: String = "Server non configurato",
     val serverChecking: Boolean = false,
     val serverConnected: Boolean = false,
+    val serverVersion: String = "Non verificata",
     val accountEmail: String = "",
     val accountPassword: String = "",
     val accountStatus: String = "Accedi o crea un account Morsi.",
@@ -212,6 +214,18 @@ fun ImpostazioniScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                    Text(
+                        "Versione API server: ${state.serverVersion}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (state.serverVersion != "Non verificata" && state.serverVersion != BuildConfig.VERSION_NAME) {
+                        Text(
+                            "Versioni non allineate: app ${BuildConfig.VERSION_NAME} · server ${state.serverVersion}. Il backend deve essere aggiornato.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     Text(stringResource(R.string.settings_server_local_note), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f))
                 }
             }
@@ -280,7 +294,7 @@ fun ImpostazioniScreen(
                 SettingsSectionCard(title = stringResource(R.string.settings_section_info)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(stringResource(R.string.settings_app_info_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
-                        Text(stringResource(R.string.app_version_label), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.app_version_label, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                     Text(stringResource(R.string.settings_app_info_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

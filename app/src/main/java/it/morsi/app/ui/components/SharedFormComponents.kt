@@ -94,7 +94,7 @@ fun MealTypeSelectorRow(
                     width = 1.dp,
                     color = if (selected) style.accent else MaterialTheme.colorScheme.outline
                 ),
-                modifier = Modifier.clickable(role = Role.RadioButton) { onSelect(meal) }
+                modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.RadioButton) { onSelect(meal) }
             ) {
                 Text(
                     text = stringResource(style.labelRes),
@@ -127,7 +127,7 @@ fun UnitChipSelector(
                     width = 1.dp,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                 ),
-                modifier = Modifier.clickable(role = Role.RadioButton) { onSelect(unit) }
+                modifier = Modifier.clickable(interactionSource = null, indication = null, role = Role.RadioButton) { onSelect(unit) }
             ) {
                 Text(
                     text = unit.symbol,
@@ -239,7 +239,7 @@ fun SegmentedToggleRow(
                 Surface(
                     modifier = Modifier
                         .weight(1f)
-                        .clickable(role = Role.Tab) { onSelect(index) },
+                        .clickable(interactionSource = null, indication = null, role = Role.Tab) { onSelect(index) },
                     shape = RoundedCornerShape(10.dp),
                     color = if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
                     border = if (selected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)) else null

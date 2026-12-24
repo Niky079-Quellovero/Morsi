@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 from fastapi import HTTPException
 
 _SEARCH_URL = "https://search.openfoodfacts.org/search"
-_USER_AGENT = "Morsi/0.5.7 (https://github.com/Niky079-Quellovero/Morsi)"
+_USER_AGENT = "Morsi/0.5.8 (https://github.com/Niky079-Quellovero/Morsi)"
 _CACHE_TTL_SECONDS = 600
 _CACHE: dict[str, tuple[float, list[dict[str, object]]]] = {}
 _CACHE_LOCK = threading.Lock()

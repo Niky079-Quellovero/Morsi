@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -26,6 +28,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,10 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import it.morsi.app.ui.theme.MacroCarbsColor
 import it.morsi.app.ui.theme.MacroFatColor
 import it.morsi.app.ui.theme.MacroProteinColor
 import kotlin.math.roundToInt
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 enum class StatisticsPeriod { DAY, MONTH, YEAR }
 
@@ -57,7 +65,10 @@ data class StatisticsBucket(
     val proteinGrams: Double,
     val carbsGrams: Double,
     val fatGrams: Double,
-    val recordedDays: Int
+    val recordedDays: Int,
+    val key: String = label,
+    val children: List<StatisticsBucket> = emptyList(),
+    val topFoods: List<FoodStatistic> = emptyList()
 )
 
 data class FoodStatistic(val name: String, val calories: Double)
@@ -84,6 +95,13 @@ fun StatisticheScreen(
     modifier: Modifier = Modifier
 ) {
     var expandedWidget by rememberSaveable { mutableStateOf<String?>(null) }
+    var focusedBucketPath by rememberSaveable { mutableStateOf(emptyList<String>()) }
+    var focusedBucket: StatisticsBucket? = null
+    var childBuckets = state.buckets
+    focusedBucketPath.forEach { key ->
+        focusedBucket = childBuckets.firstOrNull { it.key == key }
+        childBuckets = focusedBucket?.children.orEmpty()
+    }
     val maxCalories = (state.buckets.maxOfOrNull { it.calories } ?: 0.0).coerceAtLeast(1.0)
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -98,7 +116,7 @@ fun StatisticheScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatisticsPeriod.entries.forEach { period ->
                     Button(
-                        onClick = { onSelectPeriod(period); expandedWidget = null },
+                        onClick = { onSelectPeriod(period); expandedWidget = null; focusedBucketPath = emptyList() },
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
@@ -109,59 +127,76 @@ fun StatisticheScreen(
                     ) {
                         Text(when (period) {
                             StatisticsPeriod.DAY -> "Settimana"
-                            StatisticsPeriod.MONTH -> "12 mesi"
+                            StatisticsPeriod.MONTH -> "6 mesi"
                             StatisticsPeriod.YEAR -> "5 anni"
                         })
                     }
                 }
             }
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Energia registrata", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(
-                        "${state.totalCalories.roundToInt()} kcal",
-                        style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        state.periodRangeLabel.ifBlank { "${state.buckets.sumOf { it.recordedDays }} giorni con dati nel periodo" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (state.totalCalories <= 0.0) {
-                        Text("Quando registrerai i pasti, qui vedrai l'andamento delle calorie.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().height(166.dp),
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        state.buckets.forEach { bucket ->
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom) {
-                                if (bucket.calories > 0) Text(bucket.calories.roundToInt().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                                Box(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .height((if (bucket.calories > 0) (bucket.calories / maxCalories * 105.0).coerceAtLeast(4.0) else 2.0).dp)
-                                        .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
-                                        .background(if (bucket.calories > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                                )
-                                Text(
-                                    bucket.label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 11.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 2,
-                                    softWrap = true,
-                                    textAlign = TextAlign.Center
-                                )
+            if (focusedBucketPath.isEmpty()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Energia registrata", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            "${state.totalCalories.roundToInt()} kcal",
+                            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            state.periodRangeLabel.ifBlank { "${state.buckets.sumOf { it.recordedDays }} giorni con dati nel periodo" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (state.totalCalories <= 0.0) {
+                            Text("Quando registrerai i pasti, qui vedrai l'andamento delle calorie.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(166.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            state.buckets.forEach { bucket ->
+                                Column(
+                                    Modifier.width(38.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .clickable(interactionSource = null, indication = null) { focusedBucketPath = listOf(bucket.key) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Bottom
+                                ) {
+                                    if (bucket.calories > 0) Text(bucket.calories.roundToInt().toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .height((if (bucket.calories > 0) (bucket.calories / maxCalories * 105.0).coerceAtLeast(4.0) else 2.0).dp)
+                                            .clip(RoundedCornerShape(topStart = 7.dp, topEnd = 7.dp))
+                                            .background(if (bucket.calories > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                                    )
+                                    Text(
+                                        bucket.label,
+                                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2,
+                                        softWrap = true,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
+                        Text("Scorri orizzontalmente se necessario; tocca una colonna per aprire il dettaglio.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+            } else {
+                focusedBucket?.let { bucket ->
+                    StatisticsDrilldownCard(
+                        bucket = bucket,
+                        onBack = { focusedBucketPath = focusedBucketPath.dropLast(1) },
+                        onOpen = { child -> focusedBucketPath = focusedBucketPath + child.key }
+                    )
                 }
             }
 
@@ -173,7 +208,14 @@ fun StatisticheScreen(
                     selected = expandedWidget == "macros",
                     onClick = { expandedWidget = if (expandedWidget == "macros") null else "macros" }
                 ) {
-                    MacroDonut(state.totalProtein, state.totalCarbs, state.totalFat, Modifier.size(82.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MacroDonut(state.totalProtein, state.totalCarbs, state.totalFat, Modifier.size(62.dp), compact = true)
+                        Column {
+                            val macroEnergy = (state.totalProtein * 4 + state.totalCarbs * 4 + state.totalFat * 9).roundToInt()
+                            Text("$macroEnergy kcal", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                            Text("Energia dei macro", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
                 }
                 StatisticsWidgetTile(
                     modifier = Modifier.weight(1f),
@@ -250,8 +292,16 @@ private fun StatisticsWidgetTile(
     onClick: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     Surface(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clip(RoundedCornerShape(20.dp)).clickable(
+            interactionSource = null,
+            indication = null,
+            onClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onClick()
+            }
+        ),
         shape = RoundedCornerShape(20.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
@@ -268,7 +318,7 @@ private fun StatisticsWidgetTile(
 @Composable
 private fun StatisticsDetailCard(title: String, content: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surface,
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -280,8 +330,98 @@ private fun StatisticsDetailCard(title: String, content: @Composable () -> Unit)
     }
 }
 
+
+
 @Composable
-private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Modifier = Modifier) {
+private fun StatisticsDrilldownCard(
+    bucket: StatisticsBucket,
+    onBack: () -> Unit,
+    onOpen: (StatisticsBucket) -> Unit
+) {
+    val maxCalories = (bucket.children.maxOfOrNull { it.calories } ?: 0.0).coerceAtLeast(1.0)
+    val detailTitle = runCatching {
+        LocalDate.parse(bucket.key)
+            .format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ITALIAN))
+            .replaceFirstChar { it.uppercase(Locale.ITALIAN) }
+    }.getOrDefault(bucket.label)
+    Surface(
+        modifier = Modifier.fillMaxWidth().animateContentSize(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Dettaglio", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(detailTitle, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+                TextButton(onClick = onBack) { Text("Indietro") }
+            }
+            Text(
+                "${bucket.calories.roundToInt()} kcal",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                MacroLegend("Proteine", bucket.proteinGrams, MacroProteinColor)
+                MacroLegend("Carboidrati", bucket.carbsGrams, MacroCarbsColor)
+                MacroLegend("Grassi", bucket.fatGrams, MacroFatColor)
+            }
+            if (bucket.children.isNotEmpty()) {
+                Text(
+                    if (bucket.children.firstOrNull()?.label?.toIntOrNull() != null) "Andamento giornaliero" else "Andamento mensile",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).height(154.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    bucket.children.forEach { child ->
+                        Column(
+                            Modifier.width(32.dp)
+                                .clip(RoundedCornerShape(7.dp))
+                                .clickable(interactionSource = null, indication = null) { onOpen(child) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom
+                        ) {
+                            if (child.calories > 0.0) {
+                                Text(child.calories.roundToInt().toString(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            }
+                            Box(
+                                Modifier.fillMaxWidth()
+                                    .height((if (child.calories > 0.0) (child.calories / maxCalories * 92.0).coerceAtLeast(3.0) else 2.0).dp)
+                                    .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                    .background(if (child.calories > 0.0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
+                            )
+                            Text(child.label, style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
+                }
+                Text("Tocca una colonna per approfondire.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (bucket.topFoods.isNotEmpty()) {
+                Text("Alimenti registrati", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                bucket.topFoods.forEach { food ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(food.name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text("${food.calories.roundToInt()} kcal", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            } else {
+                Text("Nessuna registrazione in questo intervallo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Modifier = Modifier, compact: Boolean = false) {
     val proteinEnergy = protein * 4.0
     val carbsEnergy = carbs * 4.0
     val fatEnergy = fat * 9.0
@@ -291,7 +431,7 @@ private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Mo
     val emptyColor = MaterialTheme.colorScheme.surfaceVariant
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 22.dp.toPx()
+            val stroke = (if (compact) 12.dp else 22.dp).toPx()
             var start = -90f
             if (total <= 0.0) {
                 drawArc(emptyColor, -90f, 360f, false, style = Stroke(stroke))
@@ -305,9 +445,27 @@ private fun MacroDonut(protein: Double, carbs: Double, fat: Double, modifier: Mo
                 }
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("${total.roundToInt()}", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-            Text("kcal macro", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (!compact) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    "${total.roundToInt()}",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Clip
+                )
+                Text(
+                    "kcal",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
         }
     }
 }

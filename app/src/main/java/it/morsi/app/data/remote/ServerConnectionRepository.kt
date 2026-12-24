@@ -13,7 +13,8 @@ data class ServerConnectionState(
     val baseUrl: String = "",
     val statusMessage: String = "Server non configurato",
     val isChecking: Boolean = false,
-    val isConnected: Boolean = false
+    val isConnected: Boolean = false,
+    val apiVersion: String = "Non verificata"
 )
 
 class ServerConnectionRepository(context: Context) {
@@ -32,7 +33,8 @@ class ServerConnectionRepository(context: Context) {
         preferences.edit().putString(KEY_BASE_URL, normalized).apply()
         _state.value = ServerConnectionState(
             baseUrl = normalized,
-            statusMessage = if (normalized.isBlank()) "Server non configurato" else "Indirizzo salvato. Verifica la connessione."
+            statusMessage = if (normalized.isBlank()) "Server non configurato" else "Indirizzo salvato. Verifica la connessione.",
+            apiVersion = "Non verificata"
         )
     }
 
@@ -57,7 +59,8 @@ class ServerConnectionRepository(context: Context) {
         _state.value = _state.value.copy(
             statusMessage = "Verifica API e database in corso…",
             isChecking = true,
-            isConnected = false
+            isConnected = false,
+            apiVersion = "Non verificata"
         )
 
         try {
@@ -87,10 +90,11 @@ class ServerConnectionRepository(context: Context) {
                 statusMessage = if (databaseReady) {
                     "Server Morsi API $apiVersion e database PostgreSQL raggiungibili."
                 } else {
-                    "API raggiungibile, ma database non pronto (HTTP $readyCode)."
+                    "API Morsi $apiVersion raggiungibile, ma database non pronto (HTTP $readyCode)."
                 },
                 isChecking = false,
-                isConnected = databaseReady
+                isConnected = databaseReady,
+                apiVersion = apiVersion
             )
         } catch (_: Exception) {
             _state.value = _state.value.copy(

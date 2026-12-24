@@ -31,7 +31,8 @@ fun FoodEntity.toDomain(): Food = Food(
     isFavorite = isFavorite,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    syncStatus = syncStatus
+    syncStatus = syncStatus,
+    gramsPerPiece = gramsPerPiece
 )
 
 fun Food.toEntity(isDeleted: Boolean = false): FoodEntity = FoodEntity(
@@ -52,7 +53,8 @@ fun Food.toEntity(isDeleted: Boolean = false): FoodEntity = FoodEntity(
     createdAt = createdAt,
     updatedAt = updatedAt,
     syncStatus = syncStatus,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    gramsPerPiece = gramsPerPiece
 )
 
 fun MealEntryEntity.toDomain(): MealEntry = MealEntry(
@@ -72,7 +74,8 @@ fun MealEntryEntity.toDomain(): MealEntry = MealEntry(
     isFromSample = isFromSample,
     createdAt = createdAt,
     updatedAt = updatedAt,
-    syncStatus = syncStatus
+    syncStatus = syncStatus,
+    gramsPerPiece = gramsPerPiece
 )
 
 fun MealEntry.toEntity(isDeleted: Boolean = false): MealEntryEntity = MealEntryEntity(
@@ -93,7 +96,8 @@ fun MealEntry.toEntity(isDeleted: Boolean = false): MealEntryEntity = MealEntryE
     createdAt = createdAt,
     updatedAt = updatedAt,
     syncStatus = syncStatus,
-    isDeleted = isDeleted
+    isDeleted = isDeleted,
+    gramsPerPiece = gramsPerPiece
 )
 
 fun RecipeIngredientWithFood.toDomain(): RecipeIngredient = RecipeIngredient(
