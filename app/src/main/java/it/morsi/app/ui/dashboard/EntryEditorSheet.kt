@@ -1015,6 +1015,7 @@ fun EntryEditorSheet(
                 )
             }
 
+            if (isEditing) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1094,6 +1095,7 @@ fun EntryEditorSheet(
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                 }
+            }
             }
 
             if (!isEditing) {
