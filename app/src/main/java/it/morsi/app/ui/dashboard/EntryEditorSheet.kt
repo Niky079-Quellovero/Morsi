@@ -137,7 +137,7 @@ fun EntryEditorSheet(
     var catalogSearch by remember { mutableStateOf("") }
     var selectedFood by remember { mutableStateOf<Food?>(null) }
     var selectedCatalogFoods by remember { mutableStateOf<Map<String, AiFoodDraft>>(emptyMap()) }
-    var catalogWizardStep by remember(existingEntry) { mutableIntStateOf(0) }
+    var catalogWizardStep by remember(existingEntry) { mutableIntStateOf(if (existingEntry == null) -1 else 0) }
 
     // Manual / edit fields
     var name by remember(existingEntry) { mutableStateOf(existingEntry?.displayName ?: "") }
@@ -656,28 +656,19 @@ fun EntryEditorSheet(
             )
 
             if (modeIndex == 0 && !isEditing) {
-                if (catalogWizardStep == 0) {
-                MorsiTextField(
-                    value = catalogSearch,
-                    onValueChange = { catalogSearch = it; onSearchCatalog(it) },
-                    label = stringResource(R.string.foods_search_hint)
-                )
-
-                if (catalogSearch.isBlank() && recentFoods.isNotEmpty()) {
-                    Text("Recenti", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        recentFoods.take(6).forEach { recent ->
+                if (catalogWizardStep == -1) {
+                    Text("Aggiungi al pasto", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Puoi partire dagli alimenti che usi più spesso oppure cercare nel catalogo.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (recentFoods.isNotEmpty()) {
+                        Text("Alimenti recenti", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        recentFoods.take(8).forEach { recent ->
                             Row(
                                 modifier = Modifier.fillMaxWidth().clickable {
-                                    selectedCatalogFoods = if (recent.id in selectedCatalogFoods) {
-                                        selectedCatalogFoods - recent.id
-                                    } else {
-                                        selectedCatalogFoods + (recent.id to AiFoodDraft(
-                                            recent, "100",
-                                            if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
-                                            recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                                        ))
-                                    }
+                                    selectedCatalogFoods = if (recent.id in selectedCatalogFoods) selectedCatalogFoods - recent.id else selectedCatalogFoods + (recent.id to AiFoodDraft(
+                                        recent, "100",
+                                        if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
+                                        recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
+                                    ))
                                 }.padding(vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -694,8 +685,21 @@ fun EntryEditorSheet(
                                 Text(recent.name, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
+                    } else {
+                        Text("Non hai ancora alimenti recenti: puoi iniziare direttamente dal catalogo.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Button(
+                        onClick = { catalogWizardStep = 0 },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text(if (selectedCatalogFoods.isEmpty()) "Cerca nel catalogo" else "Continua con gli alimenti selezionati") }
                 }
+                if (catalogWizardStep == 0) {
+                MorsiTextField(
+                    value = catalogSearch,
+                    onValueChange = { catalogSearch = it; onSearchCatalog(it) },
+                    label = stringResource(R.string.foods_search_hint)
+                )
 
                 if (filteredFoods.isEmpty()) {
                     Text(
