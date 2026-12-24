@@ -816,7 +816,13 @@ private fun MealEntryRow(
                 Box(
                     modifier = Modifier.size(26.dp).clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .clickable { onQuantityChange((entry.quantity - step).coerceAtLeast(minimum)) },
+                        .clickable {
+                            if (entry.quantity <= minimum + 0.000001) {
+                                showDeleteConfirm = true
+                            } else {
+                                onQuantityChange((entry.quantity - step).coerceAtLeast(minimum))
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) { Text("−", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall) }
                 Text(
