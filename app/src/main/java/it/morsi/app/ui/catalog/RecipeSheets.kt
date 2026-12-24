@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -27,12 +28,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -41,6 +40,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -77,7 +78,6 @@ fun RecipeDetailSheet(
     onAddToDiary: (Recipe, MealType, Double) -> Unit,
     onSaveShortcut: (Recipe) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedMeal by remember { mutableStateOf(MealType.PRANZO) }
     val defaultPortion = remember(recipe.id) {
         recipe.totalWeightGrams?.let { NutritionCalculator.formatEditableNumber(it) } ?: "100"
@@ -90,13 +90,11 @@ fun RecipeDetailSheet(
     val per100 = recipe.nutritionPer100g
     val totalWeight = recipe.totalWeightGrams
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        sheetGesturesEnabled = false
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -276,6 +274,7 @@ fun RecipeDetailSheet(
             }
         }
     }
+    }
 
     if (showDeleteConfirm) {
         AlertDialog(
@@ -313,7 +312,6 @@ fun RecipeEditorSheet(
     onDismiss: () -> Unit,
     onSave: (existingId: String?, name: String, description: String?, ingredients: List<IngredientInput>) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var name by remember(existingRecipe, initialName) { mutableStateOf(existingRecipe?.name ?: initialName.orEmpty()) }
     var description by remember(existingRecipe) { mutableStateOf(existingRecipe?.description ?: "") }
     val foodsById = remember(availableFoods) { availableFoods.associateBy { it.id } }
@@ -372,13 +370,11 @@ fun RecipeEditorSheet(
         )
     } else null
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        sheetGesturesEnabled = false
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -660,6 +656,7 @@ fun RecipeEditorSheet(
             }
         }
     }
+    }
 
 }
 
@@ -669,15 +666,11 @@ fun RecipeIngredientsSheet(
     recipe: Recipe,
     onDismiss: () -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        sheetGesturesEnabled = false
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.surface) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -725,6 +718,7 @@ fun RecipeIngredientsSheet(
                 }
             }
         }
+    }
     }
 }
 
