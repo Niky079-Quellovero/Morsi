@@ -1136,7 +1136,7 @@ fun EntryEditorSheet(
                     Button(
                         onClick = {
                             if (wizardStep == 0) {
-                                if (modeIndex == 0 && selectedCatalogFoods.isEmpty() && selectedAiFoods.isEmpty() && selectedFood == null && photoSuggestions.isEmpty()) {
+                                if (modeIndex == 0 && selectedCatalogFoods.isEmpty() && selectedAiFoods.isEmpty() && selectedFood == null) {
                                     errorMessage = "Seleziona un alimento dal catalogo oppure usa la foto."
                                 } else {
                                     wizardStep = 1
