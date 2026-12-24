@@ -252,7 +252,7 @@ fun EntryEditorSheet(
             confirmButton = {
                 TextButton(onClick = {
                     val name = selectedRecipeName.trim()
-                    val selectedDrafts = if (selectedCatalogFoods.isNotEmpty()) selectedCatalogFoods.values else selectedAiFoods.values
+                    val selectedDrafts = selectedCatalogFoods.values + selectedAiFoods.values
                     val ingredients = selectedDrafts.mapNotNull { draft ->
                         val quantity = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
                         val unit = if (draft.unit == MeasurementUnit.PIECE) MeasurementUnit.G else draft.unit
