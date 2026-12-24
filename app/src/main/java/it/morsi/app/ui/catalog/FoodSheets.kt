@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -20,11 +21,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,7 +72,6 @@ fun FoodDetailSheet(
     onAddToDiary: (Food, MealType, Double, MeasurementUnit, Double?) -> Unit,
     onSaveShortcut: (Food, Double, MeasurementUnit) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var selectedMeal by remember { mutableStateOf(MealType.PRANZO) }
     var quantityText by remember(food.id, measurementSystem) { mutableStateOf(if (measurementSystem == MeasurementSystem.METRIC) "100" else "1") }
     var selectedUnit by remember(food.id, defaultSolidUnit, defaultLiquidUnit) { mutableStateOf(if (food.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit) }
@@ -88,13 +88,15 @@ fun FoodDetailSheet(
         NutritionCalculator.calculateForFood(calculationFood, parsedQty ?: 0.0, selectedUnit)
     }
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        sheetGesturesEnabled = false
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -320,6 +322,7 @@ fun FoodDetailSheet(
             }
         }
     }
+    }
 
     if (showDeleteConfirm) {
         AlertDialog(
@@ -352,7 +355,6 @@ fun FoodEditorSheet(
     onDismiss: () -> Unit,
     onSave: (Food) -> Unit
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isEditing = existingFood != null
 
     var name by remember(existingFood) { mutableStateOf(existingFood?.name ?: "") }
@@ -382,13 +384,15 @@ fun FoodEditorSheet(
     val errName = stringResource(R.string.error_name_required)
     val errNum = stringResource(R.string.error_number_invalid)
 
-    ModalBottomSheet(
+    Dialog(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        sheetGesturesEnabled = false
+        properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -589,5 +593,6 @@ fun FoodEditorSheet(
                 )
             }
         }
+    }
     }
 }
