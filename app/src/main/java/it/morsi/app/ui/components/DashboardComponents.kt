@@ -758,7 +758,7 @@ private fun MealEntryRow(
                             dragOffset = (dragOffset + amount).coerceIn(-revealWidthPx, 0f)
                         },
                         onDragEnd = {
-                            dragOffset = if (dragOffset <= -56f) -revealWidthPx else 0f
+                            dragOffset = if (dragOffset <= -(revealWidthPx * 0.5f)) -revealWidthPx else 0f
                         }
                     )
                 }
