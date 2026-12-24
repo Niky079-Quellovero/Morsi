@@ -695,6 +695,7 @@ fun EntryEditorSheet(
                     ) { Text(if (selectedCatalogFoods.isEmpty()) "Cerca nel catalogo" else "Continua con gli alimenti selezionati") }
                 }
                 if (catalogWizardStep == 0) {
+                TextButton(onClick = { catalogWizardStep = -1 }) { Text("← Indietro") }
                 MorsiTextField(
                     value = catalogSearch,
                     onValueChange = { catalogSearch = it; onSearchCatalog(it) },
