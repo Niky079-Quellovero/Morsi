@@ -125,7 +125,6 @@ fun EntryEditorSheet(
 ) {
     var aiRecipeSuggestion by remember { mutableStateOf<FoodVisionSuggestion?>(null) }
     val isEditing = existingEntry != null
-    var wizardStep by remember(existingEntry) { mutableIntStateOf(0) }
 
     var modeIndex by remember(existingEntry) {
         mutableIntStateOf(if (isEditing || catalogFoods.isEmpty()) 1 else 0)
@@ -253,7 +252,7 @@ fun EntryEditorSheet(
             confirmButton = {
                 TextButton(onClick = {
                     val name = selectedRecipeName.trim()
-                    val selectedDrafts = selectedCatalogFoods.values + selectedAiFoods.values
+                    val selectedDrafts = if (selectedCatalogFoods.isNotEmpty()) selectedCatalogFoods.values else selectedAiFoods.values
                     val ingredients = selectedDrafts.mapNotNull { draft ->
                         val quantity = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: return@mapNotNull null
                         val unit = if (draft.unit == MeasurementUnit.PIECE) MeasurementUnit.G else draft.unit
@@ -365,38 +364,6 @@ fun EntryEditorSheet(
                 }
             }
 
-            if (!isEditing && wizardStep == 0) {
-                Text("Passaggio 1 di 3 · Elementi recenti", style = MaterialTheme.typography.titleMedium)
-                Text("Puoi riprendere alimenti già utilizzati oppure saltare direttamente alla ricerca.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                recentFoods.take(8).forEach { recent ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            selectedCatalogFoods = if (recent.id in selectedCatalogFoods) selectedCatalogFoods - recent.id
-                            else selectedCatalogFoods + (recent.id to AiFoodDraft(
-                                recent, "100",
-                                if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
-                                recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            ))
-                        }.padding(vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(checked = recent.id in selectedCatalogFoods, onCheckedChange = { checked ->
-                            selectedCatalogFoods = if (checked) selectedCatalogFoods + (recent.id to AiFoodDraft(
-                                recent, "100",
-                                if (recent.measurementUnit.baseDimension == UnitDimension.MASS) defaultSolidUnit else defaultLiquidUnit,
-                                recent.gramsPerPiece?.let { NutritionCalculator.formatEditableNumber(it) }.orEmpty()
-                            )) else selectedCatalogFoods - recent.id
-                        })
-                        Text(recent.name, modifier = Modifier.weight(1f))
-                    }
-                }
-                Button(onClick = { wizardStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Avanti") }
-                OutlinedButton(onClick = { wizardStep = 1 }, modifier = Modifier.fillMaxWidth()) { Text("Salta") }
-            }
-
-            if (isEditing || wizardStep > 0) {
-if (wizardStep >= 1 || isEditing) {
             if (!isEditing) {
                 OutlinedButton(
                     onClick = { showPhotoSourceDialog = true },
@@ -527,7 +494,7 @@ if (wizardStep >= 1 || isEditing) {
                                 if (suggestion.nutritionNote.isNotBlank()) {
                                     Text(suggestion.nutritionNote, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                if (draft != null && wizardStep == 2) {
+                                if (draft != null) {
                                     Row(
                                         Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -617,7 +584,6 @@ if (wizardStep >= 1 || isEditing) {
                             Text("Crea ricetta con quantità per ingrediente")
                         }
                     }
-if (selectedAiFoods.isNotEmpty() && wizardStep == 2) {
                     if (selectedAiFoods.isNotEmpty()) {
                         val selectedNutrition = selectedAiFoods.values.fold(NutritionValues.ZERO) { total, draft ->
                             val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
@@ -629,7 +595,6 @@ if (selectedAiFoods.isNotEmpty() && wizardStep == 2) {
                             title = "Riepilogo selezione · ${selectedAiFoods.size} alimenti",
                             values = selectedNutrition
                         )
-if (false) {
                         Button(
                             onClick = {
                                 val valid = selectedAiFoods.values.all { draft ->
@@ -646,8 +611,7 @@ if (false) {
                                         onSaveCatalogEntry(draft.food.copy(gramsPerPiece = gramsPerPiece), mealType, qty, draft.unit, false)
                                     }
                                 }
-                            }
-},
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp)
                         ) {
@@ -664,10 +628,8 @@ if (false) {
                             Text("Salva selezione come ricetta")
                         }
                     }
-}
                 }
 
-if (isEditing || wizardStep >= 1) {
             if (!isEditing) {
                 SegmentedToggleRow(
                     options = listOf(
@@ -681,9 +643,7 @@ if (isEditing || wizardStep >= 1) {
                     }
                 )
             }
-}
 
-if (isEditing || wizardStep == 2) {
             Text(
                 text = stringResource(R.string.entry_meal_label),
                 style = MaterialTheme.typography.labelMedium,
@@ -692,19 +652,16 @@ if (isEditing || wizardStep == 2) {
             MealTypeSelectorRow(
                 selectedMeal = mealType,
                 onSelect = { mealType = it }
-}
             )
 
-            if (modeIndex == 0 && !isEditing && wizardStep >= 1) {
-if (wizardStep == 1) {
+            if (modeIndex == 0 && !isEditing) {
                 MorsiTextField(
                     value = catalogSearch,
-                    onValueChange = { catalogSearch = it; onSearchCatalog(it) }
-},
+                    onValueChange = { catalogSearch = it; onSearchCatalog(it) },
                     label = stringResource(R.string.foods_search_hint)
                 )
 
-                if (false && catalogSearch.isBlank() && recentFoods.isNotEmpty()) {
+                if (catalogSearch.isBlank() && recentFoods.isNotEmpty()) {
                     Text("Recenti", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         recentFoods.take(6).forEach { recent ->
@@ -817,7 +774,6 @@ if (wizardStep == 1) {
                     }
                 }
 
-if (selectedCatalogFoods.isNotEmpty() && wizardStep == 2) {
                 if (selectedCatalogFoods.isNotEmpty()) {
                     Text("Selezione multipla · quantità individuali", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     selectedCatalogFoods.values.toList().forEach { draft ->
@@ -849,7 +805,6 @@ if (selectedCatalogFoods.isNotEmpty() && wizardStep == 2) {
                         title = "Riepilogo · ${selectedCatalogFoods.size} alimenti",
                         values = multiNutrition
                     )
-if (false) {
                     Button(
                         onClick = {
                             val valid = selectedCatalogFoods.values.all { draft ->
@@ -865,8 +820,7 @@ if (false) {
                                 selectedCatalogFoods = emptyMap()
                                 onDismiss()
                             }
-                        }
-},
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Aggiungi selezionati") }
@@ -879,8 +833,7 @@ if (false) {
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Salva selezione come ricetta") }
                 }
-}
-            } else if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
+            } else {
                 MorsiTextField(
                     value = name,
                     onValueChange = {
@@ -960,7 +913,6 @@ if (false) {
                 }
             }
 
-if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -988,7 +940,6 @@ if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
                     }
                 )
             }
-}
 
             if (selectedUnit == MeasurementUnit.PIECE) {
                 Row(
@@ -1064,7 +1015,6 @@ if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
                 )
             }
 
-if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1145,85 +1095,7 @@ if (isEditing || (modeIndex == 1 && wizardStep == 2)) {
                     )
                 }
             }
-}
 
-            }
-}
-
-            if (!isEditing && wizardStep == 1) {
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { wizardStep = 0 }, modifier = Modifier.weight(1f)) { Text("Indietro") }
-                    Button(
-                        onClick = {
-                            if (selectedCatalogFoods.isEmpty() && selectedAiFoods.isEmpty()) {
-                                errorMessage = "Seleziona almeno un alimento o analizzane una foto."
-                            } else {
-                                wizardStep = 2
-                                errorMessage = null
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Avanti") }
-                }
-            }
-            if (!isEditing && wizardStep == 2 && modeIndex == 0) {
-                val catalogTotal = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
-                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
-                    total + NutritionCalculator.calculateForFood(
-                        draft.food.copy(gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)),
-                        qty,
-                        draft.unit
-                    )
-                }
-                val aiTotal = selectedAiFoods.values.fold(NutritionValues.ZERO) { total, draft ->
-                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
-                    total + NutritionCalculator.calculateForFood(
-                        draft.food.copy(gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)),
-                        qty,
-                        draft.unit
-                    )
-                }
-                NutritionSummaryPreviewCard(
-                    title = "Riepilogo finale · ${selectedCatalogFoods.size + selectedAiFoods.size} alimenti",
-                    values = catalogTotal + aiTotal
-                )
-                OutlinedButton(
-                    onClick = {
-                        selectedRecipeName = photoDishName?.takeIf { it.isNotBlank() } ?: "Nuova ricetta"
-                        showSaveSelectedRecipe = true
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text("Salva selezione come ricetta") }
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { wizardStep = 1 }, modifier = Modifier.weight(1f)) { Text("Indietro") }
-                    Button(
-                        onClick = {
-                            val drafts = selectedCatalogFoods.values + selectedAiFoods.values
-                            val valid = drafts.all { draft ->
-                                NutritionCalculator.parsePositiveQuantity(draft.quantityText) != null &&
-                                    (draft.unit != MeasurementUnit.PIECE ||
-                                        (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
-                            }
-                            if (!valid) {
-                                errorMessage = "Controlla tutte le quantità e i pesi per pezzo."
-                            } else {
-                                selectedCatalogFoods.values.forEach { draft ->
-                                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!
-                                    val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
-                                    onSaveCatalogEntry(draft.food.copy(gramsPerPiece = grams), mealType, qty, draft.unit, false)
-                                }
-                                selectedAiFoods.values.forEach { draft ->
-                                    val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!
-                                    val grams = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
-                                    onSaveCatalogEntry(draft.food.copy(gramsPerPiece = grams), mealType, qty, draft.unit, false)
-                                }
-                                onDismiss()
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("Aggiungi al diario") }
-                }
-            }
             Spacer(modifier = Modifier.height(4.dp))
         }
     }
