@@ -814,25 +814,13 @@ fun EntryEditorSheet(
                         title = "Riepilogo · ${selectedCatalogFoods.size} alimenti",
                         values = multiNutrition
                     )
-                    Button(
-                        onClick = {
-                            val valid = selectedCatalogFoods.values.all { draft ->
-                                NutritionCalculator.parsePositiveQuantity(draft.quantityText) != null &&
-                                    (draft.unit != MeasurementUnit.PIECE || (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
-                            }
-                            if (!valid) {
-                                errorMessage = "Controlla quantità e peso per pezzo."
-                            } else {
-                                selectedCatalogFoods.values.forEach { draft ->
-                                    onSaveCatalogEntry(draft.food, mealType, NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!, draft.unit, false)
-                                }
-                                selectedCatalogFoods = emptyMap()
-                                onDismiss()
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp)
-                    ) { Text("Aggiungi selezionati") }
+                    if (wizardStep == 0) {
+                        OutlinedButton(
+                            onClick = { wizardStep = 1; errorMessage = null },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp)
+                        ) { Text("Continua") }
+                    }
                     OutlinedButton(
                         onClick = {
                             selectedRecipeName = "Nuova ricetta"
@@ -842,7 +830,7 @@ fun EntryEditorSheet(
                         shape = RoundedCornerShape(14.dp)
                     ) { Text("Salva selezione come ricetta") }
                 }
-            } else if (modeIndex == 1 || isEditing) {
+            } else if ((modeIndex == 1 && wizardStep == 1) || isEditing) {
                 MorsiTextField(
                     value = name,
                     onValueChange = {
