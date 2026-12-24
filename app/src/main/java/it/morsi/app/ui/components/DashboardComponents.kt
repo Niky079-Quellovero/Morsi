@@ -739,7 +739,10 @@ private fun MealEntryRow(
             contentAlignment = Alignment.CenterEnd
         ) {
             TextButton(
-                onClick = { showDeleteConfirm = true },
+                onClick = {
+                    dragOffset = 0f
+                    onDelete()
+                },
                 modifier = Modifier.width(112.dp)
             ) {
                 Text("Elimina", color = MaterialTheme.colorScheme.error)
