@@ -137,6 +137,7 @@ fun EntryEditorSheet(
     var catalogSearch by remember { mutableStateOf("") }
     var selectedFood by remember { mutableStateOf<Food?>(null) }
     var selectedCatalogFoods by remember { mutableStateOf<Map<String, AiFoodDraft>>(emptyMap()) }
+    var catalogWizardStep by remember(existingEntry) { mutableIntStateOf(0) }
 
     // Manual / edit fields
     var name by remember(existingEntry) { mutableStateOf(existingEntry?.displayName ?: "") }
@@ -655,6 +656,7 @@ fun EntryEditorSheet(
             )
 
             if (modeIndex == 0 && !isEditing) {
+                if (catalogWizardStep == 0) {
                 MorsiTextField(
                     value = catalogSearch,
                     onValueChange = { catalogSearch = it; onSearchCatalog(it) },
@@ -774,8 +776,20 @@ fun EntryEditorSheet(
                     }
                 }
 
-                if (selectedCatalogFoods.isNotEmpty()) {
-                    Text("Selezione multipla · quantità individuali", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
+
+                if (selectedCatalogFoods.isNotEmpty() && catalogWizardStep == 0) {
+                    Text("Selezionati: ${selectedCatalogFoods.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+                    Button(
+                        onClick = { catalogWizardStep = 1 },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Continua alle quantità") }
+                }
+
+                if (selectedCatalogFoods.isNotEmpty() && catalogWizardStep == 1) {
+                    TextButton(onClick = { catalogWizardStep = 0 }) { Text("← Torna alla selezione") }
+                    Text("Quantità per alimento · ${selectedCatalogFoods.size} selezionati", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
                     selectedCatalogFoods.values.toList().forEach { draft ->
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(draft.food.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
