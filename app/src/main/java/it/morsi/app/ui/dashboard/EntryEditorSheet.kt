@@ -617,15 +617,8 @@ fun EntryEditorSheet(
                                         (draft.unit != MeasurementUnit.PIECE ||
                                             (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
                                 }
-                                if (!valid) {
-                                    errorMessage = "Controlla tutte le quantità e il peso per pezzo."
-                                } else {
-                                    selectedAiFoods.values.forEach { draft ->
-                                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!
-                                        val gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)
-                                        onSaveCatalogEntry(draft.food.copy(gramsPerPiece = gramsPerPiece), mealType, qty, draft.unit, false)
-                                    }
-                                }
+                                if (!valid) errorMessage = "Controlla tutte le quantità e il peso per pezzo."
+                                else wizardStep = 1
                             },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp)
@@ -1108,6 +1101,103 @@ fun EntryEditorSheet(
                         text = stringResource(R.string.action_save),
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
+                }
+            }
+
+            if (!isEditing) {
+                val selectedCount = selectedCatalogFoods.size + selectedAiFoods.size +
+                    if (selectedFood != null && selectedCatalogFoods.isEmpty()) 1 else 0
+                if (wizardStep == 1) {
+                    Text(
+                        "Hai selezionato $selectedCount alimenti. Verifica le quantità e il pasto prima di confermare.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val combined = (selectedCatalogFoods.values + selectedAiFoods.values).fold(NutritionValues.ZERO) { total, draft ->
+                        val qty = NutritionCalculator.parsePositiveQuantity(draft.quantityText) ?: 0.0
+                        total + NutritionCalculator.calculateForFood(
+                            draft.food.copy(gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)),
+                            qty,
+                            draft.unit
+                        )
+                    }
+                    if (selectedCatalogFoods.isNotEmpty() || selectedAiFoods.isNotEmpty()) {
+                        NutritionSummaryPreviewCard(
+                            title = "Riepilogo alimenti selezionati",
+                            values = combined
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    if (wizardStep > 0) {
+                        OutlinedButton(
+                            onClick = { wizardStep = 0; errorMessage = null },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Indietro") }
+                    }
+                    Button(
+                        onClick = {
+                            if (wizardStep == 0) {
+                                if (modeIndex == 0 && selectedCatalogFoods.isEmpty() && selectedAiFoods.isEmpty() && selectedFood == null && photoSuggestions.isEmpty()) {
+                                    errorMessage = "Seleziona un alimento dal catalogo oppure usa la foto."
+                                } else {
+                                    wizardStep = 1
+                                    errorMessage = null
+                                }
+                            } else {
+                                val drafts = selectedCatalogFoods.values + selectedAiFoods.values
+                                val valid = drafts.all { draft ->
+                                    NutritionCalculator.parsePositiveQuantity(draft.quantityText) != null &&
+                                        (draft.unit != MeasurementUnit.PIECE ||
+                                            (NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText) ?: 0.0) > 0.0)
+                                }
+                                if (!valid) {
+                                    errorMessage = "Controlla quantità e peso per pezzo."
+                                } else if (modeIndex == 1) {
+                                    val qty = NutritionCalculator.parsePositiveQuantity(quantityText)
+                                    val trimmedName = name.trim()
+                                    val kcal = NutritionCalculator.parseNonNegativeDecimal(caloriesText)
+                                    val protein = NutritionCalculator.parseNonNegativeDecimal(proteinText)
+                                    val carbs = NutritionCalculator.parseNonNegativeDecimal(carbsText)
+                                    val fat = NutritionCalculator.parseNonNegativeDecimal(fatText)
+                                    if (qty == null) errorMessage = errQty
+                                    else if (trimmedName.isBlank()) errorMessage = errName
+                                    else if (kcal == null || protein == null || carbs == null || fat == null) errorMessage = errNum
+                                    else {
+                                        onSaveManualEntry(null, trimmedName, mealType, qty, selectedUnit, kcal, protein, carbs, fat, baseUnit, saveAsFavorite)
+                                        onDismiss()
+                                    }
+                                } else if (selectedCatalogFoods.isNotEmpty() || selectedAiFoods.isNotEmpty()) {
+                                    selectedCatalogFoods.values.forEach { draft ->
+                                        onSaveCatalogEntry(draft.food, mealType, NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!, draft.unit, false)
+                                    }
+                                    selectedAiFoods.values.forEach { draft ->
+                                        onSaveCatalogEntry(
+                                            draft.food.copy(gramsPerPiece = NutritionCalculator.parsePositiveQuantity(draft.gramsPerPieceText)),
+                                            mealType,
+                                            NutritionCalculator.parsePositiveQuantity(draft.quantityText)!!,
+                                            draft.unit,
+                                            false
+                                        )
+                                    }
+                                    onDismiss()
+                                } else if (selectedFood != null) {
+                                    val qty = NutritionCalculator.parsePositiveQuantity(quantityText)
+                                    if (qty == null) errorMessage = errQty
+                                    else {
+                                        onSaveCatalogEntry(selectedFood!!, mealType, qty, selectedUnit, saveAsFavorite)
+                                        onDismiss()
+                                    }
+                                } else {
+                                    errorMessage = "Seleziona almeno un alimento."
+                                }
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text(if (wizardStep == 0) "Continua" else "Aggiungi al diario") }
                 }
             }
 
