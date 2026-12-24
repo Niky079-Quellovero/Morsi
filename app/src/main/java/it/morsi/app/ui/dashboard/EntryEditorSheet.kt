@@ -809,6 +809,16 @@ fun EntryEditorSheet(
                                 )
                                 TextButton(onClick = { selectedCatalogFoods = selectedCatalogFoods - draft.food.id }) { Text("Rimuovi") }
                             }
+                            if (draft.gramsPerPieceText.isNotBlank() || draft.unit == MeasurementUnit.PIECE) {
+                                MorsiTextField(
+                                    value = draft.gramsPerPieceText,
+                                    onValueChange = { value ->
+                                        selectedCatalogFoods = selectedCatalogFoods + (draft.food.id to draft.copy(gramsPerPieceText = value))
+                                    },
+                                    label = "Peso di un pezzo (g)",
+                                    keyboardType = KeyboardType.Decimal
+                                )
+                            }
                         }
                     }
                     val multiNutrition = selectedCatalogFoods.values.fold(NutritionValues.ZERO) { total, draft ->
